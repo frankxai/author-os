@@ -43,7 +43,7 @@ Claude Code:
 /plugin install author-os --marketplace frankxai/author-os
 ```
 
-Codex reads the same four skills from `plugin/.codex-plugin/plugin.json`, listed in `.agents/plugins/marketplace.json`.
+Codex reads the same skills from `plugin/.codex-plugin/plugin.json`, listed in `.agents/plugins/marketplace.json`.
 
 Both manifests and `plugin/skills/` are generated from `plugin/plugin.source.json` and `skills/*.md`. After changing either, run `npm run build:plugin`; `npm test` fails when the generated files are stale.
 
