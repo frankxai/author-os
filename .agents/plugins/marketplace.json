@@ -1,0 +1,20 @@
+{
+  "name": "author-os",
+  "interface": {
+    "displayName": "Author OS"
+  },
+  "plugins": [
+    {
+      "name": "author-os",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

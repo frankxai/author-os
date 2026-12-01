@@ -1,0 +1,16 @@
+{
+  "name": "author-os",
+  "description": "Book-writing skills for coding agents: story structure, character work, line editing and publishing preparation.",
+  "owner": {
+    "name": "FrankX",
+    "url": "https://frankx.ai"
+  },
+  "plugins": [
+    {
+      "name": "author-os",
+      "source": "./plugin",
+      "description": "Book-writing skills for coding agents: story structure, character work, line editing and publishing preparation.",
+      "version": "0.1.2"
+    }
+  ]
+}
