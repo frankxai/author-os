@@ -1,0 +1,43 @@
+{
+  "name": "author-os",
+  "displayName": "Author OS",
+  "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
+  "author": {
+    "name": "FrankX",
+    "url": "https://frankx.ai"
+  },
+  "homepage": "https://github.com/frankxai/author-os",
+  "repository": "https://github.com/frankxai/author-os",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "author",
+    "book",
+    "editing",
+    "publishing"
+  ],
+  "category": "Productivity",
+  "interface": {
+    "shortDescription": "Structure, revise and prepare a book",
+    "longDescription": "Five skills from the AuthorOS repository: outline a story and its scenes, build characters from motivation and voice, line-edit prose and remove generated-text patterns, prepare a manuscript for epub, PDF and web, and coordinate production tasks and budgets with the author-os program command. The skills are instructions only and publish nothing; the author approves every change.",
+    "capabilities": [
+      "Story structure",
+      "Character development",
+      "Line editing",
+      "Publishing preparation",
+      "Production coordination"
+    ],
+    "defaultPrompt": [
+      "Outline this book idea into acts and scenes.",
+      "Line-edit this chapter and keep my voice.",
+      "Prepare this manuscript for epub and PDF."
+    ]
+  },
+  "skills": {
+    "story-architect": "Outline or diagnose narrative structure. Use when the author asks for a book outline, act or scene breakdown, pacing review, or help with a sagging middle or weak ending.",
+    "character-psychologist": "Build or repair fictional characters. Use when the author asks for a character profile, motivation, voice, relationships, or why a character feels flat or inconsistent.",
+    "line-editor": "Revise prose at sentence level while keeping the author's voice. Use when the author asks to edit, polish or tighten a chapter, or to remove generated-text patterns.",
+    "publish": "Prepare a finished manuscript for readers. Use when the author asks about front and back matter, metadata, or converting markdown to epub, PDF, Kindle or web formats.",
+    "publication-program": "Coordinate book production tasks, budgets and proofs with the author-os program command. Use when the author wants several agents or people working on one book, a spending cap, or a reproducible HTML proof of selected chapters."
+  }
+}

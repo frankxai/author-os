@@ -35,11 +35,23 @@ cp -r skills/ .claude/commands/
 /line-editor revise chapter-01.md
 ```
 
-### Option 2: Any Coding Agent
+### Option 2: Install as a plugin
+
+Claude Code:
+
+```
+/plugin install author-os --marketplace frankxai/author-os
+```
+
+Codex reads the same skills from `plugin/.codex-plugin/plugin.json`, listed in `.agents/plugins/marketplace.json`.
+
+Both manifests and `plugin/skills/` are generated from `plugin/plugin.source.json` and `skills/*.md`. After changing either, run `npm run build:plugin`; `npm test` fails when the generated files are stale.
+
+### Option 3: Any Coding Agent
 
 Copy the markdown skill files to your agent's command directory. They're portable — plain markdown with structured prompts that work with Claude Code, OpenCode, Codex, Cursor, Windsurf, or any agent that reads markdown commands.
 
-### Option 3: With Semantic Memory
+### Option 4: With Semantic Memory
 
 ```bash
 # Install dependencies

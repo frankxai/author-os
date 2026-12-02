@@ -1,14 +1,15 @@
 {
   "name": "author-os-cli",
   "version": "0.1.2",
-  "description": "AuthorOS \u2014 AI-native author operating system CLI",
+  "description": "AuthorOS — AI-native author operating system CLI",
   "type": "module",
   "bin": {
     "author-os": "bin/author.js"
   },
   "scripts": {
     "start": "node bin/author.js",
-    "test": "node bin/quality-check.js --self-test && node --test bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js"
+    "test": "node bin/quality-check.js --self-test && node --test bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs"
   },
   "keywords": [
     "ai",
@@ -32,6 +33,7 @@
     "skills/",
     "memory/",
     "templates/",
+    "plugin/",
     "README.md"
   ]
 }

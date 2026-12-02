@@ -1,0 +1,40 @@
+{
+  "name": "author-os",
+  "version": "0.1.2",
+  "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
+  "author": {
+    "name": "FrankX",
+    "url": "https://frankx.ai"
+  },
+  "homepage": "https://github.com/frankxai/author-os",
+  "repository": "https://github.com/frankxai/author-os",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "author",
+    "book",
+    "editing",
+    "publishing"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Author OS",
+    "developerName": "FrankX",
+    "category": "Productivity",
+    "websiteURL": "https://github.com/frankxai/author-os",
+    "shortDescription": "Structure, revise and prepare a book",
+    "longDescription": "Five skills from the AuthorOS repository: outline a story and its scenes, build characters from motivation and voice, line-edit prose and remove generated-text patterns, prepare a manuscript for epub, PDF and web, and coordinate production tasks and budgets with the author-os program command. The skills are instructions only and publish nothing; the author approves every change.",
+    "capabilities": [
+      "Story structure",
+      "Character development",
+      "Line editing",
+      "Publishing preparation",
+      "Production coordination"
+    ],
+    "defaultPrompt": [
+      "Outline this book idea into acts and scenes.",
+      "Line-edit this chapter and keep my voice.",
+      "Prepare this manuscript for epub and PDF."
+    ]
+  }
+}
