@@ -21,3 +21,7 @@ packages/*/node_modules/
 .env.local
 .env.*.local
 .vercel/
+
+# Per-task git worktrees are machine state, created and removed by the estate GC.
+.worktrees/
+.claude/worktrees/
