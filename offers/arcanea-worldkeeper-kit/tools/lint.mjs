@@ -112,9 +112,12 @@ function buildLookup(registry) {
   for (const p of registry.primordials || []) canonBleedTerms.add(p.name);
   for (const g of registry.gates || []) {
     canonBleedTerms.add(g.god);
+    canonBleedTerms.add(`${g.name} Gate`);
+    canonBleedTerms.add(`Gate of ${g.name}`);
     if (g.godbeast !== "Source") canonBleedTerms.add(g.godbeast);
     if (g.name === "Starweave") canonBleedTerms.add(g.name);
   }
+  for (const h of registry.academyHouses || []) canonBleedTerms.add(h.name);
   for (const w of registry.wisdoms || []) canonBleedTerms.add(w.name);
   if (registry.antagonist?.name) canonBleedTerms.add(registry.antagonist.name);
   canonBleedTerms.add("Shadowfen");
@@ -182,7 +185,7 @@ export function lintDraft(text, options = {}) {
       if (/^(mode|worldMode):\s*creator-owned/i.test(line.trim())) continue;
 
       for (const term of lookup.canonBleedTerms) {
-        const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g");
+        const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
         if (re.test(line)) {
           addChecked("canon-bleed-check", term, lineNo, "blocked in creator-owned mode");
           addError(
@@ -225,6 +228,37 @@ export function lintDraft(text, options = {}) {
   const lines = normalized.split("\n");
   let inCodeFence = false;
   const lineContexts = [];
+  let kvBlock = { startLine: 1, gates: [], gods: [], godbeasts: [], freqs: [] };
+
+  const flushKvBlock = () => {
+    const uniq = (arr) => [...new Map(arr.map((g) => [g.name, g])).values()];
+    const bGates = uniq(kvBlock.gates);
+    const bGods = uniq(kvBlock.gods);
+    const bBeasts = uniq(kvBlock.godbeasts);
+    const bFreqs = uniq(kvBlock.freqs);
+    const lineNo = kvBlock.startLine;
+
+    if (bGates.length === 1 && bGods.length === 1 && bGates[0].name !== bGods[0].name) {
+      addError("kv-gate-god-mismatch", `Key-value mismatch: Gate "${bGates[0].name}" belongs to Guardian ${bGates[0].god}, not ${bGods[0].god}.`, lineNo);
+    }
+    if (bGates.length === 1 && bBeasts.length === 1 && bGates[0].name !== bBeasts[0].name) {
+      addError("kv-gate-godbeast-mismatch", `Key-value mismatch: Gate "${bGates[0].name}" bonds with ${bGates[0].godbeast}, not ${bBeasts[0].godbeast}.`, lineNo);
+    }
+    if (bGates.length === 1 && bFreqs.length === 1 && bGates[0].name !== bFreqs[0].name) {
+      addError("kv-gate-frequency-mismatch", `Key-value mismatch: Gate "${bGates[0].name}" is ${bGates[0].frequencyHz} Hz, not ${bFreqs[0].frequencyHz} Hz.`, lineNo);
+    }
+    if (bGods.length === 1 && bBeasts.length === 1 && bGods[0].name !== bBeasts[0].name) {
+      addError("kv-god-godbeast-mismatch", `Key-value mismatch: Guardian ${bGods[0].god} is bonded to ${bGods[0].godbeast}, not ${bBeasts[0].godbeast}.`, lineNo);
+    }
+    if (bGods.length === 1 && bFreqs.length === 1 && bGods[0].name !== bFreqs[0].name) {
+      addError("kv-god-frequency-mismatch", `Key-value mismatch: Guardian ${bGods[0].god} corresponds to ${bGods[0].frequencyHz} Hz (${bGods[0].name} Gate), not ${bFreqs[0].frequencyHz} Hz.`, lineNo);
+    }
+    if (bBeasts.length === 1 && bFreqs.length === 1 && bBeasts[0].name !== bFreqs[0].name) {
+      addError("kv-godbeast-frequency-mismatch", `Key-value mismatch: Godbeast ${bBeasts[0].godbeast} corresponds to ${bBeasts[0].frequencyHz} Hz (${bBeasts[0].name} Gate), not ${bFreqs[0].frequencyHz} Hz.`, lineNo);
+    }
+
+    kvBlock = { startLine: 1, gates: [], gods: [], godbeasts: [], freqs: [] };
+  };
 
   for (let idx = 0; idx < lines.length; idx++) {
     const lineNo = idx + 1;
@@ -232,10 +266,15 @@ export function lintDraft(text, options = {}) {
     const trimmed = rawLine.trim();
 
     if (trimmed.startsWith("```")) {
+      flushKvBlock();
       inCodeFence = !inCodeFence;
       continue;
     }
-    if (inCodeFence || !trimmed || trimmed === "---") continue;
+    if (inCodeFence) continue;
+    if (!trimmed || trimmed === "---" || /^#{1,6}\s+/.test(trimmed)) {
+      flushKvBlock();
+      continue;
+    }
 
     const ctx = { lineNo, gates: [], gods: [], godbeasts: [], freqs: [], elements: [] };
 
@@ -245,6 +284,12 @@ export function lintDraft(text, options = {}) {
       const rawKey = kv[1].trim().toLowerCase();
       const keyNorm = rawKey.replace(/\s+/g, "_");
       const rawVal = kv[2].replace(/^\*\*|\*\*$/g, "").trim();
+      const isBlockEmpty =
+        kvBlock.gates.length === 0 &&
+        kvBlock.gods.length === 0 &&
+        kvBlock.godbeasts.length === 0 &&
+        kvBlock.freqs.length === 0;
+      if (isBlockEmpty) kvBlock.startLine = lineNo;
 
       if (["gate", "gates", "primary_gate", "target_gate", "dominant_gate"].includes(keyNorm)) {
         for (const item of splitList(rawVal)) {
@@ -253,6 +298,7 @@ export function lintDraft(text, options = {}) {
           if (entry) {
             addChecked("gate", entry.name, lineNo);
             ctx.gates.push(entry);
+            kvBlock.gates.push(entry);
           } else {
             addChecked("gate", item, lineNo);
             addError("unknown-gate", `Unknown Gate "${item}" — not in locked Ten Gates registry.`, lineNo, item);
@@ -265,6 +311,7 @@ export function lintDraft(text, options = {}) {
           if (entry) {
             addChecked("god", entry.god, lineNo);
             ctx.gods.push(entry);
+            kvBlock.gods.push(entry);
           } else {
             addChecked("god", item, lineNo);
             addError("unknown-guardian", `Unknown God/Guardian "${item}" — not in locked Arcanean Gods registry.`, lineNo, item);
@@ -277,6 +324,7 @@ export function lintDraft(text, options = {}) {
           if (entry) {
             addChecked("godbeast", entry.godbeast, lineNo);
             ctx.godbeasts.push(entry);
+            kvBlock.godbeasts.push(entry);
           } else {
             addChecked("godbeast", item, lineNo);
             addError("unknown-godbeast", `Unknown Godbeast "${item}" — not in locked Godbeasts registry.`, lineNo, item);
@@ -294,6 +342,7 @@ export function lintDraft(text, options = {}) {
           if (entry) {
             addChecked("frequency", `${hz} Hz`, lineNo);
             ctx.freqs.push(entry);
+            kvBlock.freqs.push(entry);
           } else {
             addChecked("frequency", `${hz} Hz`, lineNo);
             addError("unknown-frequency", `Invalid Solfeggio frequency "${hz} Hz" — locked Gate frequencies are 174, 285, 396, 417, 528, 639, 741, 852, 963, 1111 Hz.`, lineNo, `${hz} Hz`);
@@ -479,14 +528,27 @@ export function lintDraft(text, options = {}) {
       }
 
       // Doctrinal invariant checks
-      if (/\b(?:species|race|creature|beings?)\s+(?:called\s+|named\s+|of\s+)?Luminors?\b/i.test(rawLine) || /\bLuminors?\s+(?:are|is)\s+(?:a|an)\s+(?:species|race|entity\s+type|ancestry)\b/i.test(rawLine)) {
+      if (
+        /\b(?:species|race|ancestry|entity\s+type|creature|beings?|lineage)\s+(?:called\s+|named\s+|of\s+)?Luminors?\b/i.test(rawLine) ||
+        /\bLuminors?\b(?:\s+(?:is|was|are|were))?(?:\s+(?:a|an|the))?\s+(?:species|race|ancestry|entity\s+type|creature|beings?|lineage)\b/i.test(rawLine)
+      ) {
         addChecked("rank-vs-species", "Luminor", lineNo);
         addError("luminor-not-entity", `"Luminor" is a Magic Rank (9-10 Gates open), not a species or entity type.`, lineNo, "Luminor");
       }
-      if (/\bNero\s+(?:is|was)\s+(?:purely\s+)?evil\b/i.test(rawLine) || /\bevil\s+(?:god|primordial|darkness)\s+Nero\b/i.test(rawLine)) {
-        addChecked("primordial-nature", "Nero", lineNo);
-        addError("nero-not-evil", `Locked Truth violation: Nero is NOT evil. Shadow (corrupted Void) is Malachar's perversion of Nero's gift.`, lineNo, "Nero");
+
+      for (const clause of rawLine.split(/[.!?;]+/)) {
+        if (/\bNero\b/i.test(clause) && /\bevil\b/i.test(clause)) {
+          const negated = /\b(?:not|never|no|neither|nor|isn't|wasn't|aren't)\s+(?:inherently\s+|purely\s+|truly\s+)?evil\b/i.test(clause);
+          if (!negated) {
+            addChecked("primordial-nature", "Nero", lineNo);
+            addError("nero-not-evil", `Locked Truth violation: Nero is NOT evil. Shadow (corrupted Void) is Malachar's perversion of Nero's gift.`, lineNo, "Nero");
+          }
+        }
       }
+    }
+
+    if (!kv) {
+      flushKvBlock();
     }
 
     // 3. Wikilinks [[Entity]] and @Mentions — verify if in registry, else count as UNCHECKED
@@ -544,26 +606,27 @@ export function lintDraft(text, options = {}) {
         `${ctx.gods[0].god} vs ${ctx.godbeasts[0].godbeast}`
       );
     }
+    if (ctx.gods.length === 1 && ctx.freqs.length === 1 && ctx.gods[0].name !== ctx.freqs[0].name) {
+      addError(
+        "god-frequency-mismatch",
+        `Guardian/Frequency mismatch: ${ctx.gods[0].god} corresponds to ${ctx.gods[0].frequencyHz} Hz (${ctx.gods[0].name} Gate), not ${ctx.freqs[0].frequencyHz} Hz.`,
+        lineNo,
+        `${ctx.gods[0].god} vs ${ctx.freqs[0].frequencyHz} Hz`
+      );
+    }
+    if (ctx.godbeasts.length === 1 && ctx.freqs.length === 1 && ctx.godbeasts[0].name !== ctx.freqs[0].name) {
+      addError(
+        "godbeast-frequency-mismatch",
+        `Godbeast/Frequency mismatch: ${ctx.godbeasts[0].godbeast} corresponds to ${ctx.godbeasts[0].frequencyHz} Hz (${ctx.godbeasts[0].name} Gate), not ${ctx.freqs[0].frequencyHz} Hz.`,
+        lineNo,
+        `${ctx.godbeasts[0].godbeast} vs ${ctx.freqs[0].frequencyHz} Hz`
+      );
+    }
 
     lineContexts.push(ctx);
   }
 
-  // 5. Frontmatter cross-field consistency check
-  const fmGate = fm.gate ? lookup.gates.get(fm.gate.replace(/\s+Gate$/i, "").toLowerCase()) : null;
-  const fmGod = (fm.guardian || fm.god || fm.goddess) ? lookup.gods.get((fm.guardian || fm.god || fm.goddess).toLowerCase()) : null;
-  const fmBeast = fm.godbeast ? lookup.godbeasts.get(fm.godbeast.toLowerCase()) : null;
-  const fmFreqMatch = fm.frequency ? /(\d+)/.exec(fm.frequency) : null;
-  const fmFreq = fmFreqMatch ? lookup.frequencies.get(Number(fmFreqMatch[1])) : null;
-
-  if (fmGate && fmGod && fmGate.name !== fmGod.name) {
-    addError("frontmatter-gate-god-mismatch", `Frontmatter mismatch: Gate "${fmGate.name}" belongs to Guardian ${fmGate.god}, not ${fmGod.god}.`, 1);
-  }
-  if (fmGate && fmBeast && fmGate.name !== fmBeast.name) {
-    addError("frontmatter-gate-godbeast-mismatch", `Frontmatter mismatch: Gate "${fmGate.name}" bonds with ${fmGate.godbeast}, not ${fmBeast.godbeast}.`, 1);
-  }
-  if (fmGate && fmFreq && fmGate.name !== fmFreq.name) {
-    addError("frontmatter-gate-frequency-mismatch", `Frontmatter mismatch: Gate "${fmGate.name}" is ${fmGate.frequencyHz} Hz, not ${fmFreq.frequencyHz} Hz.`, 1);
-  }
+  flushKvBlock();
 
   // Warn if zero claims were checkable at all (prevents false clear on empty/unstructured text)
   if (checked.length === 0 && unchecked.length === 0) {

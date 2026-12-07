@@ -139,7 +139,7 @@
     {
       "path": "provenance/ledger.json",
       "bytes": 8117,
-      "sha256": "262fa530d1ce4b2bc94029c2d26e05dae6f4f71feccee29f28c417735d173d44",
+      "sha256": "14a864674d584faf8bb2feb51efdd792f3452773cea83b7d3252244e8ac1e3e1",
       "encoding": "utf-8"
     },
     {
@@ -162,8 +162,8 @@
     },
     {
       "path": "tools/lint.mjs",
-      "bytes": 28808,
-      "sha256": "7bf302c91a13abf13e787c76704f279c0c2999a84fa6637571892a2539ea84b9",
+      "bytes": 31632,
+      "sha256": "42fa9eed13d196011c813c7d156e7c13b28a9e777ce507472bc2a303cfc2fff1",
       "encoding": "utf-8"
     },
     {
@@ -228,8 +228,8 @@
     },
     {
       "path": "web-starter/index.html",
-      "bytes": 10988,
-      "sha256": "71fb9dd2116b122fb87399891224e6fbc06d1357bafc3763396fed8f0cf6d7d1",
+      "bytes": 10999,
+      "sha256": "1eb6eb286193acc5466eab2e6f066a384c312b0c2475853f392fd7bb8d9de501",
       "encoding": "utf-8"
     },
     {

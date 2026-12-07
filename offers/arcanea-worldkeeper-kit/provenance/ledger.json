@@ -3,9 +3,9 @@
   "title": "Worldkeeper Provenance Ledger",
   "creator": "frankxai",
   "worldMode": "arcanea",
-  "generatedAt": "2026-12-07T02:27:02.972Z",
+  "generatedAt": "2026-12-07T03:07:19.571Z",
   "fileCount": 40,
-  "rootHash": "sha256:5c297a1e14fe61ce670e92f54f75ba5c4480d265ec1f957ff3b8de5aed168981",
+  "rootHash": "sha256:ffc81ea36c43e3276038b2930e253636f5b6fd235e3ba9870902130507eed7d8",
   "entries": [
     {
       "path": "LICENSE-and-rights.md",
@@ -153,8 +153,8 @@
     },
     {
       "path": "tools/lint.mjs",
-      "sha256": "7bf302c91a13abf13e787c76704f279c0c2999a84fa6637571892a2539ea84b9",
-      "bytes": 28808,
+      "sha256": "42fa9eed13d196011c813c7d156e7c13b28a9e777ce507472bc2a303cfc2fff1",
+      "bytes": 31632,
       "hashMode": "utf8-lf"
     },
     {
@@ -219,8 +219,8 @@
     },
     {
       "path": "web-starter/index.html",
-      "sha256": "71fb9dd2116b122fb87399891224e6fbc06d1357bafc3763396fed8f0cf6d7d1",
-      "bytes": 10988,
+      "sha256": "1eb6eb286193acc5466eab2e6f066a384c312b0c2475853f392fd7bb8d9de501",
+      "bytes": 10999,
       "hashMode": "utf8-lf"
     },
     {
