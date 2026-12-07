@@ -1,0 +1,56 @@
+{
+  "kit": "Arcanea Worldkeeper Kit",
+  "version": "1.0.0",
+  "disclaimer": "Editorial tooling — not legal advice",
+  "modes": [
+    {
+      "id": "arcanea",
+      "label": "Arcanea Canon Reference",
+      "summary": "Validates drafts against locked Tier 1–4 truths (Ten Gates, Extended Solfeggio frequencies 174–1111 Hz, Gods/Godbeasts, Five Elements, Seven Wisdoms, Magic Ranks, and Malachar)."
+    },
+    {
+      "id": "creator-owned",
+      "label": "Creator-Owned World Mode",
+      "summary": "Keeps 100% of IP rights with the buyer and blocks Arcanea proper nouns (Lumina, Nero, Lyssandria, Malachar, Shadowfen, etc.) from leaking into your original manuscripts or games."
+    }
+  ],
+  "gates": [
+    { "order": 1, "gate": "Foundation", "hz": 174, "god": "Lyssandria", "godbeast": "Kaelith", "element": "Earth", "wisdom": "Sophron", "domain": "Earth, survival" },
+    { "order": 2, "gate": "Flow", "hz": 285, "god": "Leyla", "godbeast": "Veloura", "element": "Water", "wisdom": "Kardia", "domain": "Creativity, emotion" },
+    { "order": 3, "gate": "Fire", "hz": 396, "god": "Draconia", "godbeast": "Draconis", "element": "Fire", "wisdom": "Valora", "domain": "Power, will" },
+    { "order": 4, "gate": "Heart", "hz": 417, "god": "Maylinn", "godbeast": "Laeylinn", "element": "Water", "wisdom": "Kardia", "domain": "Love, healing" },
+    { "order": 5, "gate": "Voice", "hz": 528, "god": "Alera", "godbeast": "Otome", "element": "Wind", "wisdom": "Eudaira", "domain": "Truth, expression" },
+    { "order": 6, "gate": "Sight", "hz": 639, "god": "Lyria", "godbeast": "Yumiko", "element": "Void", "wisdom": "Orakis", "domain": "Intuition, vision" },
+    { "order": 7, "gate": "Crown", "hz": 741, "god": "Aiyami", "godbeast": "Sol", "element": "Light", "wisdom": "Poiesis", "domain": "Enlightenment" },
+    { "order": 8, "gate": "Starweave", "hz": 852, "god": "Elara", "godbeast": "Vaelith", "element": "Void", "wisdom": "Orakis", "domain": "Perspective, transformation" },
+    { "order": 9, "gate": "Unity", "hz": 963, "god": "Ino", "godbeast": "Kyuro", "element": "Spirit", "wisdom": "Enduran", "domain": "Partnership" },
+    { "order": 10, "gate": "Source", "hz": 1111, "god": "Shinkami", "godbeast": "Source", "element": "Void/Spirit", "wisdom": "Enduran", "domain": "Meta-consciousness" }
+  ],
+  "ranks": [
+    { "gates": "0–2", "rank": "Apprentice", "note": "Single-ward or personal attunement" },
+    { "gates": "3–4", "rank": "Mage", "note": "Cross-elemental synthesis" },
+    { "gates": "5–6", "rank": "Master", "note": "Wisdom trial stewardship" },
+    { "gates": "7–8", "rank": "Archmage", "note": "Multi-domain stability" },
+    { "gates": "9–10", "rank": "Luminor", "note": "Highest attainment rank (never a species)" }
+  ],
+  "disclosures": [
+    {
+      "target": "kdp",
+      "platform": "Amazon KDP",
+      "checked": "2026-12-07",
+      "rule": "Distinguishes AI-Generated (must disclose text, images, translations even after edits) from AI-Assisted (brainstorming/editing on human-written prose; no disclosure required)."
+    },
+    {
+      "target": "steam",
+      "platform": "Steamworks",
+      "checked": "2026-12-07",
+      "rule": "Requires Content Survey disclosure for shipped Pre-Generated AI assets and Live-Generated runtime AI (with documented safety guardrails)."
+    },
+    {
+      "target": "itch",
+      "platform": "itch.io",
+      "checked": "2026-12-07",
+      "rule": "Mandatory disclosure for asset packs, tabletop, books, comics, and soundtracks; drives automatic 'AI Generated' or 'No AI' tags."
+    }
+  ]
+}

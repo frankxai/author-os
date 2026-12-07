@@ -1,0 +1,90 @@
+{
+  "$schema": "https://arcanea.ai/schemas/world.arcanea.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "wld_5G8Y180K6F9H6E3K5Q8N0T7X4Y",
+  "slug": "quarry-choir-of-siltmere",
+  "name": "The Quarry Choir of Siltmere",
+  "tagline": "Stone resonance, honest tallies, and Foundation Gate craft at 174 Hz.",
+  "genesisPrompt": "An apprentice stone-mason stabilizes a flooding limestone cistern by tuning oak shims to the 174 Hz Foundation Gate.",
+  "premise": "Magic in Siltmere obeys load, grain, and Solfeggio pitch; every resonance pulse exacts a physical cost.",
+  "laws": [
+    "Every resonance pulse draws physical stamina proportional to the mass moved.",
+    "Foundation Gate work operates at 174 Hz under Earth stability rules.",
+    "Apprentices (0-2 Gates open) cannot anchor multi-pier arches alone.",
+    "Shadow is corrupted Void; Nero potential is never inherently evil."
+  ],
+  "mood": "fantasy",
+  "worldMode": "arcanea-canon",
+  "visualDna": {
+    "palette": [
+      "#05070f",
+      "#efe4ce",
+      "#c9a66d",
+      "#78b7ae"
+    ],
+    "style": "Limestone craft, brass instruments, low-lamp subterranean realism",
+    "motifs": [
+      "tuning fork",
+      "oak shims",
+      "wax tally",
+      "cistern arch"
+    ]
+  },
+  "theme": {
+    "audio": "174 Hz drone over slow cavern water",
+    "prompt": "Low limestone echo with steady 174 Hz brass chime"
+  },
+  "cover": "",
+  "creator": {
+    "handle": "frankxai",
+    "wallet": "wk1_c73b411fc11f42641528ab50753ad1232b8ebd"
+  },
+  "license": {
+    "spdx": "CC-BY-4.0",
+    "pointer": "LICENSE-and-rights.md",
+    "commercial": true,
+    "remix": "allow-attribution"
+  },
+  "royalty": {
+    "policy": "licenses/royalty.json",
+    "splits": [
+      {
+        "to": "creator",
+        "bps": 10000
+      }
+    ]
+  },
+  "content": {
+    "canon": "canon/",
+    "characters": "characters/",
+    "locations": "locations/",
+    "quests": "quests/",
+    "books": "books/",
+    "media": "media/",
+    "agents": "agents/"
+  },
+  "agents": [
+    {
+      "id": "canon-sentinel",
+      "harness": "any",
+      "role": "Verify Tier 1-4 entity registry consistency before export"
+    }
+  ],
+  "index": {
+    "embeddingModel": "local-fts",
+    "dim": 0
+  },
+  "provenance": [
+    {
+      "contentHash": "sha256:34dd797887744d54b0012cba79af2d32f8387593a1fc0af2dcaf06446a863466",
+      "chain": "local",
+      "standard": "sha256-world-proof-v1",
+      "ref": "56114ed9ffb437ac238da8f5d16f02b01d56b996ee193d70968c474ab9043cf4",
+      "schemaVersion": "1.0.0",
+      "timestamp": "2026-12-07T02:30:00Z"
+    }
+  ],
+  "visibility": "public",
+  "hosting": "repo",
+  "snapshot": {}
+}

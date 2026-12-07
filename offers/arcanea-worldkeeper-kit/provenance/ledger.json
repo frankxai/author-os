@@ -1,0 +1,251 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "Worldkeeper Provenance Ledger",
+  "creator": "frankxai",
+  "worldMode": "arcanea",
+  "generatedAt": "2026-12-07T02:27:02.972Z",
+  "fileCount": 40,
+  "rootHash": "sha256:5c297a1e14fe61ce670e92f54f75ba5c4480d265ec1f957ff3b8de5aed168981",
+  "entries": [
+    {
+      "path": "LICENSE-and-rights.md",
+      "sha256": "27b4c5647b3b218c2b1aa1daa11a9db7218f216e1dffe0934e0c4816a984f960",
+      "bytes": 3519,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "START-HERE.md",
+      "sha256": "effec1d5ee235766f48bdfd121bb26e3a6ff86b850c035aa79acc646c1e4e3bd",
+      "bytes": 5213,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "canon/CANON_SNAPSHOT.md",
+      "sha256": "7e554667e2a41233f0032fbaef899b0e8144e0bdc38aba60ec4df25761413b00",
+      "bytes": 4826,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "canon/CHECKSUMS.sha256",
+      "sha256": "0bd3d29a3a17341ad470a1e5792ee7b2e8ddfef437418a6e8275463f663d79b7",
+      "bytes": 171,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "canon/entity-registry.json",
+      "sha256": "66edeef5c9df0bd78591e5bb014b40421981224eafa10ca0b28090b32c7a047c",
+      "bytes": 8440,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/campaign-ledger/README.md",
+      "sha256": "e0daf23d26875119f18c25fe2728bb378cb5c22f4f7277e8b9dbe263c557d2ce",
+      "bytes": 502,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/campaign-ledger/faction-resonance-tracker.md",
+      "sha256": "89ab43362fbfec7ddb2a96dc56a4cd07b1abff12e0b552a793e543272dd56410",
+      "bytes": 778,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/campaign-ledger/session-ledger-template.md",
+      "sha256": "3cde1af7afde5d03a28f72682cbaf78757a0e2c1819fef9a1fc5f2ab03210cdf",
+      "bytes": 1279,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/quest-kit/README.md",
+      "sha256": "30bb35fbc339f22a92797986d549e0a2887d2c8a831eb1cb2b1f0d6d942d891d",
+      "bytes": 463,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/quest-kit/quest-design-template.md",
+      "sha256": "8fd7ed8e1b52c7889f758c942cd7057527969b758c99238537895b0d7a8d1fd1",
+      "bytes": 1328,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/quest-kit/trial-and-reward-matrix.md",
+      "sha256": "e45857e1b7025dd473cc42472ec710d45ebb984a0ec1e80ffd0662453be0c01e",
+      "bytes": 804,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/series-bible/README.md",
+      "sha256": "11e03f20ed2b26f586592bd6bdcdaccb20560f2f5476918496db2616690fea61",
+      "bytes": 676,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/series-bible/canon-boundary-sheet.md",
+      "sha256": "e421df76ef2ae1f721dab0a75c6f083f1dc479c484cd023f3932e56c01c2cf20",
+      "bytes": 1106,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/series-bible/series-bible-template.md",
+      "sha256": "6bbbe2944d17381a5bd38abe13bbc0dc953a1dcc306c946c9354b84ace2da5ed",
+      "bytes": 1907,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/vn-branch-kit/README.md",
+      "sha256": "fe3b6e62d446e9c6aff4d797a94aadfef313686c3c1abf3d8c30a8d337e29d2c",
+      "bytes": 861,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/vn-branch-kit/branching-scene-template.md",
+      "sha256": "853e845bf361eccd7191f0a9ca9fb60eebee5e43f51300c71aea099ce4aa0432",
+      "bytes": 1104,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "editions/vn-branch-kit/state-flags-schema.json",
+      "sha256": "5903bf4545d94e7cc58e113194b2449c611e52585195ad861ec345cbeccaffbf",
+      "bytes": 859,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "example-world/chapter-01.md",
+      "sha256": "061857a711c0c4f102caddf4ed36aa6d437e16ec31ed31468caa892eb7a83948",
+      "bytes": 2922,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "example-world/creator-owned-sample/chapter-01.md",
+      "sha256": "0f300f337c03a22b13e285bd2f8ce038c3ad9030c2504a7b1101d0fd45e6ddc9",
+      "bytes": 1092,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "example-world/licenses/royalty.json",
+      "sha256": "bbe1e5f7481565d711e05a4cfdec79ae49a2b94b20f345a17b5c018299745691",
+      "bytes": 184,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "example-world/world.arcanea.json",
+      "sha256": "354d74ba48a8ae21c1cd247fe42bcbf5ab80e15adb394e1d5678c20940763c3a",
+      "bytes": 2628,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "scripts/build-worldkeeper-zip.py",
+      "sha256": "9344820088c14132a2943cb6af550b89bc2484234a9e7fd5214a27d5497dcdf2",
+      "bytes": 4225,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "tools/arcanea-world.mjs",
+      "sha256": "aac827d02ab1b617e41da4e0852ac4e62b90b5ac06df29966889e85ce1790013",
+      "bytes": 17251,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "tools/disclose.mjs",
+      "sha256": "bc96ab2b404450c9645dbf93f52a2132f64d011484ea86d636a663b71a5e54ce",
+      "bytes": 13803,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "tools/lint.mjs",
+      "sha256": "7bf302c91a13abf13e787c76704f279c0c2999a84fa6637571892a2539ea84b9",
+      "bytes": 28808,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "tools/provenance.mjs",
+      "sha256": "1ba884f8d48921a6b2a5ce91400569f55709def0304761fc7e1b0b8170610026",
+      "bytes": 9176,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/README.md",
+      "sha256": "8fe0ffecf7167ecd3e224c2ec02a09e75df29168f46272aaba59eb77667bafcf",
+      "bytes": 805,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/templates/character-note.md",
+      "sha256": "dfa2d6f1a3d24f483ae03c1470f12a7bff89e3ef727f02daf1e15dca482b417c",
+      "bytes": 580,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/templates/creator-world-seed.md",
+      "sha256": "a1e6899c4d399dd4d659a7c84eda2e22f8e80c5cbfcbeb7a8d6459fb50ccc9f1",
+      "bytes": 479,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/templates/gate-anchor.md",
+      "sha256": "ce70fdab753e6d3c6a362258d6d62b25174b9db4d7eb357dc99a973808b81dce",
+      "bytes": 541,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/templates/location-note.md",
+      "sha256": "23f773a7bb3acc5ca3bcfa50a17073a4ba7cd2fbb61eb910c7abaaebab8114aa",
+      "bytes": 372,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/templates/session-log.md",
+      "sha256": "50a00067c55705676fb3f983eba0a3246866bec000817b81f240ec78e00fc7a4",
+      "bytes": 380,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "vault/worldkeeper-atlas.canvas",
+      "sha256": "ef7ca6640a640c589aa18501d66aa4606f79e68d88d836bf1354db498d06f5f0",
+      "bytes": 4139,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/README.md",
+      "sha256": "2ed49871d5ab0af2e45adce8f0aa02efa164138f3ed8a43e5876535a5fee76b7",
+      "bytes": 1279,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/app.js",
+      "sha256": "8a0f7bef5903a7fb731b9360b24b4f9ec7ee9edc3bb603c1e94a2c10c2baa59b",
+      "bytes": 5294,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/index.html",
+      "sha256": "71fb9dd2116b122fb87399891224e6fbc06d1357bafc3763396fed8f0cf6d7d1",
+      "bytes": 10988,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/nextjs-reference/WorldAtlasShowcase.tsx",
+      "sha256": "3b13b5cf10ab8df0df4191593290c022f5d9d3dcc28eedfa11325f2c55de9dcf",
+      "bytes": 3867,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/nextjs-reference/world-tokens.css",
+      "sha256": "94eddde486175ec1f5060eb1a9802479351710a9dd27eab450373d9b7845a5c0",
+      "bytes": 493,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/styles.css",
+      "sha256": "eebcbf393b6805a3f6c6db99181d8f89d87fd0bdab59472675706efb0a4e598b",
+      "bytes": 9878,
+      "hashMode": "utf8-lf"
+    },
+    {
+      "path": "web-starter/world-data.json",
+      "sha256": "27a706fab632fad84bbf988b1d50179aefa46c8ab1cba9f42e36e660f232c247",
+      "bytes": 3568,
+      "hashMode": "utf8-lf"
+    }
+  ]
+}

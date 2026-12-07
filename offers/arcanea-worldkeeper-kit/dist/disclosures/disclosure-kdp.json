@@ -1,0 +1,37 @@
+{
+  "disclaimer": "Editorial tooling — not legal advice",
+  "schemaVersion": "1.0.0",
+  "target": "kdp",
+  "platform": "Amazon KDP (Kindle Direct Publishing)",
+  "policyCheckedDate": "2026-12-07",
+  "policyReference": "KDP Help Center — Content Guidelines > Artificial Intelligence (AI) content",
+  "officialUrl": "https://kdp.amazon.com/en_US/help/topic/G200672390",
+  "project": {
+    "title": "The Quarry Choir of Siltmere",
+    "creator": "frankxai",
+    "worldMode": "arcanea-canon",
+    "provenanceHash": "sha256:34dd797887744d54b0012cba79af2d32f8387593a1fc0af2dcaf06446a863466"
+  },
+  "flags": {
+    "text": false,
+    "images": false,
+    "translations": false,
+    "audio": false,
+    "code": false,
+    "liveAi": false,
+    "assistedEditing": true
+  },
+  "policySummary": "Distinguishes AI-Generated (must disclose: text, images, or translations created by an AI tool even after substantial human edits) from AI-Assisted (no disclosure required: human-authored content edited, proofread, or brainstormed with AI).",
+  "answers": {
+    "disclosureRequired": false,
+    "classification": "AI-Assisted",
+    "selections": {
+      "text": "No — human-authored text",
+      "images": "No — human-created or licensed non-AI images",
+      "translations": "No — human translation or single language"
+    },
+    "assistedNote": "Used AI-assisted tools for brainstorming, structural linting, or grammar/continuity checks on human-authored prose (not classified as AI-generated under KDP rules as of 2026-12-07)."
+  },
+  "pasteReadySummary": "KDP Content Survey Selection: AI-Generated = NO (AI-Assisted: brainstorming, continuity linting, or copy-editing only on human-written work).",
+  "generatedAt": "2026-12-07T02:27:03.040Z"
+}

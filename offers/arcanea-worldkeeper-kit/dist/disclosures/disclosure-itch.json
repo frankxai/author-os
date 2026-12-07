@@ -1,0 +1,35 @@
+{
+  "disclaimer": "Editorial tooling — not legal advice",
+  "schemaVersion": "1.0.0",
+  "target": "itch",
+  "platform": "itch.io (Generative AI Disclosure & Automated Tagging)",
+  "policyCheckedDate": "2026-12-07",
+  "policyReference": "itch.io Project Settings > Generative AI disclosure & Creator Quality Guidelines",
+  "officialUrl": "https://itch.io/docs/creators/quality-guidelines",
+  "project": {
+    "title": "The Quarry Choir of Siltmere",
+    "creator": "frankxai",
+    "worldMode": "arcanea-canon",
+    "provenanceHash": "sha256:34dd797887744d54b0012cba79af2d32f8387593a1fc0af2dcaf06446a863466"
+  },
+  "flags": {
+    "text": false,
+    "images": false,
+    "translations": false,
+    "audio": false,
+    "code": false,
+    "liveAi": false,
+    "assistedEditing": true
+  },
+  "policySummary": "Mandatory for asset creators, tabletop games, books, comics, and soundtracks (strongly recommended for all games). Selecting Yes auto-applies 'AI Generated' and sub-tags (Graphics, Sound, Text & Dialog, Code); selecting No applies 'No AI'. Traditional procedural generation is excluded.",
+  "answers": {
+    "containsGenerativeAi": "No",
+    "expectedAutoTags": [
+      "No AI"
+    ],
+    "subcategories": [],
+    "manualTagWarning": "Do not add manual 'AI' or 'No AI' text tags; itch.io applies automated discovery tags from the disclosure form."
+  },
+  "pasteReadySummary": "itch.io Generative AI Disclosure for \"The Quarry Choir of Siltmere\": Select \"No\" (no generative AI outputs included in graphics, sound, text/dialog, or code) so itch.io applies the \"No AI\" discovery tag.",
+  "generatedAt": "2026-12-07T02:27:03.042Z"
+}

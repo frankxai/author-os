@@ -1,0 +1,134 @@
+{
+  "nodes": [
+    {
+      "id": "tier1-primordials",
+      "type": "text",
+      "x": -420,
+      "y": -280,
+      "width": 360,
+      "height": 180,
+      "color": "3",
+      "text": "## Tier 1: Primordial Duality\n- **Lumina** — First Light (Form, Creator, Order)\n- **Nero** — Primordial Darkness (Potential, Mystery)\n*Locked Truth: Nero is NOT evil. Shadow is corrupted Void.*"
+    },
+    {
+      "id": "tier1-elements",
+      "type": "text",
+      "x": 20,
+      "y": -280,
+      "width": 360,
+      "height": 180,
+      "color": "5",
+      "text": "## Tier 1: Five Elements\n- Fire (Energy, Light)\n- Water (Flow, Memory)\n- Earth (Stability, Growth)\n- Wind / Air (Freedom, Change)\n- Void / Spirit (Potential & Transcendence)"
+    },
+    {
+      "id": "tier2-gates-1-5",
+      "type": "text",
+      "x": -420,
+      "y": -40,
+      "width": 360,
+      "height": 220,
+      "color": "4",
+      "text": "## Tier 2: Gates 1–5 (174–528 Hz)\n1. Foundation (174 Hz) — Lyssandria / Kaelith\n2. Flow (285 Hz) — Leyla / Veloura\n3. Fire (396 Hz) — Draconia / Draconis\n4. Heart (417 Hz) — Maylinn / Laeylinn\n5. Voice (528 Hz) — Alera / Otome"
+    },
+    {
+      "id": "tier2-gates-6-10",
+      "type": "text",
+      "x": 20,
+      "y": -40,
+      "width": 360,
+      "height": 220,
+      "color": "4",
+      "text": "## Tier 2: Gates 6–10 (639–1111 Hz)\n6. Sight (639 Hz) — Lyria / Yumiko\n7. Crown (741 Hz) — Aiyami / Sol\n8. Starweave (852 Hz) — Elara / Vaelith\n9. Unity (963 Hz) — Ino / Kyuro\n10. Source (1111 Hz) — Shinkami / Source"
+    },
+    {
+      "id": "tier2-ranks",
+      "type": "text",
+      "x": 440,
+      "y": -40,
+      "width": 300,
+      "height": 220,
+      "color": "2",
+      "text": "## Tier 2: Magic Ranks\n- 0–2 Gates: Apprentice\n- 3–4 Gates: Mage\n- 5–6 Gates: Master\n- 7–8 Gates: Archmage\n- 9–10 Gates: Luminor\n*Luminor is a RANK, never a species.*"
+    },
+    {
+      "id": "tier3-wisdoms",
+      "type": "text",
+      "x": -420,
+      "y": 240,
+      "width": 360,
+      "height": 190,
+      "color": "6",
+      "text": "## Tier 3: Seven Wisdoms\nSophron (Form) · Kardia (Flow) · Valora (Transformation) · Eudaira (Freedom) · Orakis (Mystery) · Poiesis (Consciousness) · Enduran (Unity)"
+    },
+    {
+      "id": "tier4-malachar",
+      "type": "text",
+      "x": 20,
+      "y": 240,
+      "width": 360,
+      "height": 190,
+      "color": "1",
+      "text": "## Tier 4: Malachar\n- Former: Malachar Lumenbright, First Eldrian Luminor\n- Rejected by Shinkami at Source Gate\n- Sealed in the Shadowfen\n- Tragic antagonist; source of Shadow corruption"
+    },
+    {
+      "id": "creator-owned-lane",
+      "type": "text",
+      "x": 440,
+      "y": 240,
+      "width": 300,
+      "height": 190,
+      "color": "5",
+      "text": "## Creator-Owned World Mode\nRun `lint.mjs --mode creator-owned` to isolate original IPs so Arcanea canon names never bleed into buyer commercial books or games."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "tier1-primordials",
+      "fromSide": "right",
+      "toNode": "tier1-elements",
+      "toSide": "left",
+      "label": "manifests through"
+    },
+    {
+      "id": "e2",
+      "fromNode": "tier1-elements",
+      "fromSide": "bottom",
+      "toNode": "tier2-gates-1-5",
+      "toSide": "top",
+      "label": "tuned by Solfeggio"
+    },
+    {
+      "id": "e3",
+      "fromNode": "tier2-gates-1-5",
+      "fromSide": "right",
+      "toNode": "tier2-gates-6-10",
+      "toSide": "left",
+      "label": "ascends 174 → 1111 Hz"
+    },
+    {
+      "id": "e4",
+      "fromNode": "tier2-gates-6-10",
+      "fromSide": "right",
+      "toNode": "tier2-ranks",
+      "toSide": "left",
+      "label": "unlocks rank"
+    },
+    {
+      "id": "e5",
+      "fromNode": "tier2-gates-1-5",
+      "fromSide": "bottom",
+      "toNode": "tier3-wisdoms",
+      "toSide": "top",
+      "label": "embodied virtues"
+    },
+    {
+      "id": "e6",
+      "fromNode": "tier2-gates-6-10",
+      "fromSide": "bottom",
+      "toNode": "tier4-malachar",
+      "toSide": "top",
+      "label": "Shinkami rejection"
+    }
+  ]
+}

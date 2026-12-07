@@ -1,0 +1,9 @@
+{
+  "policy": "100% creator-retained for original IP; Arcanea canon reference follows LICENSE-and-rights.md",
+  "splits": [
+    {
+      "to": "creator",
+      "bps": 10000
+    }
+  ]
+}

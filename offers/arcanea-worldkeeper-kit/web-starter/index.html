@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arcanea Worldkeeper Kit — Cinematic World Atlas Starter</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="shell site-header">
+    <a class="brand" href="#top" aria-label="Arcanea Worldkeeper Kit home">
+      <span class="brand-mark" aria-hidden="true">W</span>
+      <span class="brand-text">
+        <strong>Worldkeeper Atlas</strong>
+        <small>Canon · Provenance · Disclosures</small>
+      </span>
+    </a>
+
+    <div class="header-controls no-print">
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#atlas">Gates Atlas</a>
+        <a href="#modes">World Modes</a>
+        <a href="#disclosures">Disclosures</a>
+      </nav>
+      <button type="button" class="btn" id="theme-toggle" aria-pressed="false">
+        Switch to Paper Theme
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+    <section class="hero" id="top">
+      <div>
+        <p class="eyebrow">Arcanea Worldkeeper Kit · v1.0.0</p>
+        <h1>
+          Keep your world
+          <span>whole and provable.</span>
+        </h1>
+        <p class="hero-lede">
+          Open a checksummed canon vault, check every draft with a tiered entity linter,
+          seal SHA-256 provenance receipts, and export KDP, Steam, and itch.io AI-disclosure packets without installing a single package.
+        </p>
+        <div class="hero-actions no-print">
+          <a class="btn btn-primary" href="#atlas">Explore the Ten Gates</a>
+          <a class="btn" href="#disclosures">Inspect Store Disclosures</a>
+        </div>
+      </div>
+
+      <aside class="proof-card" aria-label="Verified kit proof card">
+        <div class="proof-card__head">
+          <span>World Proof Specimen</span>
+          <span>SHA-256 · Offline</span>
+        </div>
+        <h2 class="proof-card__title">The Quarry Choir of Siltmere</h2>
+        <p>Worked Chapter 01 grounded in the Foundation Gate (`174 Hz`), Guardian Lyssandria, Godbeast Kaelith, and Sophron.</p>
+        <div class="proof-rows">
+          <div class="proof-row">
+            <span>Lint Mode</span>
+            <strong>15 checked · 4 unchecked · 0 errors</strong>
+          </div>
+          <div class="proof-row">
+            <span>Creator Isolation</span>
+            <strong>--mode creator-owned ready</strong>
+          </div>
+          <div class="proof-row">
+            <span>Runtime Footprint</span>
+            <strong>Node 20+ · Zero npm install</strong>
+          </div>
+          <div class="proof-row">
+            <span>Notice</span>
+            <strong>Editorial tooling — not legal advice</strong>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" id="atlas" aria-labelledby="atlas-heading">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Tier 2 Locked Cosmology</p>
+          <h2 id="atlas-heading">Ten Gates &amp; Extended Solfeggio Atlas</h2>
+        </div>
+        <p>Select any Gate or filter by element to inspect its locked frequency, Guardian identity, bonded Godbeast, and embodied Wisdom.</p>
+      </div>
+
+      <div class="tablist no-print" role="tablist" aria-label="Filter Gates by Element" id="element-tabs">
+        <button type="button" class="tab-btn" role="tab" id="tab-all" aria-selected="true" aria-controls="atlas-panel" tabindex="0" data-element="All">All Elements</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-earth" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-element="Earth">Earth</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-water" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-element="Water">Water</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-fire" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-element="Fire">Fire</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-wind" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-element="Wind">Wind</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-void" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-element="Void">Void / Spirit / Light</button>
+      </div>
+
+      <div class="atlas-grid" id="atlas-panel" role="tabpanel" aria-labelledby="tab-all">
+        <div class="gate-table-wrap">
+          <table class="gate-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Gate</th>
+                <th scope="col">Frequency</th>
+                <th scope="col">God / Guardian</th>
+                <th scope="col">Godbeast</th>
+              </tr>
+            </thead>
+            <tbody id="gate-tbody"></tbody>
+          </table>
+        </div>
+
+        <article class="inspector-card" aria-live="polite" id="gate-inspector">
+          <p class="eyebrow">Selected Gate</p>
+          <h3 id="insp-name">Foundation Gate</h3>
+          <p id="insp-domain">Earth, survival</p>
+          <div class="spec-list">
+            <div class="spec-item"><span>Frequency</span><strong id="insp-hz">174 Hz</strong></div>
+            <div class="spec-item"><span>God / Guardian</span><strong id="insp-god">Lyssandria</strong></div>
+            <div class="spec-item"><span>Godbeast</span><strong id="insp-beast">Kaelith</strong></div>
+            <div class="spec-item"><span>Element</span><strong id="insp-element">Earth</strong></div>
+            <div class="spec-item"><span>Wisdom</span><strong id="insp-wisdom">Sophron</strong></div>
+          </div>
+          <pre class="code-block" id="insp-cli">node tools/lint.mjs example-world/chapter-01.md</pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="modes" aria-labelledby="modes-heading">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">IP Boundary Control</p>
+          <h2 id="modes-heading">Two World Modes, Zero Canon Bleed</h2>
+        </div>
+        <p>Toggle between the locked Arcanea canon reference and Creator-Owned World Mode for original commercial projects.</p>
+      </div>
+
+      <div class="card-grid" id="modes-grid"></div>
+    </section>
+
+    <section class="section" id="disclosures" aria-labelledby="disclosures-heading">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Dated Storefront Readiness · Checked 2026-12-07</p>
+          <h2 id="disclosures-heading">KDP, Steamworks &amp; itch.io Disclosures</h2>
+        </div>
+        <p>Export structured JSON and Markdown disclosure packets directly from your project's provenance ledger. Editorial tooling — not legal advice.</p>
+      </div>
+
+      <div class="card-grid" id="disclosures-grid"></div>
+    </section>
+  </main>
+
+  <footer class="shell site-footer">
+    <span>Arcanea Worldkeeper Kit · v1.0.0 · Zero-dependency local starter</span>
+    <span>Editorial tooling — not legal advice</span>
+  </footer>
+
+  <script id="world-atlas-data" type="application/json">
+  {
+    "gates": [
+      { "order": 1, "gate": "Foundation", "hz": 174, "god": "Lyssandria", "godbeast": "Kaelith", "element": "Earth", "wisdom": "Sophron", "domain": "Earth, survival" },
+      { "order": 2, "gate": "Flow", "hz": 285, "god": "Leyla", "godbeast": "Veloura", "element": "Water", "wisdom": "Kardia", "domain": "Creativity, emotion" },
+      { "order": 3, "gate": "Fire", "hz": 396, "god": "Draconia", "godbeast": "Draconis", "element": "Fire", "wisdom": "Valora", "domain": "Power, will" },
+      { "order": 4, "gate": "Heart", "hz": 417, "god": "Maylinn", "godbeast": "Laeylinn", "element": "Water", "wisdom": "Kardia", "domain": "Love, healing" },
+      { "order": 5, "gate": "Voice", "hz": 528, "god": "Alera", "godbeast": "Otome", "element": "Wind", "wisdom": "Eudaira", "domain": "Truth, expression" },
+      { "order": 6, "gate": "Sight", "hz": 639, "god": "Lyria", "godbeast": "Yumiko", "element": "Void", "wisdom": "Orakis", "domain": "Intuition, vision" },
+      { "order": 7, "gate": "Crown", "hz": 741, "god": "Aiyami", "godbeast": "Sol", "element": "Light", "wisdom": "Poiesis", "domain": "Enlightenment" },
+      { "order": 8, "gate": "Starweave", "hz": 852, "god": "Elara", "godbeast": "Vaelith", "element": "Void", "wisdom": "Orakis", "domain": "Perspective, transformation" },
+      { "order": 9, "gate": "Unity", "hz": 963, "god": "Ino", "godbeast": "Kyuro", "element": "Spirit", "wisdom": "Enduran", "domain": "Partnership" },
+      { "order": 10, "gate": "Source", "hz": 1111, "god": "Shinkami", "godbeast": "Source", "element": "Void/Spirit", "wisdom": "Enduran", "domain": "Meta-consciousness" }
+    ],
+    "modes": [
+      {
+        "title": "Arcanea Canon Reference",
+        "eyebrow": "mode: arcanea",
+        "description": "Checks drafts strictly against locked Tier 1–4 truths (Ten Gates, 174–1111 Hz frequencies, Gods/Godbeasts, Five Elements, Seven Wisdoms, Magic Ranks, Malachar). Flags invented lore claims and reports checked vs. unchecked totals.",
+        "command": "node tools/lint.mjs example-world/chapter-01.md"
+      },
+      {
+        "title": "Creator-Owned World Mode",
+        "eyebrow": "mode: creator-owned",
+        "description": "Protects original commercial worlds. Blocks accidental Arcanea canon bleed (Lumina, Nero, Lyssandria, Malachar, Shadowfen, etc.) and supports custom buyer-authored --registry JSON tables.",
+        "command": "node tools/lint.mjs example-world/creator-owned-sample/chapter-01.md --mode creator-owned"
+      }
+    ],
+    "disclosures": [
+      {
+        "eyebrow": "Amazon KDP · 2026-12-07",
+        "title": "AI-Generated vs. AI-Assisted",
+        "description": "Separates AI-generated text, images, and translations (must disclose even after substantial edits) from AI-assisted brainstorming and line-editing on human-written prose.",
+        "command": "node tools/disclose.mjs --target kdp --out dist/disclosures"
+      },
+      {
+        "eyebrow": "Steamworks · 2026-12-07",
+        "title": "Pre-Generated vs. Live-Generated",
+        "description": "Formats Valve Content Survey answers for shipped Pre-Generated assets and runtime Live-Generated guardrails.",
+        "command": "node tools/disclose.mjs --target steam --out dist/disclosures"
+      },
+      {
+        "eyebrow": "itch.io · 2026-12-07",
+        "title": "Automated Tag Mapping",
+        "description": "Maps Graphics, Sound, Text & Dialog, and Code declarations to itch.io's automated 'AI Generated' or 'No AI' discovery tags without manual tag spam.",
+        "command": "node tools/disclose.mjs --target itch --out dist/disclosures"
+      }
+    ]
+  }
+  </script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

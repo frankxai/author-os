@@ -1,0 +1,337 @@
+{
+  "$schema": "https://arcanea.ai/schemas/entity-registry.v1.json",
+  "version": "1.0.0",
+  "source": "arcanea-ai-app/.arcanea/lore/CANON_LOCKED.md",
+  "sourceLastUpdated": "2026-02-21",
+  "snapshotDate": "2026-12-07",
+  "primordials": [
+    {
+      "name": "Lumina",
+      "aspect": "The First Light",
+      "nature": "Form-Giver, Creator, Order",
+      "isEvil": false,
+      "tier": 1,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Nero",
+      "aspect": "The Primordial Darkness",
+      "nature": "Fertile Unknown, Potential, Mystery",
+      "isEvil": false,
+      "note": "Nero is NOT evil. Shadow (corrupted Void) is Malachar's perversion of Nero's gift.",
+      "tier": 1,
+      "status": "LOCKED"
+    }
+  ],
+  "elements": [
+    {
+      "name": "Fire",
+      "aliases": [],
+      "domain": "Energy, transformation",
+      "colors": ["Red", "Orange", "Gold"],
+      "tier": 1,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Water",
+      "aliases": [],
+      "domain": "Flow, healing, memory",
+      "colors": ["Blue", "Silver", "Crystal"],
+      "tier": 1,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Earth",
+      "aliases": [],
+      "domain": "Stability, growth",
+      "colors": ["Green", "Brown", "Stone"],
+      "tier": 1,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Wind",
+      "aliases": ["Air"],
+      "domain": "Freedom, speed, change",
+      "colors": ["White", "Silver"],
+      "tier": 1,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Void",
+      "aliases": ["Void/Spirit", "Spirit"],
+      "domain": "Potential & transcendence",
+      "colors": ["Black/Gold", "Purple/White"],
+      "tier": 1,
+      "status": "LOCKED"
+    }
+  ],
+  "derivedAspects": [
+    {
+      "name": "Light",
+      "relation": "Fire's creation aspect",
+      "tier": 1,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Shadow",
+      "relation": "Corrupted Void (Void without Spirit)",
+      "tier": 1,
+      "status": "LOCKED"
+    }
+  ],
+  "gates": [
+    {
+      "order": 1,
+      "name": "Foundation",
+      "frequencyHz": 174,
+      "god": "Lyssandria",
+      "godbeast": "Kaelith",
+      "element": "Earth",
+      "domain": "Earth, survival",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 2,
+      "name": "Flow",
+      "frequencyHz": 285,
+      "god": "Leyla",
+      "godbeast": "Veloura",
+      "element": "Water",
+      "domain": "Creativity, emotion",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 3,
+      "name": "Fire",
+      "frequencyHz": 396,
+      "god": "Draconia",
+      "godbeast": "Draconis",
+      "element": "Fire",
+      "domain": "Power, will",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 4,
+      "name": "Heart",
+      "frequencyHz": 417,
+      "god": "Maylinn",
+      "godbeast": "Laeylinn",
+      "element": "Water",
+      "domain": "Love, healing",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 5,
+      "name": "Voice",
+      "frequencyHz": 528,
+      "god": "Alera",
+      "godbeast": "Otome",
+      "element": "Wind",
+      "domain": "Truth, expression",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 6,
+      "name": "Sight",
+      "frequencyHz": 639,
+      "god": "Lyria",
+      "godbeast": "Yumiko",
+      "element": "Void",
+      "domain": "Intuition, vision",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 7,
+      "name": "Crown",
+      "frequencyHz": 741,
+      "god": "Aiyami",
+      "godbeast": "Sol",
+      "element": "Light",
+      "domain": "Enlightenment",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 8,
+      "name": "Starweave",
+      "frequencyHz": 852,
+      "god": "Elara",
+      "godbeast": "Vaelith",
+      "element": "Void",
+      "domain": "Perspective, transformation",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 9,
+      "name": "Unity",
+      "frequencyHz": 963,
+      "god": "Ino",
+      "godbeast": "Kyuro",
+      "element": "Spirit",
+      "domain": "Partnership",
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "order": 10,
+      "name": "Source",
+      "frequencyHz": 1111,
+      "god": "Shinkami",
+      "godbeast": "Source",
+      "element": "Void/Spirit",
+      "domain": "Meta-consciousness",
+      "tier": 2,
+      "status": "LOCKED"
+    }
+  ],
+  "magicRanks": [
+    {
+      "rank": "Apprentice",
+      "gatesOpen": "0-2",
+      "minGates": 0,
+      "maxGates": 2,
+      "isRankNotSpecies": true,
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "rank": "Mage",
+      "gatesOpen": "3-4",
+      "minGates": 3,
+      "maxGates": 4,
+      "isRankNotSpecies": true,
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "rank": "Master",
+      "gatesOpen": "5-6",
+      "minGates": 5,
+      "maxGates": 6,
+      "isRankNotSpecies": true,
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "rank": "Archmage",
+      "gatesOpen": "7-8",
+      "minGates": 7,
+      "maxGates": 8,
+      "isRankNotSpecies": true,
+      "tier": 2,
+      "status": "LOCKED"
+    },
+    {
+      "rank": "Luminor",
+      "gatesOpen": "9-10",
+      "minGates": 9,
+      "maxGates": 10,
+      "isRankNotSpecies": true,
+      "note": "Luminor is a RANK (highest attainment), not an entity type.",
+      "tier": 2,
+      "status": "LOCKED"
+    }
+  ],
+  "wisdoms": [
+    {
+      "name": "Sophron",
+      "archive": "Form",
+      "domain": "Structure, patterns",
+      "element": "Earth",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Kardia",
+      "archive": "Flow",
+      "domain": "Emotion, heart",
+      "element": "Water",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Valora",
+      "archive": "Transformation",
+      "domain": "Courage, change",
+      "element": "Fire",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Eudaira",
+      "archive": "Freedom",
+      "domain": "Joy, liberation",
+      "element": "Air",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Orakis",
+      "archive": "Mystery",
+      "domain": "Vision, intuition",
+      "element": "Void",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Poiesis",
+      "archive": "Consciousness",
+      "domain": "Creation, craft",
+      "element": "Light",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    },
+    {
+      "name": "Enduran",
+      "archive": "Unity",
+      "domain": "Endurance, completion",
+      "element": "All",
+      "isAspectNotEntity": true,
+      "tier": 3,
+      "status": "LOCKED"
+    }
+  ],
+  "antagonist": {
+    "name": "Malachar",
+    "formerName": "Malachar Lumenbright",
+    "formerTitle": "First Eldrian Luminor, Lumina's Champion",
+    "fall": "Rejected by Shinkami when attempting forced fusion with the Source Gate",
+    "currentState": "Sealed in the Shadowfen",
+    "nature": "The only true antagonist. Tragic, not purely evil.",
+    "tier": 4,
+    "status": "LOCKED"
+  },
+  "academyHouses": [
+    { "name": "House Lumina", "focus": "Light and creation", "tier": 6, "status": "LOCKED" },
+    { "name": "House Nero", "focus": "Void and potential", "tier": 6, "status": "LOCKED" },
+    { "name": "House Pyros", "focus": "Fire and transformation", "tier": 6, "status": "LOCKED" },
+    { "name": "House Aqualis", "focus": "Water and flow", "tier": 6, "status": "LOCKED" },
+    { "name": "House Terra", "focus": "Earth and foundation", "tier": 6, "status": "LOCKED" },
+    { "name": "House Ventus", "focus": "Wind and freedom", "tier": 6, "status": "LOCKED" },
+    { "name": "House Synthesis", "focus": "Integration of all", "tier": 6, "status": "LOCKED" }
+  ],
+  "stagingNotes": {
+    "description": "Tiers 5, 7, 8, 9, 10, and 11 in CANON_LOCKED.md remain STAGING and are not enforced as hard locked truths by the default lint registry.",
+    "stagingSections": [
+      "Tier 5: Realms of the Kingdom of Light (Veldoria, Aurevalde, Mar Arcano)",
+      "Tier 7: The Awakened (Oria, Amiri, Velora)",
+      "Tier 8: Arcanean Materials (Vael Crystals, Luminor Metals, Nero Shards)",
+      "Tier 9: Eight Origin Classes",
+      "Tier 10: Sister-Worlds (Pyrathis)",
+      "Tier 11: Mirror Realms of Earth (Van Linh)"
+    ]
+  }
+}

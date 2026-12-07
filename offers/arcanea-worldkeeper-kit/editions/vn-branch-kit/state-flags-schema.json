@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VN Branch State Flags Schema",
+  "type": "object",
+  "required": ["sceneId", "flags", "choices"],
+  "properties": {
+    "sceneId": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "flags": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "boolean" },
+          { "type": "integer" },
+          { "type": "string" }
+        ]
+      }
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "nextNode"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "requires": { "type": "string" },
+          "sets": { "type": "object" },
+          "nextNode": { "type": "string" }
+        }
+      }
+    }
+  }
+}

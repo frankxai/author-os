@@ -1,0 +1,21 @@
+/* Arcanea Worldkeeper Design Tokens (Next.js App Router Reference) */
+:root {
+  --wk-void: #05070f;
+  --wk-surface: #101624;
+  --wk-paper: #efe4ce;
+  --wk-paper-ink: #19140e;
+  --wk-ink: #f0e9d9;
+  --wk-muted: #aaa499;
+  --wk-gold: #c9a66d;
+  --wk-gold-bright: #efd69b;
+  --wk-teal: #78b7ae;
+  --wk-crimson: #8a4945;
+  --wk-line: rgba(240, 233, 217, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-transition {
+    transition: none !important;
+    animation: none !important;
+  }
+}
