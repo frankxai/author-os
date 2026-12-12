@@ -1,0 +1,2 @@
+# The Bell Register | Editorial brief
+Keep close third with Ada and the vocabulary of her work. Prefer a physical decision to explaining an emotion. Distinguish a reported death from a proved one. Keep what was heard unresolved and delay the mechanism. Preserve the three days, the mother’s agency and the ending. Intervene only where there is textual evidence. Record the cost of each change in meaning, rhythm or ambiguity. All edits are candidates for the author.

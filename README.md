@@ -1,367 +1,49 @@
 # AuthorOS
 
-> The AI-native author operating system. Multi-agent. Multi-model. Multi-modal. From concept to published book.
+Keep a single accepted manuscript while several editors work on it. Review a proposed change in context, preserve disagreements about the story and take your text back to your own tools.
 
-AuthorOS is not a writing assistant. It's an **author's operating system** — a complete production pipeline with specialized agents, semantic memory, canon verification, and publishing automation.
+**Local preview · [issue #2](https://github.com/frankxai/author-os/issues/2).** Use this checkout. The package version on disk is not a release of these features. No account, external model or hosted database is required for the sample.
 
-Built by an author who wrote 200,000+ words with AI agents and needed infrastructure that didn't exist.
+## Take a second reading
 
----
+With Node 18 or later, from a clean checkout, build the offline site into a new directory.
 
-## Why AuthorOS
-
-| What Authors Need | What They Get Today | What AuthorOS Delivers |
-|---|---|---|
-| Consistency across 200K words | Context window, then forget | Semantic vector search (2,200+ chunks, <2s) |
-| Multiple expert perspectives | One generic model | 12+ specialized agents in parallel |
-| Canon/lore verification | Hope for the best | `CANON_LOCKED.md` + Continuity Guardian |
-| Structured revision | "Rewrite this" | Seven-Pass Revision Ritual |
-| Publishing pipeline | Separate tools | Markdown → epub / pdf / kindle / web |
-| Works everywhere | Locked to one platform | Claude Code, OpenCode, Codex, Gemini CLI |
-
----
-
-## Quick Start
-
-### Option 1: Claude Code
-
-```bash
-# Copy skills to your project
-cp -r skills/ .claude/commands/
-
-# Start writing
-/story-architect outline "A healer discovers her power comes from the disease she's fighting"
-/character-psychologist diamond "Elena — the healer"
-/line-editor revise chapter-01.md
+```sh
+npm run studio -- ../authoros-preview
 ```
 
-### Option 2: Install as a plugin
+Open **../authoros-preview/index.html** in a browser. Choose **Try the sample manuscript**. The editor also runs on its own as **editor.html**. On a phone, choose **Review**.
 
-Claude Code:
+1. In *The Bell Register*, compare the first two proposals. Both address the same line. Read the third proposal against the missing clapper and the fourth against Nell’s belief.
+2. Return to the first proposal and approve it. The competing proposal is now stale. **History → Undo last revision** restores the earlier words under a new revision. The original suggestions stay stale.
+3. Import a copy of your own UTF-8 text or Markdown. Use a single title line starting with `# ` and chapter headings starting with `## `. In **Canon**, evaluate the suggested excerpts or select your own evidence. The first twelve candidate matches use English keywords. You decide the scope and value.
+4. Save **Export → Save private project** before closing. Reopen this JSON via **Import**. It contains previous drafts, secrets, notes and proposals. Export **Manuscript** separately for text only. Keep both files private until reviewed.
 
-```
-/plugin install author-os --marketplace frankxai/author-os
-```
+The sample edits are prewritten. In your own book select a unique passage and use **Review → New proposal**, or edit directly and approve the revision. Notes in People and Timeline travel with the project but remain outside the canon history. Browser tabs do not synchronize. Save manually and keep backups. Word comments and tracked changes do not import.
 
-Codex reads the same skills from `plugin/.codex-plugin/plugin.json`, listed in `.agents/plugins/marketplace.json`.
+## Choose only the parts you need
 
-Both manifests and `plugin/skills/` are generated from `plugin/plugin.source.json` and `skills/*.md`. After changing either, run `npm run build:plugin`; `npm test` fails when the generated files are stale.
+| Component | Starting point |
+| --- | --- |
+| Core | [Canon and revision engine](bin/canon.js) and [authority contract](docs/CANON.md). Optional Python 3 and SQLite adapter for competing local writers. |
+| Studio | [Interface source](studio/) and [offline builder](scripts/build-studio.mjs). No external scripts or fonts. |
+| Skills | [Two small exercises](templates/specialists/) and [existing full command sources](skills/). Use selected instructions with only authorized excerpts. |
+| Forge | [JavaScript example](templates/canon/example.mjs), [read-only stdio bridge](bin/canon-mcp.js) and [API notes](docs/CANON.md). No model approval tool. |
+| Proofs | [Reader proof instructions and exact demo](docs/REVIEW.md) and [existing publication programs](docs/PUBLICATION-PROGRAM.md). |
+| Evaluation | [Blinded literary comparison](docs/LITERARY-LAB.md). Tests establish engineering behavior. Human readers and the author assess the writing. |
 
-### Option 3: Any Coding Agent
+Professional methodology and dedicated Private environments are separate product proposals. The open workflow has no dependency on either. Keep your own editor, storage, agents and project rights. The [MIT license](LICENSE) covers this code. See [publishing notes](LEGAL.md) and the [renderer notices](packages/core/vendor/UPSTREAM.md).
 
-Copy the markdown skill files to your agent's command directory. They're portable — plain markdown with structured prompts that work with Claude Code, OpenCode, Codex, Cursor, Windsurf, or any agent that reads markdown commands.
+## Maintainers
 
-### Option 4: With Semantic Memory
-
-```bash
-# Install dependencies
-pip install google-genai numpy
-
-# Index your manuscripts
-python3 memory/memsearch-sqlite.py index ./chapters/ ./worldbuilding/
-
-# Search semantically
-python3 memory/memsearch-sqlite.py search "What did the protagonist discover in the cave?"
-
-# Check index status
-python3 memory/memsearch-sqlite.py status
+```sh
+npm test
+node scripts/build-plugin.mjs --check
+node bin/author.js --help
 ```
 
-Set `MEMSEARCH_DB_DIR`, and `GEMINI_API_KEY` or `GOOGLE_API_KEY` in your environment for embeddings.
+Tests require Node and Python 3 with sqlite3. No install step is needed for the command-line suite. After editing a top-level skill or its descriptor in `plugin/plugin.source.json`, run `npm run build:plugin`. Claude and Codex manifests are generated together. A manifest check does not exercise a live client. The nested ambition skill is repository guidance outside the command generator.
 
----
+The optional [semantic index](memory/memsearch-sqlite.py) uses a separate Gemini connection and may transmit excerpts or incur costs. It deduplicates content by hash. Changed and deleted text can remain searchable. Keep it separate from the authoritative revision. Neither this demo nor the tests request embeddings.
 
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      AUTHOR OS                               │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  Skills (portable markdown — works with any coding agent)    │
-│  ├── story-architect    — Structure, arc, beats              │
-│  ├── character-psychologist — Diamond, voice, motivation     │
-│  ├── line-editor        — Prose polish, anti-slop            │
-│  ├── continuity (planned) — Cross-book consistency           │
-│  ├── memory-search (planned) — Semantic vector search        │
-│  ├── codex-link (planned) — Auto-surface canon references    │
-│  ├── describe (planned) — Five sensory expansions            │
-│  ├── draft-zero (planned) — Full outline from concept        │
-│  └── publish            — epub / pdf / kindle / web          │
-│                                                              │
-│  Agents (multi-model orchestration)                          │
-│  ├── Calliope    — Story generation (Gemini / Opus)          │
-│  ├── Mnemosyne   — Semantic memory (SQLite, any model)       │
-│  ├── Orpheus     — Voice & dialogue (Sonnet / MiniMax)       │
-│  ├── Aristotle   — Structural editing (Opus)                 │
-│  └── Thoth       — Quick validation (Haiku)                  │
-│                                                              │
-│  Memory (SQLite + embeddings)                                │
-│  ├── memsearch-sqlite.py — Vector search engine              │
-│  ├── lorebook.json       — Standard character/world DB       │
-│  └── canon.md            — Immutable truth source            │
-│                                                              │
-│  Publishing                                                  │
-│  ├── epub, pdf, kindle, docx, web, blog                      │
-│  └── Content cascade: post → thread → chapter → book         │
-│                                                              │
-│  Multi-Modal                                                 │
-│  ├── Image — scene illustrations, character art, covers      │
-│  ├── Audio — narration, soundtrack, audiobook                │
-│  └── Video — trailers, social content, lore videos           │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## The Seven-Pass Revision Ritual
-
-Every chapter passes through seven specialized lenses. Each pass has one job. No pass tries to do everything.
-
-| Pass | Name | Focus | What It Catches |
-|------|------|-------|-----------------|
-| 1 | **Structural** | Arc, pacing, scene purpose | Dead scenes, pacing holes, missing beats |
-| 2 | **Character** | Voice differentiation, motivation | Everyone sounds the same, unmotivated action |
-| 3 | **Scene** | Does each scene earn its place? | Scenes that inform but don't transform |
-| 4 | **Dialogue** | Subtext, character-specific speech | On-the-nose dialogue, talking heads |
-| 5 | **Prose** | AI pattern elimination, rhythm | Slop words, passive voice, repetition |
-| 6 | **Continuity** | Canon, timeline, facts | Timeline breaks, contradictions, forgotten details |
-| 7 | **Polish** | Word-level musicality | Weak verbs, missed rhythm, final polish |
-
-Use them in order. Use them individually. Use whichever your chapter needs. The skill files implement each pass as a standalone command.
-
----
-
-## Multi-Agent, Multi-Model
-
-Different writing tasks need different kinds of intelligence. AuthorOS routes to the right model:
-
-| Agent | Classical Genius | Best Model | Specialty |
-|-------|-----------------|------------|-----------|
-| **Calliope** | Muse of Epic Poetry | Gemini 2.5 / Opus | Story generation, world-building |
-| **Mnemosyne** | Titan of Memory | Any (SQLite-based) | Semantic search across manuscripts |
-| **Orpheus** | Master of Music | Sonnet / MiniMax | Voice, dialogue, rhythm |
-| **Aristotle** | Author of Poetics | Opus | Structure, revision, analysis |
-| **Thoth** | God of Writing | Haiku / Flash | Quick validation, fact-checking |
-
-You don't need all models. Start with whatever you have. The skills work with any single model — multi-model is an optimization, not a requirement.
-
----
-
-## Multi-Coding-Agent Orchestration
-
-Run multiple coding agents simultaneously, sharing the same memory:
-
-```
-Terminal 1: Claude Code   → Deep structure, revision, editing
-Terminal 2: OpenCode      → Creative drafting (routes to Gemini)
-Terminal 3: Codex         → Research, fact-checking, continuity
-Shared:     memsearch-sqlite.py (SQLite = file-based, all agents read/write)
-```
-
-SQLite's WAL mode handles concurrent reads. One writer at a time, but reads are non-blocking. This means three agents can search your 200K-word manuscript simultaneously while one indexes new content.
-
----
-
-## Content Cascade
-
-One piece of writing becomes many formats:
-
-```
-Blog Post → Twitter Thread → Newsletter → Chapter → Book → Audiobook
-     ↓           ↓              ↓           ↓         ↓         ↓
-   Ghost      Twitter       Substack      epub      Amazon   ElevenLabs
-```
-
-The `publish` skill handles format conversion. Write once in markdown, publish everywhere.
-
----
-
-## The Ecosystem
-
-AuthorOS is the authoring core of a larger creative intelligence ecosystem. You can use AuthorOS standalone and never touch the rest — but if you want to go deeper, everything connects.
-
-```
-frankxai Ecosystem
-├── AUTHORING
-│   ├── author-os              ← YOU ARE HERE (universal core)
-│   ├── author-os-skills       ← Skill marketplace for all agents
-│   └── arcanea-author         ← Mythology-enhanced extension
-│
-├── INTELLIGENCE
-│   ├── claude-arcanea         ← Claude Code integration layer
-│   └── Starlight Intelligence ← 5-layer cognitive architecture
-│
-├── PLATFORMS
-│   ├── arcanea.ai             ← Creator platform (Next.js + Supabase)
-│   ├── frankx.ai              ← Personal hub
-│   └── Arcanea monorepo       ← 27 repos, 35 npm packages
-│
-├── TOOLS
-│   ├── memsearch-sqlite       ← Vector search (included in this repo)
-│   └── arcanea-infogenius     ← Visual intelligence
-│
-├── CONTENT
-│   ├── Library of Arcanea     ← 200K+ words, 17 collections
-│   └── book/                  ← Published creative works
-│
-└── AUTOMATION
-    ├── n8n workflows          ← Publishing automation
-    ├── Claude Code hooks      ← Session capture, quality gates
-    └── GitHub Actions         ← CI/CD across repos
-```
-
-### How AuthorOS Fits
-
-AuthorOS is **the universal authoring layer**. It has zero dependencies on the rest of the ecosystem — any author can use it with any coding agent on any project. The Arcanea ecosystem extends it with mythology, gamification, memory systems, and publishing infrastructure, but AuthorOS stands alone.
-
-Think of it like this:
-- **AuthorOS** = the engine
-- **author-os-skills** = the parts catalog
-- **arcanea-author** = a fully-built vehicle using that engine
-- **arcanea.ai** = the racetrack where vehicles compete
-
----
-
-## The Creator Economy Pipeline
-
-AuthorOS handles the writing. The broader ecosystem handles everything after.
-
-```
-Blog Post → Newsletter → Book Chapter → Published Book → Audiobook → Course → Community → Collectibles
-    │            │             │              │              │           │          │            │
-    ▼            ▼             ▼              ▼              ▼           ▼          ▼            ▼
-  Ghost      Substack     AuthorOS        Amazon       ElevenLabs   Academy    Discord      Web3
-  Medium    ConvertKit    + publish       Lulu         + AI voice   Courses    Forums     On-chain
-  Blog        Email        skill         IngramSpark   Narration    Workshops  Co-creation  IP NFTs
-```
-
-Each stage has tooling in the ecosystem. AuthorOS owns the **writing and revision** stages. The `publish` skill bridges into distribution. The broader frankxai ecosystem provides platforms, automation, and monetization infrastructure for everything downstream.
-
-**The key insight**: a single well-written chapter can become a blog post, a newsletter issue, a book section, a course module, and a collectible artifact. AuthorOS's content cascade makes this practical, not theoretical.
-
----
-
-## For Authors Who Want More
-
-AuthorOS is designed as a starting point. Here's the progression path for authors who want to go deeper:
-
-| Level | What You Do | What You Gain | Tools |
-|-------|------------|---------------|-------|
-| **1. Write** | Install AuthorOS skills | Structured revision, anti-slop, multi-pass editing | `skills/`, any coding agent |
-| **2. Remember** | Add semantic memory | Never lose track of your canon across 200K+ words | `memsearch-sqlite.py`, Gemini embeddings |
-| **3. Mythologize** | Add Arcanean extension | Elemental writing modes, Gate progression, Guardian agents | [arcanea-author](https://github.com/frankxai/arcanea-author) |
-| **4. Orchestrate** | Build your own agent team | Personalized AI collaborators tuned to your voice and genre | [claude-arcanea](https://github.com/frankxai/claude-arcanea) |
-| **5. Build Worlds** | Create your own universe | Full world framework — lore, characters, magic systems, game dev | [arcanea.ai](https://arcanea.ai) |
-| **6. Teach** | Share what you learned | Courses, academies, communities, the creator economy | [arcanea.ai/academy](https://arcanea.ai/academy) |
-
-You can stop at any level. Each level is complete on its own. But if you keep going, everything compounds — your memory systems feed your world-building, your world-building feeds your courses, your courses feed your community.
-
----
-
-## What Authors Learn
-
-Using AuthorOS teaches skills that transfer far beyond writing:
-
-- **Multi-agent orchestration** — Managing AI writing teams with specialized roles (not one chatbot doing everything)
-- **Prompt engineering for fiction** — Real craft techniques: voice calibration, anti-slop detection, subtext generation. Not marketing copy — literature.
-- **Semantic memory systems** — Vector search, canon management, lorebook architecture. The same tech powering RAG at scale, applied to your manuscripts.
-- **Publishing automation** — Markdown to every format. One source, infinite outputs. The same CI/CD philosophy that transformed software engineering.
-- **Creator economy** — Monetization beyond book sales: content cascades, community building, licensing, teaching.
-- **World-building as a discipline** — Systematic universe construction with internal consistency, transmedia potential, and franchise architecture.
-
----
-
-## Related Repositories
-
-| Repository | Description | Link |
-|-----------|-------------|------|
-| **author-os-skills** | Skill marketplace — community-contributed skills for all agents | [frankxai/author-os-skills](https://github.com/frankxai/author-os-skills) |
-| **arcanea-author** | Mythology-enhanced AuthorOS with Ten Gates, Five Elements, Guardian agents | [frankxai/arcanea-author](https://github.com/frankxai/arcanea-author) |
-| **claude-arcanea** | Claude Code overlays, hooks, and session management for Arcanea workflows | [frankxai/claude-arcanea](https://github.com/frankxai/claude-arcanea) |
-| **arcanea-infogenius** | Visual intelligence — infographic generation, research, visual storytelling | [frankxai/arcanea-infogenius](https://github.com/frankxai/arcanea-infogenius) |
-
----
-
-## Why This Matters
-
-Authors are the original world-builders. Long before software engineers, authors constructed universes with internal logic, character systems, plot architectures, and canon that spans thousands of pages.
-
-Software engineering got CI/CD, version control, automated testing, deployment pipelines, code review, and collaboration tools. Authors got... Word and hope.
-
-AuthorOS changes that.
-
-**Structured pipelines** — Seven-Pass Revision isn't "AI rewrite my chapter." It's a disciplined editing methodology where each pass has one job, one focus, one set of things it catches. The same rigor as a test suite, applied to prose.
-
-**Quality gates** — Anti-slop detection catches the patterns that make AI writing sound like AI writing. Canon verification catches contradictions before readers do. Continuity checks span your entire manuscript, not just the current context window.
-
-**Memory systems** — Semantic vector search means your AI collaborators can find relevant passages across 200,000 words in under two seconds. Your characters stay consistent. Your world stays coherent. Your canon stays locked.
-
-**Collaboration tools** — Multi-agent orchestration means different AI models handle different aspects of writing: one for structure, one for dialogue, one for prose rhythm, one for fact-checking. Not one generalist doing everything poorly — specialists doing their jobs well.
-
-This is not about replacing authors. It never was. The best AI-assisted writing still requires an author with vision, taste, and craft. AuthorOS gives that author **superpowers** — the same kind of superpowers that IDEs, debuggers, and CI/CD gave software engineers.
-
-The author remains the architect. AuthorOS is the construction crew.
-
----
-
-## File Structure
-
-```
-author-os/
-├── skills/                     # Portable markdown skills
-│   ├── story-architect.md      # Structure and arc
-│   ├── character-psychologist.md # Character development
-│   ├── line-editor.md          # Prose editing
-│   └── publish.md              # Publishing pipeline
-├── memory/                     # Semantic search engine
-│   └── memsearch-sqlite.py     # SQLite + Gemini embeddings
-├── templates/                  # Starting templates
-│   └── novel/
-│       └── outline.md          # Novel outline template
-├── docs/                       # Architecture documentation
-│   └── ARCHITECTURE.md         # System design
-└── README.md
-```
-
----
-
-## Extends to Arcanean AuthorOS
-
-AuthorOS is the universal foundation. For mythology-enhanced authoring with Ten Gates progression, Five Elements writing modes, Guardian agents, and Web3 publishing, see [arcanea-author](https://github.com/frankxai/arcanea-author).
-
-The relationship:
-
-```
-AuthorOS (universal)
-  └── Arcanean AuthorOS (mythology + gamification + Web3)
-```
-
-AuthorOS gives you the production pipeline. Arcanean AuthorOS adds a creative framework on top.
-
----
-
-## Requirements
-
-- **Minimum**: Any coding agent that reads markdown files (Claude Code, OpenCode, Codex, Cursor, etc.)
-- **For semantic memory**: Python 3.10+, `google-genai`, `numpy`, a Gemini API key
-- **For publishing**: Pandoc (epub/pdf/docx conversion)
-
----
-
-## Contributing
-
-AuthorOS is open source. Contributions welcome:
-
-- New skills (follow the markdown skill format in `skills/`)
-- Memory engine improvements
-- Publishing format support
-- Agent coordination patterns
-- Templates for different genres
-
----
-
-## License
-
-MIT
+[Earlier project vision and workflow notes](https://github.com/frankxai/author-os/blob/2935d4f102ba807391179f8fbb08904e54241d60/README.md) include experimental and planned integrations. For this preview, follow the runnable scope above. Contributions should include a synthetic case, expected result and at least one failure that must be refused. Never include a private manuscript.

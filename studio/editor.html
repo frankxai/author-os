@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Studio · AuthorOS</title>
+  <link rel="stylesheet" href="./editor.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path fill="currentColor" d="M1 3L12 8V26L1 21ZM14 8L25 3V21L14 26Z"/><path fill="#a33e26" d="M8 3L13 0L18 3L13 6Z"/></svg><div>AuthorOS<small id="localStatus" class="mobile"></small></div></div>
+    <span id="book"></span>
+    <div class="actions">
+      <button data-do="open">Import</button>
+      <button class="primary" data-do="export">Export <span aria-hidden="true">↓</span></button>
+    </div>
+    <input id="file" type="file" accept=".md,.txt,.markdown,.json" hidden>
+  </header>
+  <main>
+    <aside id="rail" aria-label="Manuscript navigation"></aside>
+    <section id="paper" aria-label="Manuscript" tabindex="-1"></section>
+    <aside id="inspector" aria-label="Editorial notebook"></aside>
+  </main>
+  <dialog id="modal" aria-labelledby="modalHeading"><form id="form"></form></dialog>
+  <div id="toast" role="status"></div>
+  <noscript>Studio needs JavaScript to run locally.</noscript>
+  <script type="module" src="./editor.js"></script>
+</body>
+</html>

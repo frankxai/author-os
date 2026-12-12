@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuthorOS · A second reading</title>
+<meta name="description" content="Compare editorial proposals with your manuscript and keep a record of what you decide. An offline preview for fiction writers.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#132e2a;font:16px/1.6 Arial,sans-serif}
+a{color:inherit;text-underline-offset:5px}a:hover{text-decoration-thickness:2px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:22px}
+header,footer,main{width:min(1320px,90%);margin:auto}header{height:94px;border-bottom:1px solid #bec3b8}
+.logo{display:flex;align-items:center;gap:9px;font:30px Georgia,serif;letter-spacing:-1.6px}
+nav{display:flex;gap:30px;font-size:14px}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+small,.tag{font:600 11px/1.45 Arial,sans-serif;text-transform:uppercase;letter-spacing:.15em}
+.tag{color:#993d26}h1,h2,h3,p{margin:0}h1,h2,h3,blockquote{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(54px,6.45vw,103px);letter-spacing:-.061em;line-height:1.02;margin:28px 0}
+h1 em{color:#983f29}p{max-width:48ch;color:#41534c}h2{font-size:clamp(38px,4.2vw,70px);letter-spacing:-.045em;line-height:1.06}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:7%;padding:clamp(54px,7vw,114px) 0}
+.hero p{font-size:clamp(17px,1.35vw,22px);max-width:40ch}
+.cta{display:inline-flex;align-items:center;gap:35px;font-size:15px;text-decoration:none;background:#132e2a;color:#fffaf0;padding:14px 23px;margin:32px 0 15px;border-radius:3px}
+.cta:hover{background:#285247}.sub{font-size:13px;color:#51615b}
+figure{margin:0;background:#12332e;color:#fff9ed;padding:clamp(24px,3.8vw,60px);min-height:475px;display:flex;flex-direction:column;justify-content:space-between}
+figure .row{color:#e3c28a;border-bottom:1px solid #51736a;padding:0 0 17px}
+blockquote{margin:46px 0 42px;font-size:clamp(26px,2.4vw,41px);line-height:1.38;letter-spacing:-.02em}
+blockquote em{color:#f1ce95}
+button{color:#f7f3e7;background:none;border:0;border-bottom:2px solid transparent;padding:8px 0;font:14px Arial;cursor:pointer}
+button[aria-pressed=true]{color:#f0d195;border-color:currentColor}button:hover{text-decoration:underline}
+.tabs{display:flex;gap:23px;border-bottom:1px solid #51736a}
+figcaption{font-size:14px;min-height:5.2em;margin-top:18px;color:#d9e3dd}section{border-top:1px solid #bec3b8;padding:64px 0}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:7%}.notes h2{margin-top:22px;max-width:13ch}h3{font-size:28px;line-height:1.22;margin:0 0 10px;letter-spacing:-.03em}
+article+article{border-top:1px solid #c7cbc1;margin-top:26px;padding-top:26px}
+details{border-bottom:1px solid #c7cbc1;padding:20px 0}summary{cursor:pointer;font:24px/1.35 Georgia}details p{margin:15px 0 0}
+footer{padding:30px 0 50px;font-size:13px;border-top:1px solid #bec3b8}
+:focus-visible{outline:3px solid #d78347;outline-offset:4px}
+@media(max-width:820px){header{height:76px}nav{gap:15px}nav a:first-child{display:none}.hero,.notes{grid-template-columns:1fr;gap:40px}.hero{padding:46px 0}.logo{font-size:25px}figure{min-height:0}section{padding:43px 0}.tabs{gap:16px}footer{flex-wrap:wrap}h1{margin:19px 0}figcaption{min-height:6.5em}}
+@media(max-width:430px){nav a:nth-child(2){display:none}.tabs{justify-content:space-between;gap:4px}small{font-size:10px}figure{padding:22px}button{font-size:13px}}
+</style></head>
+<body><header><div class="logo"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path fill="currentColor" d="M1 3L12 8V26L1 21ZM14 8L25 3V21L14 26Z"/><path fill="#a33e26" d="M8 3L13 0L18 3L13 6Z"/></svg>AuthorOS</div><nav><a href="#practice">The method</a><a href="#details">Field notes</a><a href="./editor.html">Open Studio</a></nav></header>
+<main><div class="hero"><div>
+<div class="tag">Starlight Intelligence · Preview</div>
+<h1>Keep the doubt.<br><em>Catch the slip.</em></h1>
+<p>Nell says her son drowned. The ferryman would stake his boat on the opposite. AuthorOS helps you decide which lines to keep.</p>
+<a class="cta" href="./editor.html">Try the sample manuscript <span aria-hidden="true">→</span></a>
+<div class="sub">Opens locally. No account or model key required.</div></div>
+<figure><div class="row"><small>The Bell Register</small><small id="leaf">I &nbsp; / &nbsp; III</small></div>
+<blockquote id="line">“He’s <em>drowned,</em>” said Nell. “Pay me the burial money and I’ll have him a stone by Sunday.”</blockquote>
+<div><div class="tabs" role="group" aria-label="Read the passage through three perspectives"><button aria-pressed="true">Testimony</button><button aria-pressed="false">Evidence</button><button aria-pressed="false">Author’s note</button></div>
+<figcaption aria-live="polite" id="note">Nell says her son drowned. Record it as her belief. The reader has only her word for it.</figcaption></div></figure></div>
+<section class="notes" id="practice"><div><div class="tag">A working session</div><h2>One sentence, two editors.</h2></div>
+<div><article><h3>Read the passage in place</h3><p>Open the three-chapter story or bring a copy of your own text. In Canon, review suggested passages and decide what each one establishes.</p></article>
+<article><h3>Try the line editor’s change</h3><p>Compare Ada’s fear of the ink with the small act of taking the nib out of her pen. Approve the gesture. The other editor’s suggestion now belongs to an older draft.</p></article>
+<article><h3>Take the work with you</h3><p>Export the text as Markdown. Save a separate private project to preserve claims, decisions and earlier drafts. History can undo the latest manuscript or canon revision.</p></article></div></section>
+<section class="notes" id="details"><div><div class="tag">Field notes</div><h2>Before you bring a chapter.</h2></div>
+<div><details open><summary>What can it catch?</summary><p>Studio checks the revision, exact passage, declared claims and overlapping edits. It can miss a lie buried in new prose. Read each replacement in context. The sample proposals are written in advance.</p></details>
+<details><summary>Where does my work go?</summary><p>It stays in this tab until you export. Save the private project before leaving. Start with a copy in UTF-8 text or Markdown. Word comments and tracked changes need a separate handoff.</p></details>
+<details><summary>Can I extend the workflow?</summary><p>The <a href="https://github.com/frankxai/author-os">AuthorOS repository</a> is open source. This preview includes a JavaScript module and a local read-only bridge. You can adopt them separately and keep your own editor.</p></details>
+<details><summary>How do I take part?</summary><p>Try the sample twice. Note one suggestion you kept, one you refused and where you lost time. <a href="./partner.html">Prepare a private trial note</a> without including manuscript text.</p></details></div></section></main>
+<footer><span>AuthorOS &nbsp; / &nbsp; Starlight Intelligence</span><a href="./partner.html">Design partner trial</a><span>Preview edition · 01</span></footer>
+<script>
+const rows=[
+[document.querySelector('#line').innerHTML,document.querySelector('#note').textContent,'I'],
+['The clapper was <em>gone.</em> A thread of blue wool had caught on the pin.','The bell is missing its clapper on Tuesday. An editor wants it to knock against Ada’s wrist. That change conflicts with the evidence.','II'],
+['Tom had <em>signed each day</em> with the careless loop that always took in part of the next man’s name.','Tom is alive in the author’s account. The reader sees a signature. Leave open what Nell heard on Sunday.','III']];
+const buttons=[...document.querySelectorAll('button')];
+buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(b===x)));const [line,note,leaf]=rows[i];document.querySelector('#line').innerHTML=line;document.querySelector('#note').textContent=note;document.querySelector('#leaf').textContent=leaf+'  /  III'});
+</script></body></html>

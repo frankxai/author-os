@@ -1,0 +1,17 @@
+{
+  "skill": "authoros-cadence-check",
+  "revision": "r1",
+  "location": "passage 1",
+  "excerpt": "“Hold on,” I told the boy. “Hold on,” I told the knot.",
+  "expected": {
+    "decision": "keep",
+    "quote": "I told the knot",
+    "reason": "The second command gives the rope a share of the responsibility. Keep the echo if the speaker is frightened enough to bargain with things."
+  },
+  "reject": {
+    "decision": "propose",
+    "quote": "[unsupported]",
+    "reason": "Eliminate the repeated command as redundant."
+  },
+  "reader_question": "Does the second address make the speaker sound desperate?"
+}

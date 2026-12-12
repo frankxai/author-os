@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trial notebook · AuthorOS</title>
+<style>
+*{box-sizing:border-box}body{max-width:710px;margin:auto;padding:35px 6% 80px;box-sizing:content-box;font:17px/1.6 Arial,sans-serif;background:#f8f5ed;color:#132e2a}a{color:inherit;text-underline-offset:5px}
+header{display:flex;justify-content:space-between;font-size:15px;border-bottom:1px solid #bec3b8;padding-bottom:22px}
+h1{font:normal clamp(40px,6vw,67px)/1.07 Georgia;letter-spacing:-.04em;margin:40px 0 25px}p{color:#41534c}
+label{display:block;font:23px Georgia;margin-top:27px}
+textarea,input,select{display:block;width:100%;margin:12px 0 0;padding:12px;font:16px/1.55 Arial;background:#fffdf9;border:1px solid #81948a;color:#132e2a}
+button{color:white;background:#132e2a;padding:15px 22px;font:16px Arial;border:0;cursor:pointer}small{color:#8e321e;display:block;margin:23px 0;font-size:14px}
+</style></head>
+<body><header><a href="./index.html">AuthorOS</a><a href="./editor.html" target="_blank" rel="noopener">Open sample in a new tab</a></header>
+<h1>What did the edit cost?</h1>
+<p>Take ten minutes with <i>The Bell Register</i>. Read Chapter I. Compare the first two proposals, approve one, then check the other. Undo the change in History. Download a private project and reopen it in a fresh tab.</p>
+<p>Repeat on a different day. Use the same task in your usual editor for comparison. Record time spent setting up, reviewing and recovering work. Keep names and manuscript text out of these notes.</p>
+<form><label>Which session is this?<select name="session"><option>First session</option><option>Return session</option><option>Usual editor</option></select></label>
+<label>Active minutes<input type="number" step="any" min="0" name="minutes" required></label>
+<label>Which change did you keep, and why?<textarea name="kept" rows="2" required></textarea></label>
+<label>What did you refuse or have to repair?<textarea name="friction" rows="2" required></textarea></label>
+<label>Did your decisions survive reopening?<select name="recovery"><option>Unchecked</option><option>Yes</option><option>No</option></select></label>
+<label>Where would you use this again?<textarea name="next" rows="2"></textarea></label>
+<small>This form sends nothing. Download before leaving. Share only a redacted copy with the person who invited you.</small>
+<button>Download trial note ↓</button><p role="status"></p></form>
+<script>document.forms[0].onsubmit=e=>{e.preventDefault();const url=URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(new FormData(e.target)),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='AuthorOS-trial.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);document.querySelector('[role=status]').textContent='Download requested. Check your saved files before closing.'}</script></body></html>
