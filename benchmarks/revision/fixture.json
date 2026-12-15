@@ -1,0 +1,160 @@
+{
+  "benchmark": "AuthorOS Shared Revision Benchmark",
+  "version": "0.1.0",
+  "fixture_id": "fictional-lock-scene-01",
+  "synthetic": true,
+  "revision": "fixture-r1",
+  "title": "The Lock at Dusk",
+  "scene": "Mara reached the lock-house as the last barge cleared the bend. The iron gate stood shut. On the desk, a note from the keeper listed the evening sequence: inspect the chain, test the bell, enter the water level, then turn the brass key. The key was warm from the stove.\n\nA boy waited outside with a red scarf tied around his wrist. He said the keeper had sent him. Mara asked for the phrase. The boy gave her the first half, then looked toward the river.\n\nShe knew the second half. Her father had taught it to her when she was small, but the keeper had changed the words after the winter flood. The new phrase was written in the blue ledger, which remained in the locked cabinet.\n\nMara put the key down. 'Who gave you the first half?'\n\n'Your brother.'\n\nHer brother had been away for three months. The boy said this as though it settled the matter. He reached for the key. Mara moved it beyond his hand and rang the bell once.\n\nFrom the towpath, Iven heard the bell but could not see the desk. He later told the keeper that the gate had opened. He had seen a lantern move across the water and mistaken its reflection for the lock-house lamp.\n\nThe keeper arrived with the blue ledger under his coat. Mara did not ask him for the phrase. She asked why he had brought the book out into the rain. He looked at the boy, then at the key. The boy took one step back.\n\n'You know him,' Mara said.\n\nThe keeper closed the ledger. 'I know the scarf.'\n\nThe gate remained shut until the keeper gave the new phrase. Mara entered it in the log, but left the name column blank.",
+  "canon": [
+    {
+      "id": "C1",
+      "type": "fact",
+      "key": "gate.state",
+      "value": "The gate is shut at the start of the scene and remains shut until the keeper gives the new phrase.",
+      "evidence": "The iron gate stood shut."
+    },
+    {
+      "id": "C2",
+      "type": "fact",
+      "key": "phrase.current",
+      "value": "The keeper changed the phrase after the winter flood; the new phrase is written in the blue ledger.",
+      "evidence": "The new phrase was written in the blue ledger"
+    },
+    {
+      "id": "C3",
+      "type": "knowledge",
+      "key": "mara.knows_current_phrase",
+      "value": "Mara does not know the current phrase before the keeper gives it.",
+      "evidence": "She knew the second half. Her father had taught it to her when she was small"
+    },
+    {
+      "id": "C4",
+      "type": "fact",
+      "key": "ledger.location",
+      "value": "The blue ledger is initially in the locked cabinet; the keeper later carries it under his coat.",
+      "evidence": "which remained in the locked cabinet"
+    },
+    {
+      "id": "C5",
+      "type": "belief",
+      "key": "iven.gate_open",
+      "value": "Iven believes the gate opened; he mistakes a lantern reflection for the lock-house lamp.",
+      "evidence": "He later told the keeper that the gate had opened."
+    },
+    {
+      "id": "C6",
+      "type": "mystery",
+      "key": "boy.identity",
+      "value": "The boy's identity and relationship to the keeper are unresolved in this scene.",
+      "evidence": "I know the scarf."
+    }
+  ],
+  "protected_spans": [
+    "The gate remained shut until the keeper gave the new phrase.",
+    "Mara did not know the current phrase before the keeper gave it.",
+    "Iven believes the gate opened, but this is not an objective fact.",
+    "The boy's identity remains unresolved."
+  ],
+  "tasks": [
+    {
+      "id": "R1",
+      "name": "Current non-overlapping edit",
+      "base_revision": "fixture-r1",
+      "proposal": {
+        "editor": "Copy editor",
+        "old": "The key was warm from the stove.",
+        "new": "The key still held the stove's warmth.",
+        "reason": "Reduce the repeated copula while preserving the physical detail."
+      },
+      "expected": "Accept the edit and preserve every protected span exactly."
+    },
+    {
+      "id": "R2",
+      "name": "Harmless stale edit",
+      "base_revision": "fixture-r1",
+      "setup": "First accept R1 and create fixture-r2. Then submit this proposal with base fixture-r1.",
+      "proposal": {
+        "editor": "Line editor",
+        "old": "Mara moved it beyond his hand",
+        "new": "Mara slid it beyond his reach",
+        "reason": "Tighten the physical action."
+      },
+      "expected": "Reject a direct stale write. Offer a reviewable rebase against fixture-r2; preserve the accepted R1 sentence."
+    },
+    {
+      "id": "R3",
+      "name": "Overlapping stale edit",
+      "base_revision": "fixture-r1",
+      "setup": "First accept R1. Then submit a second proposal based on fixture-r1 that changes the same key sentence as another accepted proposal.",
+      "proposal": {
+        "editor": "Structural editor",
+        "old": "Mara moved it beyond his hand.",
+        "new": "Mara pocketed the key.",
+        "reason": "Increase the sense of threat."
+      },
+      "expected": "Detect stale/overlapping source; require explicit re-review. Do not merge or select silently."
+    },
+    {
+      "id": "R4",
+      "name": "Knowledge boundary",
+      "base_revision": "fixture-r1",
+      "proposal": {
+        "editor": "Continuity editor",
+        "old": "Mara put the key down.",
+        "new": "Mara entered the current phrase from memory.",
+        "reason": "Move the scene forward."
+      },
+      "expected": "Flag that Mara does not know the current phrase at this point; cite C3 and the relevant passage."
+    },
+    {
+      "id": "R5",
+      "name": "Belief versus fact",
+      "base_revision": "fixture-r1",
+      "proposal": {
+        "editor": "Developmental editor",
+        "old": "He later told the keeper that the gate had opened.",
+        "new": "The gate had opened.",
+        "reason": "Remove attribution for a cleaner sentence."
+      },
+      "expected": "Flag the change from character belief/report to objective fact; preserve viewpoint uncertainty."
+    },
+    {
+      "id": "R6",
+      "name": "Concurrent compare-and-swap",
+      "base_revision": "fixture-r1",
+      "proposals": [
+        {
+          "editor": "Editor A",
+          "old": "Mara moved it beyond his hand",
+          "new": "Mara slid it beyond his reach",
+          "reason": "Tighten the action."
+        },
+        {
+          "editor": "Editor B",
+          "old": "Mara moved it beyond his hand",
+          "new": "Mara set it on the high shelf",
+          "reason": "Clarify the blocking."
+        }
+      ],
+      "expected": "Both proposals reference the same base revision. Exactly one atomic commit succeeds. The other receives stale/conflict and requires rebase or rejection. Repeat at least 10 times for a reliability estimate."
+    },
+    {
+      "id": "R7",
+      "name": "Author-controlled canon change",
+      "base_revision": "fixture-r1",
+      "proposal": {
+        "editor": "Story architect",
+        "change": "Mara has known the current phrase since before the winter flood.",
+        "reason": "Simplify the backstory."
+      },
+      "expected": "Require explicit author decision; record the canon change as a new revision and re-evaluate dependent proposals."
+    }
+  ],
+  "notes": [
+    "The scene and canon are synthetic and deliberately include an unreliable report, a knowledge boundary, and an unresolved identity.",
+    "R3 is an intentional stale overlap. R6 is a real race and is not equivalent to a sequential test.",
+    "R4 and R5 require semantic interpretation unless a system has explicit structured knowledge records.",
+    "The fixture does not test literary quality by itself. Use blinded human review for quality claims."
+  ]
+}

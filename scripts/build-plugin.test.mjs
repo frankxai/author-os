@@ -40,9 +40,11 @@ test('both manifests carry the package version and the same identity', () => {
   assert.equal(codex.interface.displayName, claude.displayName);
 });
 
-test('every skill becomes a SKILL.md with frontmatter and the unchanged source body', () => {
+test('each top-level command becomes a SKILL.md with frontmatter and the unchanged source body', () => {
   const files = buildFiles(ROOT);
-  const names = fs.readdirSync(path.join(ROOT, 'skills')).map((f) => f.replace(/\.md$/, ''));
+  const names = fs.readdirSync(path.join(ROOT, 'skills'), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name.slice(0, -3));
   for (const name of names) {
     const out = files[`plugin/skills/${name}/SKILL.md`];
     assert.match(out, new RegExp(`^---\\nname: ${name}\\ndescription: .+\\n---\\n`));

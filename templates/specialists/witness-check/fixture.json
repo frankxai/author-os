@@ -1,0 +1,17 @@
+{
+  "skill": "authoros-witness-check",
+  "revision": "r1",
+  "location": "passage 1",
+  "excerpt": "From the quay Fran saw no lights. From the cabin Lou saw a lamp under the table.",
+  "expected": {
+    "decision": "keep",
+    "quote": "under the table",
+    "reason": "Fran reports an exterior view. Lou’s lamp can be hidden from the quay. Keep both statements unless a sight line joins them."
+  },
+  "reject": {
+    "decision": "propose",
+    "quote": "[unsupported]",
+    "reason": "Delete the lamp because Fran saw darkness."
+  },
+  "reader_question": "Can Fran see the cabin floor?"
+}

@@ -8,8 +8,9 @@
   },
   "scripts": {
     "start": "node bin/author.js",
-    "test": "node bin/quality-check.js --self-test && node --test bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs",
-    "build:plugin": "node scripts/build-plugin.mjs"
+    "test": "node bin/quality-check.js --self-test && node --test bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs bin/canon.test.js bin/canon-store.test.js scripts/bell-register.test.mjs scripts/literary-lab.test.mjs packages/core/tests/epub-tests.js && node templates/specialists/verify.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "studio": "node scripts/build-studio.mjs"
   },
   "keywords": [
     "ai",
@@ -34,6 +35,11 @@
     "memory/",
     "templates/",
     "plugin/",
-    "README.md"
+    "README.md",
+    "studio/",
+    "packages/core/src/epub.js",
+    "packages/core/vendor/",
+    "docs/",
+    "scripts/"
   ]
 }
