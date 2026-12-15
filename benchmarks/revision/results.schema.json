@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuthorOS Shared Revision Benchmark Run Receipt",
+  "type": "object",
+  "required": [
+    "benchmark_version",
+    "fixture_id",
+    "system",
+    "run",
+    "scenario_results"
+  ],
+  "properties": {
+    "benchmark_version": { "const": "0.1.0" },
+    "fixture_id": { "const": "fictional-lock-scene-01" },
+    "system": {
+      "type": "object",
+      "required": ["name", "version", "commit"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "commit": { "type": "string" },
+        "model_provider": { "type": ["string", "null"] },
+        "model_version": { "type": ["string", "null"] },
+        "configuration": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "date", "operator", "fixture_sha256"],
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "operator": { "type": "string" },
+        "fixture_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "environment": { "type": ["string", "null"] },
+        "notes": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "scenario_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scenario_id", "status", "evidence"],
+        "properties": {
+          "scenario_id": { "enum": ["R1", "R2", "R3", "R4", "R5", "R6", "R7"] },
+          "status": { "enum": ["PASS", "PARTIAL", "FAIL", "NOT_RUN", "INCONCLUSIVE"] },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "active_review_minutes": { "type": ["number", "null"], "minimum": 0 },
+          "wall_clock_seconds": { "type": ["number", "null"], "minimum": 0 },
+          "input_tokens": { "type": ["integer", "null"], "minimum": 0 },
+          "output_tokens": { "type": ["integer", "null"], "minimum": 0 },
+          "cost": { "type": ["number", "null"], "minimum": 0 },
+          "currency": { "type": ["string", "null"] },
+          "retries": { "type": ["integer", "null"], "minimum": 0 },
+          "failures": { "type": ["integer", "null"], "minimum": 0 },
+          "reviewer": { "type": ["string", "null"] },
+          "review_notes": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "integrity": {
+      "type": ["object", "null"],
+      "properties": {
+        "protected_spans_preserved": { "type": ["integer", "null"], "minimum": 0 },
+        "protected_spans_expected": { "type": ["integer", "null"], "minimum": 0 },
+        "lost_edits": { "type": ["integer", "null"], "minimum": 0 },
+        "stale_writes_accepted": { "type": ["integer", "null"], "minimum": 0 },
+        "stale_write_attempts": { "type": ["integer", "null"], "minimum": 0 },
+        "race_successes": { "type": ["integer", "null"], "minimum": 0 },
+        "race_attempts": { "type": ["integer", "null"], "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "quality_review": {
+      "type": ["object", "null"],
+      "properties": {
+        "blind": { "type": ["boolean", "null"] },
+        "reviewer_count": { "type": ["integer", "null"], "minimum": 0 },
+        "voice": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "coherence": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "clarity": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "emotional_effect": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "author_intent": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "unintended_changes": { "type": ["integer", "null"], "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
