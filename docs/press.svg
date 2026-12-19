@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<title>AuthorOS · A marked proof of The spaces between words</title>
+<rect width="1200" height="420" fill="#222824"/>
+<g font-family="Georgia,serif" fill="#f7f0dc">
+<text x="64" y="185" font-size="96" letter-spacing="-5">AuthorOS</text>
+<text x="69" y="247" font-size="32" font-style="italic" fill="#d9c196">A book in many hands.</text>
+<text x="69" y="290" font-size="32" font-style="italic" fill="#d9c196">One author at the desk.</text>
+<g transform="translate(590 45) rotate(-4 250 200)">
+<rect x="14" y="9" width="515" height="450" fill="#c6bda8"/>
+<rect width="515" height="450" fill="#f8f4eb"/>
+<g fill="#282d29">
+<text x="50" y="67" font-size="21" font-style="italic">The spaces between words</text>
+<text x="436" y="67" font-size="20">02</text>
+<path d="M50 86H465" stroke="#958d7e"/>
+<text x="48" y="170" font-size="25">At eleven she went inside and started</text>
+<text x="48" y="204" font-size="25">the press.</text>
+<text x="48" y="274" font-size="25">The first sheet came out with a white</text>
+<text x="48" y="308" font-size="25">strip down the middle.</text>
+</g>
+<path d="M80 164l70 -4M110 150q10 -26 39 -26" stroke="#a1422d" stroke-width="2" fill="none"/>
+<text x="157" y="131" font-size="23" font-style="italic" fill="#a1422d">Who unlocked the door?</text>
+</g></g></svg>

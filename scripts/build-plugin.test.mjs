@@ -42,7 +42,7 @@ test('both manifests carry the package version and the same identity', () => {
 
 test('every skill becomes a SKILL.md with frontmatter and the unchanged source body', () => {
   const files = buildFiles(ROOT);
-  const names = fs.readdirSync(path.join(ROOT, 'skills')).map((f) => f.replace(/\.md$/, ''));
+  const names = fs.readdirSync(path.join(ROOT, 'skills')).filter(f => f.endsWith('.md')).map((f) => f.replace(/\.md$/, ''));
   for (const name of names) {
     const out = files[`plugin/skills/${name}/SKILL.md`];
     assert.match(out, new RegExp(`^---\\nname: ${name}\\ndescription: .+\\n---\\n`));

@@ -11,3 +11,5 @@ link-checker-report.txt
 # Starlight/ACOS temporary files
 .starlight/
 .gemini/
+/private-books/
+/press-demo-*/
