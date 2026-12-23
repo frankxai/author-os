@@ -40,7 +40,8 @@ test('a chapter is taken out of its wrapping and never loses the first line', ()
   const bare = parseChapter(`The door was open.\n\n${long}`, answers);
   assert.equal(bare.title, ''); assert.ok(bare.text.startsWith('The door was open.'));
   assert.equal(parseChapter(`A name\n\nSomething else. ${long}`, answers).keptLine, false);
-  assert.ok(parseChapter(`A name\n\nShe *ran*. ${long}\n\n***\n\n${long}`).text.includes('She ran.'));
+  assert.ok(parseChapter(`A name\n\nShe *ran*. ${long}\n\n***\n\n${long}`).text.includes('She *ran*.'));
+  assert.ok(parseChapter(`A name\n\nShe _ran_ and **fell**. ${long}`).text.includes('She *ran* and fell.'));
   assert.throws(() => parseChapter('Too short.'), /too short/); assert.throws(() => parseChapter(`[{"kind":"edit"}]${long}`), /list of answers/);
 });
 test('old novels pass the phrase check and machine habits do not', () => {

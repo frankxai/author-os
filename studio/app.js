@@ -10,6 +10,8 @@ import { habits } from './core/habits.js';
 import { DECISIONS, SOURCES, source } from './core/path.js';
 import { byHand, ideaScreen, pasteInto, steps } from './idea.js';
 import { makeScreen } from './make.js';
+import { docx, notes } from './core/word.js';
+import { hasItalics, locate } from './core/emphasis.js';
 
 const $ = id => document.getElementById(id);
 const AUTHOR = 'The author';
@@ -75,7 +77,7 @@ async function persist() {
     // A note that arrived in the linked file while saving must also reach this device.
     if (target && await writeLinked(target, mine)) await store('readwrite', s => s.put(item));
     if (book === mine) $('saved').textContent = target ? `Saved to ${target.name}` : 'Saved on this device';
-  } catch (error) { if (book === mine) $('saved').textContent = 'Not saved'; say(`${error.message} Use "Save a copy" now.`); }
+  } catch (error) { if (book === mine) $('saved').textContent = 'Not saved'; say(`${error.message} Save the book file under Record now.`); }
 }
 // Closing, reloading or switching away: write what was typed without waiting for the timers.
 function flush() { try { commit(); } catch { /* The last saved text stays. */ } if (saveTimer) persist(); }
@@ -156,18 +158,21 @@ async function openFiles(files, handle = null) {
   }
   list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const chapters = [];
+  let named = '', author = '';
   for (const file of list) {
     if (file.size > 60e6) throw Error(`${file.name} is too large to open here.`);
-    const parts = await readFile(file.name, await file.arrayBuffer());
-    // Several files with no headings are one chapter each, named after the file.
-    if (list.length > 1 && parts.length === 1) parts[0].title = file.name.replace(/\.\w+$/, '');
+    const parts = await readFile(file.name, await file.arrayBuffer()), book = (parts.book || file.name.replace(/\.\w+$/, '').replace(/_+/g, ' ')).slice(0, 60);
+    named ||= parts.book; author ||= parts.author;
+    // Several files are the books of a series, or one chapter each when they have no headings.
+    if (list.length > 1) for (const p of parts) p.title = parts.length === 1 ? book : `${book}: ${p.title}`;
     chapters.push(...parts);
   }
   if (!chapters.length) throw Error('No text found in that file.');
-  const next = create(list.length === 1 ? list[0].name.replace(/\.\w+$/, '') : 'Untitled book', chapters.map(c => c.text));
-  next.studio = { titles: chapters.map(c => c.title) };
+  const next = create(list.length === 1 ? named || list[0].name.replace(/\.\w+$/, '') : 'Untitled series', chapters.map(c => c.text));
+  next.studio = { titles: chapters.map(c => c.title), world: { author } };
   begin(next);
-  if (chapters.some(c => c.early)) say('The text above your first heading is kept as a chapter called "Opening".');
+  const told = [chapters.some(c => c.early) && 'The text above your first heading is kept as a chapter called "Opening".', chapters.some(c => hasItalics(c.text)) && 'Italics show as *asterisks* here and turn back into italics when you save.'].filter(Boolean);
+  if (told.length) say(told.join(' '));
 }
 $('file').addEventListener('change', attempt(async e => { await openFiles(e.target.files); e.target.value = ''; }));
 for (const type of ['dragenter', 'dragover']) addEventListener(type, e => { e.preventDefault(); $('drop').classList.add('over'); });
@@ -209,7 +214,13 @@ $('mode').innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}
 $('mode').onchange = () => { studio().mode = $('mode').value; save(); draw(); say(MODES[studio().mode].label + '. AI suggestions outside this rule are refused.'); };
 $('title').onchange = () => { studio().cover.title = $('title').value.trim().slice(0, 120); $('title').value = bookTitle(); document.title = `${bookTitle()}, Author Studio`; save(); };
 const keepCopy = () => { commit(); download(`${fileName()}.book.json`, JSON.stringify(book, null, 2) + '\n', 'application/json'); };
-$('keep').onclick = keepCopy;
+const saveWord = (withNotes = true) => {
+  commit();
+  const titles = studio().titles, comments = withNotes ? notes(findings, view.chapters, titles) : [];
+  download(`${fileName()}.docx`, docx({ title: bookTitle(), author: studio().world.author, chapters: view.chapters.map((text, i) => ({ title: titles[i], text })), comments }), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  say(comments.length ? `Word file saved. ${plural(findings.length, 'finding')} stand${findings.length === 1 ? 's' : ''} in the margin as ${plural(comments.length, 'comment')}.` : 'Word file saved.');
+};
+$('keep').onclick = attempt(() => saveWord());
 const maker = makeScreen($('make'), { say, attempt, save, shrink, download, fileName, keep: keepCopy, get: () => ({ book, view, studio: studio(), title: bookTitle() }), close: () => { $('title').value = bookTitle(); (studio().origin ? document.querySelector('[data-next=make]') : $('open-make')).focus({ preventScroll: true }); } });
 $('open-make').onclick = attempt(() => { commit(); maker.open(); });
 
@@ -233,6 +244,14 @@ function commit() {
   save();
   return true;
 }
+// The key every writer knows. It puts the marks around the selection, or takes them away.
+page.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'i') return;
+  e.preventDefault();
+  const text = String(getSelection()), [, a, core, b] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+  if (!core || core.includes('\n')) return say('Select the words you want in italics first, within one paragraph.');
+  document.execCommand('insertText', false, a + (/^\*[^*]+\*$/.test(core) ? core.slice(1, -1) : `*${core}*`) + b);
+});
 page.addEventListener('input', () => {
   $('saved').textContent = 'Writing';
   clearTimeout(typeTimer);
@@ -255,7 +274,7 @@ function goTo(chapter, quote) {
 function find(quote) {
   const node = page.firstChild;
   if (!node || node.nodeType !== 3) return null;
-  const start = node.data.indexOf(quote.replace(/\.\.\.$/, ''));
+  const start = locate(node.data, quote);
   if (start === -1) return null;
   const range = document.createRange();
   range.setStart(node, start); range.setEnd(node, Math.min(node.length, start + quote.length));
@@ -324,7 +343,7 @@ function draw() { drawTabs(); $('panel').innerHTML = { check: checkPanel, editor
 function checkPanel() {
   if (reading) return `<div class="reading"><div><i style="display:inline-block"></i><p style="margin-top:22px">Reading ${plural(view.chapters.length, 'chapter')}</p></div></div>`;
   const cards = findings.map((f, i) => `<article class="card${focused === f.key ? ' now' : ''}"><h3>${h(f.title)}</h3>${f.evidence.map(e => `<blockquote><small>${e.chapter ? h(studio().titles[e.chapter - 1]) : 'Series facts'}</small>${h(e.quote)}</blockquote>`).join('')}<p class="ask">${h(f.ask)}</p><div class="row"><button class="solid small" data-see="${i}">Show me</button>${f.kind === 'spelling' ? `<button class="quiet small" data-fix="${i}">Change to ${h(f.match)}</button>` : ''}<button class="quiet small" data-hush="${i}">It's intended</button></div></article>`).join('');
-  return `<h2>${findings.length ? `${plural(findings.length, 'thing')} to look at` : 'Nothing to fix'}</h2><p class="fine">Checked ${plural(view.chapters.length, 'chapter')} and ${plural(studio().cast?.length || 0, 'name')} on this computer.</p>${cards || '<p class="good">Your recorded facts hold together.</p>'}<p class="fine" style="margin-top:18px">The check follows deaths, wounds, lost places, looks and spellings. In chapters with AI wording it also marks phrases readers know from machine writing. It reads patterns, so it can miss things. Correct names and facts in Series to make it sharper.</p>`;
+  return `<h2>${findings.length ? `${plural(findings.length, 'thing')} to look at` : 'Nothing to fix'}</h2><p class="fine">Checked ${plural(view.chapters.length, 'chapter')} and ${plural(studio().cast?.length || 0, 'name')} on this computer.</p>${cards || '<p class="good">Your recorded facts hold together.</p>'}<div class="row" style="margin-top:18px"><button class="quiet" data-word>Save as Word${findings.length ? ' with these notes' : ''}</button></div>${findings.length ? '<p class="fine" style="margin-top:8px">Every passage gets a comment in the margin, so you can fix it where you write.</p>' : ''}<p class="fine" style="margin-top:18px">The check follows deaths, wounds, lost places, looks and spellings. In chapters with AI wording it also marks phrases readers know from machine writing. It reads patterns, so it can miss things. Correct names and facts in Series to make it sharper.</p>`;
 }
 function editorsPanel() {
   const s = studio(), rule = MODES[s.mode];
@@ -364,8 +383,8 @@ function recordPanel() {
   return `<h2>How this book was made</h2><p class="fine">Your starting text, every edit and every choice, in one chain that shows accidental changes.</p>${beganPanel()}
 <div class="nums"><div><b>${s.wordsNow.toLocaleString('en')}</b><span>words now</span></div><div><b>${s.authorEdits.toLocaleString('en')}</b><span>edits you made</span></div><div><b>${s.accepted}</b><span>AI suggestions accepted</span></div><div><b>${s.declined}</b><span>AI suggestions declined</span></div></div>${names ? `<ul class="fine">${names}</ul>` : ''}
 <div class="card"><h3>${h(a.title)}</h3><p style="margin-top:8px">${h(a.text)}</p><p class="fine" style="margin-top:8px">AI covers, artwork and translations must be declared too. Rules checked ${RULES_CHECKED}. <a href="https://kdp.amazon.com/en_US/help/topic/G200672390" target="_blank" rel="noopener noreferrer">Read Amazon's rule</a></p></div>
-<div class="row" style="margin-top:16px"><button class="solid" data-record>Save the record</button><button class="quiet" data-manuscript>Save the manuscript</button></div>
-<p class="fine" style="margin-top:16px">The record starts when you open a book here. It cannot know how imported text was written, and it is not legal proof of authorship.</p>`;
+<div class="row" style="margin-top:16px"><button class="solid" data-record>Save the record</button><button class="quiet" data-bookfile>Save the book file</button></div>
+<p class="fine" style="margin-top:16px">The book file holds your text, facts and every decision. Open it here on another computer to carry on. The record starts when you open a book here. It cannot know how imported text was written, and it is not legal proof of authorship.</p>`;
 }
 
 const settle = (i, why) => { const [p] = studio().proposals.splice(i, 1); studio().settled.push(p.id); save(); draw(); mark(); if (why) say(why); return p; };
@@ -418,7 +437,8 @@ $('panel').addEventListener('click', attempt(async e => {
   if (d.hide) { const c = s.cast[d.hide]; c.shown = c.shown === false; save(); draw(); $('panel').querySelector(`[data-i="${d.hide}"]`).open = true; }
   if (d.again !== undefined) { const known = new Set(s.cast.flatMap(namesOf)); const fresh = scan(view.chapters).filter(x => !known.has(x.name) && !x.aliases.some(a => known.has(a))); s.cast.push(...fresh.map(({ name, aliases, kind }) => ({ name, aliases, kind, traits: {} }))); save(); draw(); examineSoon(); say(fresh.length ? `Added ${fresh.map(f => f.name).join(', ')}.` : 'No new names found.'); }
   if (d.record !== undefined) download(`${fileName()}-record.html`, recordPage(), 'text/html');
-  if (d.manuscript !== undefined) { commit(); download(`${fileName()}.md`, view.chapters.map((c, i) => `# ${s.titles[i]}\n\n${c}`).join('\n\n') + '\n', 'text/markdown'); }
+  if (d.bookfile !== undefined) keepCopy();
+  if (d.word !== undefined) saveWord();
 }));
 $('panel').addEventListener('input', e => { if (e.target.id === 'reply') reply = e.target.value; });
 $('panel').addEventListener('change', e => {

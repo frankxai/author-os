@@ -2,6 +2,7 @@
 // It is pattern matching on the author's own text: fast, private and explainable. It is not a reader.
 // Every finding quotes both passages so the author can judge it.
 import { hash } from './book.js';
+import { plain } from './emphasis.js';
 
 const L = '\\p{L}';
 const wordSet = text => new Set(text.trim().split(/\s+/));
@@ -70,7 +71,7 @@ const cache = new Map();
 function parsed(text) {
   if (!cache.has(text)) {
     if (cache.size > 400) cache.clear();
-    cache.set(text, sentences(text));
+    cache.set(text, sentences(plain(text)));
   }
   return cache.get(text);
 }
