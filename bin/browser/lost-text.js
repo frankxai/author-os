@@ -179,6 +179,8 @@ const tests = {
     const c = await openTab(); c.win.showOpenFilePicker = async () => [handle]; c.$('link').click();
     await until('the linked book', () => !c.$('desk').hidden); await settled(c);
     const b = await openTab(); await openFirst(b); await settled(b);
+    // Stops the regular look at the file, so the note is only found by the slow write.
+    Object.defineProperty(c.doc, 'hidden', { value: true });
     slow = 3000; write(c, 'IN-LINKED-TAB'); await wait(2600);
     const inFile = JSON.parse(disk.text); inFile.studio.proposals.push({ id: 'note-2', kind: 'question', chapter: 2, agent: 'reader', before: inFile.original[1].slice(0, 200), after: '', reason: 'LATE-NOTE', note: 'LATE-NOTE', reference: 'Chapter 2' }); disk.write(JSON.stringify(inFile));
     chapter(b, 2); write(b, 'IN-OTHER-TAB'); await wait(1700); await settled(b);

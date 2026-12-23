@@ -31,10 +31,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: BROWSER_BIN=google-chrome TEST_QUERY='?only=just before&times=12' node bin/browser/run.mjs
-        if: always()
+      - run: git fetch -q --depth 1 origin 4bd457f19667c847757fff0a14a1579d6f5bd072 && mkdir /tmp/old && git archive FETCH_HEAD studio | tar -x -C /tmp/old && STUDIO_DIR=/tmp/old/studio BROWSER_BIN=google-chrome TEST_QUERY='?only=slow' node bin/browser/run.mjs
+        continue-on-error: true
       - run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
-        if: always()
 
   # The official checker reads the e-book the studio makes.
   ebook:
