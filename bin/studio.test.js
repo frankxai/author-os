@@ -79,6 +79,9 @@ test('chapter headings split and tidy', () => {
   const parts = splitChapters('CHAPTER I\n\nTHE RED DOOR\n\nText one.\n\nCHAPTER II\n\nText two.');
   assert.deepEqual(parts.map(p => p.title), ['The Red Door', 'CHAPTER II'].map((x, i) => i ? parts[1].title : x));
   assert.equal(parts[0].text.trim(), 'Text one.');
+  // A short opening above the first heading is the author's text, so it is never dropped.
+  assert.deepEqual(splitChapters('She ran.\n\nChapter 2\n\nHe hid.').map(p => [p.title, p.text]), [['Opening', 'She ran.'], ['Chapter 2', 'He hid.']]);
+  assert.equal(splitChapters('Only text.')[0].title, 'Chapter 1');
 });
 test('a Word file that unpacks far beyond its stated size is stopped', async t => {
   try { new DecompressionStream('deflate-raw'); } catch { return t.skip('This Node version cannot unpack Word files; browsers can.'); }

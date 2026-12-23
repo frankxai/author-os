@@ -1,6 +1,6 @@
 // From an idea to a first chapter. The author makes six decisions; any AI the author uses can offer
 // answers to choose from and can draft from the author's choices. Works without AI too.
-import { added, countWords } from './book.js';
+import { added, authorEdit, countWords, create, current, decide } from './book.js';
 import { OVERUSED_NAMES } from './habits.js';
 
 export const DECISIONS = [
@@ -72,6 +72,16 @@ export function source(answer, offered = []) {
   return offered.some(o => added(o, a) <= countWords(a) * .6) ? 'changed' : 'own';
 }
 export const SOURCES = { own: 'In your words', chosen: "Your AI's answer, chosen by you", changed: "Your AI's answer, changed by you" };
+// A book the author writes alone. If its first line came from an AI, the record says so before the author's own changes.
+export function ownBook(title, idea, answers, offered = {}) {
+  const line = answers.line?.trim(), choices = offered.line || [], from = source(line, choices);
+  if (!line || from === 'own' || choices.includes(idea)) return create(title, [line || idea]);
+  const ai = choices.includes(line) ? line : [...choices].sort((a, b) => added(a, line) - added(b, line))[0];
+  const book = create(title, [idea]), start = current(book);
+  const view = decide(book, { edit: { base: start.revision, chapter: 1, agent: 'Opening line', before: idea, after: ai, reason: 'An opening line offered by AI', reference: 'Six decisions' }, decision: 'accept', editor: 'The author', why: 'Chosen by the author' }, start);
+  authorEdit(book, 1, line, 'The author', view);
+  return book;
+}
 export const missing = answers => DECISIONS.filter(d => !answers[d.key]?.trim());
 
 export function chapterBrief({ idea, title = '', answers, voice = '' }) {

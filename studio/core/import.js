@@ -18,9 +18,8 @@ export function splitChapters(raw) {
   }
   const chapters = parts.map(p => ({ title: p.title, text: p.body.join('\n').replace(/\n{3,}/g, '\n\n').trim() })).filter(p => p.text);
   // A table of contents repeats headings with nothing below them; those are already dropped.
-  // Front matter before the first real chapter is kept only if it reads like prose.
-  if (chapters.length > 1 && !chapters[0].title && chapters[0].text.split(/\s+/).length < 120) chapters.shift();
-  return chapters.map((c, i) => ({ title: tidy(c.title) || `Chapter ${i + 1}`, text: c.text }));
+  // Text above the first heading may be a title page or the story itself. Only the author can tell, so it stays.
+  return chapters.map((c, i) => ({ title: tidy(c.title) || (chapters.length > 1 ? 'Opening' : 'Chapter 1'), text: c.text, ...(!c.title && chapters.length > 1 && { early: true }) }));
 }
 
 // "CHAPTER IV. WHAT JOHN RANCE HAD TO TELL." becomes "What John Rance Had to Tell".

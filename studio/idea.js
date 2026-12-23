@@ -1,5 +1,5 @@
 // The way in for an author with only an idea: idea, six decisions, first chapter.
-import { DECISIONS, MAX_ANSWER, MAX_IDEA, choicesBrief, mergeChoices, parseChoices, chapterBrief, parseChapter } from './core/path.js';
+import { DECISIONS, MAX_ANSWER, MAX_IDEA, choicesBrief, mergeChoices, parseChoices, chapterBrief, ownBook, parseChapter } from './core/path.js';
 import { create, current, decide, countWords } from './core/book.js';
 import { cleanOrigin } from './core/clean.js';
 import { escapeHtml as h } from './core/world.js';
@@ -96,7 +96,7 @@ export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
       finish(book, { titles: [c.title || 'Chapter one'], mode: 'edit', voice: p.voice, origin: origin('ai') });
       return say(c.keptLine ? 'Your first chapter is here. Read it once before you change anything.' : 'Your first chapter is here. Your AI changed the first line you chose, so look at that first.');
     }
-    if (d.write !== undefined) { const book = create(p.title.trim() || 'Untitled book', [p.answers.line?.trim() || p.idea.trim()]); finish(book, { titles: ['Chapter one'], mode: 'own', voice: p.voice, origin: origin('author') }); }
+    if (d.write !== undefined) { const book = ownBook(p.title.trim() || 'Untitled book', p.idea.trim(), p.answers, p.offered); finish(book, { titles: ['Chapter one'], mode: 'own', voice: p.voice, origin: origin('author') }); }
   }));
   return { open };
 }

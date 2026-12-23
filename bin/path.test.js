@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { DECISIONS, choicesBrief, chapterBrief, mergeChoices, parseChapter, parseChoices, missing, source } from '../studio/core/path.js';
+import { DECISIONS, choicesBrief, chapterBrief, mergeChoices, parseChapter, parseChoices, missing, ownBook, source } from '../studio/core/path.js';
 import { habits, OVERUSED_NAMES } from '../studio/core/habits.js';
 import { epub, readingPage, zip } from '../studio/core/epub.js';
 import { LOOKS } from '../studio/core/cover.js';
@@ -81,6 +81,17 @@ test('an AI first draft is recorded as AI writing from its first word', () => {
   const s = summary(book); assert.ok(s.aiWords > 300); assert.equal(amazon(s).level, 'generated');
   const note = madeNote(book, { drafted: 'ai' }); assert.match(note, /AI tool wrote the first version/); assert.doesNotMatch(note, / 0 /);
   assert.equal(madeNote(create('T', ['x'])), '');
+});
+test('an opening line from an AI is recorded as AI writing, also after the author changes it', () => {
+  const ai = 'The bell rang backwards on the morning Ann was due to leave the island.', idea = 'A bell that rings backwards.';
+  const chosen = ownBook('T', idea, { line: ai }, { line: ['Other line here.', ai] });
+  assert.equal(current(chosen).chapters[0], ai); assert.equal(summary(chosen).accepted, 1); assert.ok(summary(chosen).aiWords > 5); assert.equal(chosen.original[0], idea);
+  const mine = ai.replace('Ann', 'Bea'), changed = ownBook('T', idea, { line: mine }, { line: ['Other line here.', ai] });
+  assert.equal(current(changed).chapters[0], mine); assert.deepEqual([summary(changed).accepted, summary(changed).authorEdits], [1, 1]);
+  assert.match(madeNote(chosen, { drafted: 'author' }), /accepted 1 AI suggestion/);
+  const own = ownBook('T', idea, { line: 'My own first words.' }, { line: [ai] });
+  assert.equal(current(own).chapters[0], 'My own first words.'); assert.equal(summary(own).accepted, 0);
+  assert.equal(current(ownBook('T', idea, {})).chapters[0], idea);
 });
 test('the author\'s idea and decisions stay in the book file, and nothing else gets in', () => {
   const s = cleanStudio({ origin: { idea: 'I', answers: { want: 'W', bad: 'x' }, offered: { want: ['a', 5, 'b'] }, drafted: 'ai', extra: 1 }, cover: { look: 'nope', scene: 'tide', title: 'New name', ownArt: 'yes' } }, 1);

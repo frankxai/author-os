@@ -167,6 +167,7 @@ async function openFiles(files, handle = null) {
   const next = create(list.length === 1 ? list[0].name.replace(/\.\w+$/, '') : 'Untitled book', chapters.map(c => c.text));
   next.studio = { titles: chapters.map(c => c.title) };
   begin(next);
+  if (chapters.some(c => c.early)) say('The text above your first heading is kept as a chapter called "Opening".');
 }
 $('file').addEventListener('change', attempt(async e => { await openFiles(e.target.files); e.target.value = ''; }));
 for (const type of ['dragenter', 'dragover']) addEventListener(type, e => { e.preventDefault(); $('drop').classList.add('over'); });
