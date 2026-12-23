@@ -1,3 +1,4 @@
+// Text limits match the fields in the studio, so nothing an author typed is cut when a book opens.
 // A book file may come from somebody else. Keep only the shapes the studio uses, as plain values.
 import { MAX_PASSAGE, MODES } from './book.js';
 import { PROVIDERS, THEMES, readTheme } from './world.js';
@@ -37,10 +38,10 @@ export function cleanStudio(raw, chapters) {
   if (chapterNumber(w.through)) out.world.through = Math.min(+w.through, chapters);
   if (typeof w.art === 'string' && w.art.length < 8e6 && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(w.art)) out.world.art = w.art;
   if (w.custom) try { out.world.custom = readTheme(w.custom); } catch { /* An unreadable look falls back to the built-in one. */ }
-  if (Array.isArray(s.cast)) out.cast = s.cast.slice(0, 400).filter(e => e && text(e.name).trim()).map(e => ({
-    name: text(e.name, 80).trim(), kind: e.kind === 'place' ? 'place' : 'person', aliases: list(e.aliases, 12).map(a => text(a, 80).trim()).filter(Boolean),
+  if (Array.isArray(s.cast)) out.cast = s.cast.slice(0, 5000).filter(e => e && text(e.name).trim()).map(e => ({
+    name: text(e.name, 80).trim(), kind: e.kind === 'place' ? 'place' : 'person', aliases: list(e.aliases, 100).map(a => text(a, 80).trim()).filter(Boolean),
     traits: Object.fromEntries(['eyes', 'hair', 'beard'].filter(k => text(e.traits?.[k], 30)).map(k => [k, text(e.traits[k], 30)])),
-    note: text(e.note), line: text(e.line, 200), facts: list(e.facts, 40).filter(f => f && text(f.text).trim()).map(f => ({ chapter: chapterNumber(f.chapter) || 1, text: text(f.text, 600) })),
+    note: text(e.note), line: text(e.line, 200), facts: list(e.facts, 5000).filter(f => f && text(f.text).trim()).map(f => ({ chapter: chapterNumber(f.chapter) || 1, text: text(f.text) })),
     ...(e.narrator === true ? { narrator: true } : {}), ...(e.shown === false ? { shown: false } : {}), ...(chapterNumber(e.gone?.chapter) ? { gone: { chapter: Math.min(+e.gone.chapter, chapters) } } : {}) }));
   return out;
 }

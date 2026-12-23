@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { DECISIONS, choicesBrief, chapterBrief, parseChapter, parseChoices, missing } from '../studio/core/path.js';
+import { DECISIONS, choicesBrief, chapterBrief, mergeChoices, parseChapter, parseChoices, missing, source } from '../studio/core/path.js';
 import { habits, OVERUSED_NAMES } from '../studio/core/habits.js';
 import { epub, readingPage, zip } from '../studio/core/epub.js';
 import { LOOKS } from '../studio/core/cover.js';
@@ -62,6 +62,18 @@ test('briefs carry the facts an author recorded, and none from later chapters', 
   const two = brief({ role: 'continuity', mode: 'own', view, chapter: 2, cast });
   assert.match(two, /- Ann \(person\): chapter 1: She cannot swim\./); assert.doesNotMatch(two, /heir/);
   assert.match(brief({ role: 'continuity', mode: 'own', view, chapter: 3, cast }), /chapter 3: She is the heir\./);
+});
+test('an answer keeps its true source after changes and after asking again', () => {
+  const ai = 'Ann must carry the bell up the hill before the ferry leaves at noon.';
+  assert.equal(source(ai, [ai, 'x']), 'chosen'); assert.equal(source(ai.replace('Ann', 'Bea'), [ai]), 'changed');
+  assert.equal(source('My sister lies about the letters.', [ai]), 'own'); assert.equal(source('', [ai]), 'own');
+  const next = mergeChoices({ want: [ai, 'Another'] }, { want: ['1', '2', '3', '4', '5'] }, { want: ai });
+  assert.deepEqual(next.want, [ai, '1', '2', '3', '4']); assert.equal(source(ai, next.want), 'chosen');
+});
+test('opening a book keeps every fact, name and long note the author saved', () => {
+  const facts = Array.from({ length: 90 }, (_, i) => ({ chapter: 1, text: `${i} ${'long '.repeat(300)}`.trim() })), aliases = Array.from({ length: 30 }, (_, i) => `Name ${i}`);
+  const e = cleanStudio({ cast: [{ name: 'Ann', kind: 'person', facts, aliases }] }, 1).cast[0];
+  assert.deepEqual(e.facts, facts); assert.deepEqual(e.aliases, aliases);
 });
 test('an AI first draft is recorded as AI writing from its first word', () => {
   const book = create('T', ['A bell that rings backwards.']), v = current(book);

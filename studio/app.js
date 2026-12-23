@@ -7,7 +7,7 @@ import { THEMES, PROVIDERS, readTheme, worldPage, worldData, safeUrl, escapeHtml
 import { starMap } from './core/starmap.js';
 import { cleanStudio } from './core/clean.js';
 import { habits } from './core/habits.js';
-import { DECISIONS } from './core/path.js';
+import { DECISIONS, SOURCES, source } from './core/path.js';
 import { byHand, ideaScreen, pasteInto, steps } from './idea.js';
 import { makeScreen } from './make.js';
 
@@ -332,7 +332,7 @@ function editorsPanel() {
 ${cards ? `<h3 style="margin-top:20px">Waiting for you</h3>${cards}` : ''}
 <div class="roles" role="group" aria-label="Choose an editor">${Object.entries(ROLES).map(([k, r]) => `<button data-role="${k}" aria-pressed="${role === k}"><b>${r.name}</b><span>${r.job}</span></button>`).join('')}</div>
 <label for="ask-it">What should it look at? (optional)</label><textarea id="ask-it" placeholder="The argument in the middle feels slow to me."></textarea>
-<label for="voice">Pages that sound like you (optional)</label><textarea id="voice" placeholder="Paste two or three pages you are proud of. They stay in this book.">${h(s.voice)}</textarea>
+<label for="voice">Pages that sound like you (optional)</label><textarea id="voice" maxlength="60000" placeholder="Paste two or three pages you are proud of. They stay in this book.">${h(s.voice)}</textarea>
 <div class="row" style="margin-top:14px"><button class="solid" data-brief>Copy brief for ${h(s.titles[at - 1])}</button></div>
 <p class="fine" style="margin-top:8px">The brief contains this chapter. It leaves this computer only when you paste it somewhere.</p>
 <label for="reply">Paste the AI's answer</label><textarea id="reply">${h(reply)}</textarea><div class="row" style="margin-top:10px"><button class="quiet" data-pastein>Paste from clipboard</button><button class="solid" data-reply>Check the answer</button></div>
@@ -341,21 +341,21 @@ ${refused.length ? `<p class="fine" style="margin-top:14px"><b>${plural(refused.
 function castPanel() {
   const cast = studio().cast || [];
   const rows = cast.map((e, i) => `<details data-i="${i}"><summary><span class="dot ${e.kind}"></span>${h(e.name)}<small>${e.gone?.chapter ? `${e.kind === 'place' ? 'gone' : 'dead'} from ${e.gone.chapter}` : ''}</small></summary><div class="in">
-<div class="pair"><label>Name<input data-f="name" value="${h(e.name)}"></label><label>Kind<select data-f="kind"><option value="person"${e.kind === 'person' ? ' selected' : ''}>Person</option><option value="place"${e.kind === 'place' ? ' selected' : ''}>Place</option></select></label></div>
+<div class="pair"><label>Name<input data-f="name" maxlength="80" value="${h(e.name)}"></label><label>Kind<select data-f="kind"><option value="person"${e.kind === 'person' ? ' selected' : ''}>Person</option><option value="place"${e.kind === 'place' ? ' selected' : ''}>Place</option></select></label></div>
 <label>Other names, with commas<input data-f="aliases" value="${h((e.aliases || []).join(', '))}"></label>
 ${e.kind === 'person' ? `<div class="pair"><label>Eyes<input data-f="eyes" value="${h(e.traits?.eyes)}" placeholder="grey"></label><label>Hair<input data-f="hair" value="${h(e.traits?.hair)}" placeholder="black"></label></div>` : ''}
 <label>${e.kind === 'place' ? 'Destroyed' : 'Dies'} in chapter<input data-f="gone" type="number" min="1" max="${view.chapters.length}" value="${e.gone?.chapter || ''}"></label>
 ${e.kind === 'person' ? `<label class="tick"><input type="checkbox" data-f="narrator"${e.narrator ? ' checked' : ''}>Tells the story as "I"</label>` : ''}
-<label>Private note for you and your editors<textarea data-f="note">${h(e.note)}</textarea></label>
-<label>Line readers see<input data-f="line" value="${h(e.line)}" placeholder="Who they are, in a few words"></label>
-<label>Facts readers unlock, by chapter</label>${[...(e.facts || []), { chapter: '', text: '' }].map((f, k) => `<div class="fact"><input data-fact="${k}" data-part="chapter" type="number" min="1" aria-label="Chapter" value="${f.chapter}"><input data-fact="${k}" data-part="text" aria-label="Fact" value="${h(f.text)}"></div>`).join('')}
+<label>Private note for you and your editors<textarea data-f="note" maxlength="4000">${h(e.note)}</textarea></label>
+<label>Line readers see<input data-f="line" maxlength="200" value="${h(e.line)}" placeholder="Who they are, in a few words"></label>
+<label>Facts readers unlock, by chapter</label>${[...(e.facts || []), { chapter: '', text: '' }].map((f, k) => `<div class="fact"><input data-fact="${k}" data-part="chapter" type="number" min="1" aria-label="Chapter" value="${f.chapter}"><input data-fact="${k}" data-part="text" maxlength="4000" aria-label="Fact" value="${h(f.text)}"></div>`).join('')}
 <div class="row" style="margin-top:14px"><button class="quiet small" data-hide="${i}">${e.shown === false ? 'Show to readers' : 'Hide from readers'}</button><button class="quiet small" data-remove="${i}">Remove</button></div></div></details>`).join('');
   return `<h2>People and places</h2><p class="fine">Found in your text. Correct them once and every check, brief and reader page uses the same facts.</p><div class="row" style="margin:14px 0"><button class="quiet small" data-new="person">Add a person</button><button class="quiet small" data-new="place">Add a place</button><button class="quiet small" data-again>Look for new names</button></div>${rows || '<p>No names yet. Write a little, then look again.</p>'}`;
 }
-const began = () => { const o = studio().origin; return o ? DECISIONS.filter(d => o.answers[d.key]).map(d => ({ ask: d.ask, answer: o.answers[d.key], own: !(o.offered[d.key] || []).includes(o.answers[d.key]) })) : []; };
+const began = () => { const o = studio().origin; return o ? DECISIONS.filter(d => o.answers[d.key]).map(d => ({ ask: d.ask, answer: o.answers[d.key], from: source(o.answers[d.key], o.offered[d.key]) })) : []; };
 function beganPanel() {
   const o = studio().origin; if (!o) return '';
-  return `<details class="began"${o.drafted === 'author' ? ' open' : ''}><summary>Your idea and six decisions</summary><div class="in"><blockquote>${h(o.idea)}</blockquote>${began().map(b => `<h3>${b.ask}</h3><p>${h(b.answer)}</p><p class="fine">${b.own ? 'In your words' : 'Chosen from three'}</p>`).join('')}</div></details>`;
+  return `<details class="began"${o.drafted === 'author' ? ' open' : ''}><summary>Your idea and six decisions</summary><div class="in"><blockquote>${h(o.idea)}</blockquote>${began().map(b => `<h3>${b.ask}</h3><p>${h(b.answer)}</p><p class="fine">${SOURCES[b.from]}</p>`).join('')}</div></details>`;
 }
 function recordPanel() {
   const s = summary(book), a = amazon(s);
@@ -443,7 +443,7 @@ function recordPage() {
   const s = summary(book), a = amazon(s), rows = book.history.filter(x => x.edit.agent !== 'author');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(book.title)}: record of making</title><style>body{font:17px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;max-width:46em;margin:auto;padding:6vw 5vw;color:#17203a}h1{font-size:42px;font-weight:400;line-height:1.1}h2{font-size:26px;font-weight:400;margin-top:2em}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid #ccd}del{color:#a33}ins{color:#165;text-decoration:none}code{overflow-wrap:anywhere;font-size:14px}</style>
 <h1>${h(book.title)}: record of making</h1><p>${s.wordsAtStart.toLocaleString('en')} words when opened, ${s.wordsNow.toLocaleString('en')} now. ${plural(s.authorEdits, 'author edit')}. ${s.accepted} AI suggestions accepted, ${s.declined} declined, about ${s.aiWords} AI words added.</p><p><b>${h(a.title)}.</b> ${h(a.text)} Rule checked ${RULES_CHECKED}.</p>
-${studio().origin ? `<h2>Where it began</h2><p>${h(studio().origin.idea)}</p><table>${began().map(b => `<tr><td>${b.ask}</td><td>${h(b.answer)}</td><td>${b.own ? 'Written by the author' : 'Chosen by the author from three AI answers'}</td></tr>`).join('')}</table>` : ''}<h2>AI suggestions and decisions</h2>${rows.length ? `<table><tr><th>Editor</th><th>Change</th><th>Decision</th></tr>${rows.map(({ edit, decision, at: when }) => `<tr><td>${h(ROLES[edit.agent]?.name || edit.agent)}</td><td><del>${h(edit.before)}</del><br><ins>${h(edit.after)}</ins><br>${h(edit.reason)}</td><td>${decision === 'accept' ? 'Accepted' : 'Declined'}<br>${h(when.slice(0, 16).replace('T', ' '))}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
+${studio().origin ? `<h2>Where it began</h2><p>${h(studio().origin.idea)}</p><table>${began().map(b => `<tr><td>${b.ask}</td><td>${h(b.answer)}</td><td>${{ own: 'Written by the author', chosen: 'Written by AI, chosen by the author', changed: 'Written by AI, changed by the author' }[b.from]}</td></tr>`).join('')}</table>` : ''}<h2>AI suggestions and decisions</h2>${rows.length ? `<table><tr><th>Editor</th><th>Change</th><th>Decision</th></tr>${rows.map(({ edit, decision, at: when }) => `<tr><td>${h(ROLES[edit.agent]?.name || edit.agent)}</td><td><del>${h(edit.before)}</del><br><ins>${h(edit.after)}</ins><br>${h(edit.reason)}</td><td>${decision === 'accept' ? 'Accepted' : 'Declined'}<br>${h(when.slice(0, 16).replace('T', ' '))}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
 <h2>Limits</h2><p>This record begins when the book was opened in the studio. It cannot show how earlier text was written. The seal reveals accidental changes; it does not prove identity and is not legal proof of authorship.</p><p>Final seal: <code>${h(book.head)}</code></p></html>`;
 }
 
@@ -454,12 +454,12 @@ const themeNow = () => studio().world.custom || THEMES[studio().world.theme] || 
 function drawWorld() {
   const w = studio().world, n = view.chapters.length;
   $('world').innerHTML = `<section class="wset"><button class="quiet" data-close>Back to the book</button><h2>Your world page</h2><p class="fine">One file you can put on any website. Readers choose how far they have read, so later facts stay hidden.</p>
-<label>Author name<input data-w="author" value="${h(w.author)}"></label><label>Opening line for new readers<textarea data-w="hook" placeholder="One or two sentences a new reader sees first">${h(w.hook)}</textarea></label>
+<label>Author name<input data-w="author" maxlength="120" value="${h(w.author)}"></label><label>Opening line for new readers<textarea data-w="hook" maxlength="600" placeholder="One or two sentences a new reader sees first">${h(w.hook)}</textarea></label>
 <label for="through">Publish facts up to: <span id="through-text">${h(studio().titles[(w.through || n) - 1])}</span></label><input id="through" data-w="through" type="range" min="1" max="${n}" value="${w.through || n}"><p class="fine">Anything later is left out of the file completely.</p>
 <label>Look<select data-w="theme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}"${(w.theme || 'night') === k && !w.custom ? ' selected' : ''}>${t.name}</option>`).join('')}${w.custom ? `<option value="custom" selected>${h(w.custom.name)}</option>` : ''}</select></label><label class="quiet" style="display:flex;align-items:center;cursor:pointer;width:max-content">Add a look from a kit<input type="file" id="theme-file" accept=".json" style="position:absolute;opacity:0;width:1px"></label>
 <label>Background picture (optional)<input type="file" id="art" accept="image/png,image/jpeg,image/webp" style="display:block;margin-top:8px;max-width:100%"></label>${w.art ? `<label>Describe the picture<input data-w="artAlt" value="${h(w.artAlt)}"></label><button class="quiet small" data-noart style="margin-top:8px">Remove picture</button>` : ''}
-<label>First lines to show (optional)<textarea data-w="opening">${h(w.opening)}</textarea></label>
-<h3 style="margin-top:28px">Invite readers to stay</h3><label>Bonus story title<input data-w="bonus.title" value="${h(w.bonus.title)}" placeholder="A short story set before book one"></label><label>Why they will want it<textarea data-w="bonus.text">${h(w.bonus.text)}</textarea></label>
+<label>First lines to show (optional)<textarea data-w="opening" maxlength="6000">${h(w.opening)}</textarea></label>
+<h3 style="margin-top:28px">Invite readers to stay</h3><label>Bonus story title<input data-w="bonus.title" maxlength="120" value="${h(w.bonus.title)}" placeholder="A short story set before book one"></label><label>Why they will want it<textarea data-w="bonus.text" maxlength="600">${h(w.bonus.text)}</textarea></label>
 <label>Email service<select data-w="form.provider">${Object.entries(PROVIDERS).map(([k, p]) => `<option value="${k}"${w.form.provider === k ? ' selected' : ''}>${p.name}</option>`).join('')}</select></label><label>Form address from that service<input data-w="form.url" type="url" inputmode="url" value="${h(w.form.url)}" placeholder="https://"></label>
 <label>Link to the book<input data-w="book.url" type="url" value="${h(w.book.url)}" placeholder="https://"></label>
 <div class="row" style="margin-top:24px"><button class="solid" data-export>Save world page</button></div><p class="fine" style="margin-top:10px">The bonus story is sent by your email service. Set that up there first, then test the form with your own address.</p></section><section class="view" id="view"></section>`;

@@ -39,7 +39,7 @@ new IntersectionObserver(async (seen, watch) => {
   if (!seen.some(s => s.isIntersecting)) return;
   watch.disconnect();
   const { drawCover } = await import('./core/cover.js');
-  await document.fonts.load('100px "Instrument Serif"').catch(() => {});
+  await Promise.race([document.fonts.load('100px "Instrument Serif"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
   for (const c of document.querySelectorAll('.covers canvas')) drawCover(c, { ...c.dataset, width: 720 });
 }, { rootMargin: '500px' }).observe(document.querySelector('.covers'));
 
@@ -57,6 +57,8 @@ const map = starMap($('ozmap'), oz, { upTo: 1, onPick: i => { open = i; fill(); 
 read.oninput = () => { at = +read.value; map.show(at); $('ozwhere').textContent = at === 24 ? 'The whole book' : `Up to chapter ${at}, ${oz.titles[at - 1]}`; fill(); };
 read.value = 5; read.oninput();
 
+// The waiting list lives on arcanea.ai. A copy served anywhere else must not collect addresses it cannot save.
+if (/(^|\.)arcanea\.ai$/.test(location.hostname)) { $('form').hidden = false; $('elsewhere').hidden = true; }
 $('form').onsubmit = async e => {
   e.preventDefault();
   const email = $('email'), said = $('said'), button = e.target.querySelector('button');

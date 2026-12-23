@@ -1,5 +1,5 @@
 // The way in for an author with only an idea: idea, six decisions, first chapter.
-import { DECISIONS, MAX_ANSWER, MAX_IDEA, choicesBrief, parseChoices, chapterBrief, parseChapter } from './core/path.js';
+import { DECISIONS, MAX_ANSWER, MAX_IDEA, choicesBrief, mergeChoices, parseChoices, chapterBrief, parseChapter } from './core/path.js';
 import { create, current, decide, countWords } from './core/book.js';
 import { cleanOrigin } from './core/clean.js';
 import { escapeHtml as h } from './core/world.js';
@@ -89,7 +89,7 @@ export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
     if (d.aiCheck !== undefined) {
       const reply = box.querySelector('#ai-reply').value;
       if (!reply.trim()) throw Error('Paste the answer from your AI first.');
-      if (p.step === 2) { p.offered = parseChoices(reply); save(); draw(); box.querySelector('.decisions').scrollIntoView({ block: 'start' }); return say('Pick what you like and change the rest.'); }
+      if (p.step === 2) { p.offered = mergeChoices(p.offered, parseChoices(reply), p.answers); save(); draw(); box.querySelector('.decisions').scrollIntoView({ block: 'start' }); return say('Pick what you like and change the rest.'); }
       const c = parseChapter(reply, p.answers), idea = p.idea.trim(), book = create(p.title.trim() || c.title || 'Untitled book', [idea]), view = current(book);
       // The sealed record starts with the author's idea, so the draft counts as AI writing from the first word.
       decide(book, { edit: { base: view.revision, chapter: 1, agent: 'First draft', before: idea, after: c.text, reason: 'Drafted by AI from the author\'s idea and decisions', reference: 'Six decisions' }, decision: 'accept', editor: 'The author', why: 'Asked for by the author' }, view);

@@ -1,6 +1,6 @@
 // From an idea to a first chapter. The author makes six decisions; any AI the author uses can offer
 // answers to choose from and can draft from the author's choices. Works without AI too.
-import { countWords } from './book.js';
+import { added, countWords } from './book.js';
 import { OVERUSED_NAMES } from './habits.js';
 
 export const DECISIONS = [
@@ -57,6 +57,21 @@ export function parseChoices(reply) {
   if (!KEYS.some(k => out[k].length)) throw Error('The answer has none of the six questions in it. Copy the brief again and paste it into a new chat.');
   return out;
 }
+// Asking for new choices must not hide that a chosen answer came from the AI.
+export function mergeChoices(old, fresh, answers) {
+  return Object.fromEntries(KEYS.map(k => {
+    const from = (old[k] || []).filter(o => source(answers[k], [o]) !== 'own');
+    return [k, [...new Set([...from, ...(fresh[k] || [])])].slice(0, 5)];
+  }));
+}
+// Who wrote an answer: the author, the AI, or the AI with changes by the author.
+export function source(answer, offered = []) {
+  const a = answer?.trim();
+  if (!a) return 'own';
+  if (offered.includes(a)) return 'chosen';
+  return offered.some(o => added(o, a) <= countWords(a) * .6) ? 'changed' : 'own';
+}
+export const SOURCES = { own: 'In your words', chosen: "Your AI's answer, chosen by you", changed: "Your AI's answer, changed by you" };
 export const missing = answers => DECISIONS.filter(d => !answers[d.key]?.trim());
 
 export function chapterBrief({ idea, title = '', answers, voice = '' }) {
