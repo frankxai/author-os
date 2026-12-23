@@ -47,15 +47,15 @@ export function mend(books, all) {
 
 // ── The browser's database ──────────────────────────────────────────
 // One open connection, so a save can still start while the page is closing.
-let base;
+let base, live = null;
 const db = () => base ||= new Promise((ok, no) => {
   const open = indexedDB.open('arcanea-author-studio', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('books', { keyPath: 'id' });
-  open.onsuccess = () => { open.result.onclose = open.result.onversionchange = () => { open.result.close(); base = null; }; ok(open.result); };
+  open.onsuccess = () => { live = open.result; live.onclose = live.onversionchange = () => { open.result.close(); base = live = null; }; ok(live); };
   open.onerror = () => { base = null; no(open.error); };
 });
 async function store(mode, run, closing) {
-  const open = await db();
+  const open = live || await db(); // A closing page may not get past an `await`, so start at once when possible.
   return new Promise((ok, no) => {
     const tx = open.transaction('books', mode), result = run(tx.objectStore('books'));
     tx.oncomplete = () => ok(result);
