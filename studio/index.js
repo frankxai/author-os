@@ -19,7 +19,7 @@ $('run').onclick = async () => {
   button.disabled = true; out.textContent = 'Reading both novels';
   try {
     const { default: book } = await import('./samples/holmes.js');
-    const worker = new Worker('worker.js', { type: 'module' }), start = performance.now();
+    const worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' }), start = performance.now();
     const { findings } = await new Promise((ok, no) => { worker.onmessage = e => e.data.error ? no(Error(e.data.error)) : ok(e.data); worker.onerror = () => no(Error('The checker could not start.')); worker.postMessage({ id: 1, chapters: book.chapters, cast: book.cast, hushed: [] }); });
     worker.terminate();
     out.textContent = '';

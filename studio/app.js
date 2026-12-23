@@ -286,7 +286,7 @@ $('add').onclick = attempt(() => { commit(); view = addChapter(book, 'Begin here
 
 // ── Checking, off the main thread when the browser allows it ─────────
 let worker, job = 0, examineTimer;
-try { worker = new Worker('worker.js', { type: 'module' }); worker.onmessage = ({ data }) => finish(data); worker.onerror = () => { worker = null; examineNow(); }; } catch { worker = null; }
+try { worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => finish(data); worker.onerror = () => { worker = null; examineNow(); }; } catch { worker = null; }
 let guessing = false;
 function examineSoon(first) {
   if (first) { reading = true; guessing = true; draw(); }
