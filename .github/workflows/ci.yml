@@ -22,6 +22,17 @@ jobs:
       - run: npm test
       - run: node scripts/build-plugin.mjs --check
 
+  # Two tabs, closing, reloading, a full device and no connection, in a real browser.
+  lost-text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
+
   # The official checker reads the e-book the studio makes.
   ebook:
     runs-on: ubuntu-latest

@@ -1,0 +1,150 @@
+// Drives the real studio in frames. Frames of one site share storage and messages, exactly like tabs.
+const out = document.getElementById('out'), holder = document.getElementById('tabs');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function until(what, test, ms = 15000) {
+  for (const end = Date.now() + ms; Date.now() < end; await wait(40)) { const v = await test(); if (v) return v; }
+  throw Error(`Waited too long for: ${what}`);
+}
+const ok = (value, message) => { if (!value) throw Error(message); };
+
+async function openTab() {
+  const frame = document.createElement('iframe');
+  frame.src = '/studio/app.html'; holder.append(frame);
+  return ready({ frame });
+}
+async function ready(tab) {
+  await until('the studio to start', () => tab.frame.contentWindow?.document.getElementById('mode')?.options.length);
+  tab.win = tab.frame.contentWindow; tab.doc = tab.win.document; tab.$ = id => tab.doc.getElementById(id);
+  await wait(150);
+  return tab;
+}
+const close = tab => tab.frame.remove();
+async function reload(tab) { const old = tab.doc; tab.win.location.reload(); await until('the reload', () => tab.frame.contentWindow.document !== old); return ready(tab); }
+const saved = tab => until('the saved message', () => /^Saved/.test(tab.$('saved').textContent));
+const settled = async tab => { await saved(tab); await wait(900); await saved(tab); };
+function put(tab, element, text) {
+  element.focus();
+  if ('value' in element) element.value = text; else element.textContent = text;
+  element.dispatchEvent(new tab.win.InputEvent('input', { bubbles: true }));
+}
+const write = (tab, words) => put(tab, tab.$('page'), `${tab.$('page').textContent}\n\n${words}`);
+const chapter = (tab, n) => tab.doc.querySelector(`[data-go="${n}"]`).click();
+async function openSample(tab) { tab.doc.querySelector('[data-sample=holmes]').click(); await until('the sample', () => !tab.$('desk').hidden); await settled(tab); }
+async function openFirst(tab) {
+  const button = await until('a book on the shelf', () => tab.doc.querySelector('[data-open]'));
+  button.click(); await until('the book', () => !tab.$('desk').hidden && tab.$('page').textContent);
+}
+const connect = () => new Promise((yes, no) => { const r = indexedDB.open('arcanea-author-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('books', { keyPath: 'id' }); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+async function raw(run) { const base = await connect(); try { return await new Promise((yes, no) => { const tx = base.transaction('books', 'readwrite'), r = run(tx.objectStore('books')); tx.oncomplete = () => yes(r?.result); tx.onabort = () => no(tx.error); }); } finally { base.close(); } }
+// What a writer finds later: open the studio again and read every book on the shelf.
+async function shelf() {
+  const tab = await openTab(); await wait(500);
+  const count = tab.doc.querySelectorAll('[data-open]').length; close(tab); await wait(100);
+  const all = await raw(s => s.getAll());
+  ok(all.length === count, `The shelf shows ${count} books and the device holds ${all.length}`);
+  return all.map(b => ({ ...b, text: JSON.stringify(b.book || b.path) }));
+}
+const has = (books, words) => books.filter(b => b.text.includes(words)).length;
+
+const tests = {
+  async 'edits made in turn in two tabs end up in one book'() {
+    const a = await openTab(); await openSample(a);
+    const b = await openTab(); await openFirst(b); await settled(b);
+    write(a, 'EDIT-ONE'); await wait(1700); await settled(a);
+    chapter(b, 2); write(b, 'EDIT-TWO'); await wait(1700); await settled(b);
+    close(a); close(b);
+    const books = await shelf();
+    ok(has(books, 'EDIT-ONE'), 'The edit from the first tab is gone'); ok(has(books, 'EDIT-TWO'), 'The edit from the second tab is gone');
+    ok(books.length === 1, `One book became ${books.length}`);
+  },
+  async 'edits made at the same moment in two tabs both survive, and the writer is told'() {
+    const a = await openTab(); await openSample(a);
+    const b = await openTab(); await openFirst(b); await settled(b);
+    chapter(b, 2); write(a, 'EDIT-ONE'); write(b, 'EDIT-TWO'); await wait(1700); await settled(a); await settled(b);
+    ok([a, b].some(t => !t.$('note').hidden && /second copy/.test(t.$('note').textContent)), 'Neither tab said that a second copy was kept');
+    close(a); close(b);
+    const books = await shelf();
+    ok(has(books, 'EDIT-ONE'), 'The edit from the first tab is gone'); ok(has(books, 'EDIT-TWO'), 'The edit from the second tab is gone');
+    ok(books.length === 2, `Expected the book and one copy, found ${books.length}`);
+  },
+  async 'looking at a book in two tabs makes no copies'() {
+    const a = await openTab(); await openSample(a);
+    const b = await openTab(); await openFirst(b); await settled(b);
+    close(a); close(b);
+    ok((await shelf()).length === 1, 'Only looking made a copy');
+  },
+  async 'text typed just before closing survives'() {
+    const a = await openTab(); await openSample(a);
+    write(a, 'LAST-WORDS'); close(a); await wait(300);
+    const books = await shelf();
+    ok(has(books, 'LAST-WORDS') === 1 && books.length === 1, 'The last words are gone');
+  },
+  async 'text typed just before a reload survives'() {
+    let a = await openTab(); await openSample(a);
+    write(a, 'BEFORE-RELOAD'); a = await reload(a); await openFirst(a);
+    ok(a.$('page').textContent.includes('BEFORE-RELOAD'), 'The words typed before the reload are gone'); close(a);
+  },
+  async 'a book title and chapter title typed just before closing survive'() {
+    let a = await openTab(); await openSample(a);
+    put(a, a.$('title'), 'NEW-TITLE'); close(a); await wait(300);
+    a = await openTab(); await openFirst(a);
+    ok(a.$('title').value === 'NEW-TITLE', 'The new book title is gone');
+    put(a, a.$('heading'), 'NEW-HEADING'); close(a);
+    ok(has(await shelf(), 'NEW-HEADING'), 'The new chapter title is gone');
+  },
+  async 'a note about a character typed just before closing survives'() {
+    const a = await openTab(); await openSample(a);
+    a.doc.querySelector('[data-tab=cast]').click();
+    a.doc.querySelector('#panel details').open = true; put(a, a.doc.querySelector('[data-f=note]'), 'PRIVATE-NOTE'); close(a);
+    ok(has(await shelf(), 'PRIVATE-NOTE'), 'The note is gone');
+  },
+  async 'when the device cannot save, the writer is told, held back and saved as soon as it works'() {
+    const a = await openTab(); await openSample(a);
+    const store = a.win.IDBObjectStore.prototype, real = store.put; store.put = () => { throw new a.win.DOMException('No room', 'QuotaExceededError'); };
+    write(a, 'NO-ROOM'); await until('the warning', () => a.$('saved').textContent === 'Not saved'); await wait(5600);
+    ok(!a.$('note').hidden, 'The warning went away while the text was still not saved');
+    const leaving = new a.win.Event('beforeunload', { cancelable: true }); a.win.dispatchEvent(leaving);
+    ok(leaving.defaultPrevented, 'The tab can be closed without a question');
+    a.$('home').click(); await wait(900);
+    ok(!a.$('desk').hidden, 'Going back to the shelf dropped the text');
+    store.put = real; await saved(a); close(a);
+    ok(has(await shelf(), 'NO-ROOM'), 'The text is gone');
+  },
+  async 'an idea still open in a second tab does not replace the finished book'() {
+    const a = await openTab(); a.$('from-idea').click();
+    put(a, a.$('idea'), 'A clerk is asked to copy an encyclopaedia by hand'); await wait(700);
+    const b = await openTab(); (await until('the idea', () => b.doc.querySelector('[data-open]'))).click();
+    a.doc.querySelector('[data-go="2"]').click();
+    for (const key of ['want', 'turn']) put(a, a.doc.querySelector(`[data-key=${key}] textarea`), 'He wants the wages');
+    a.doc.querySelector('[data-go="3"]').click(); a.doc.querySelector('[data-write]').click();
+    await until('the desk', () => !a.$('desk').hidden); write(a, 'FIRST-CHAPTER'); await wait(1700); await settled(a);
+    put(b, b.$('idea'), 'A clerk is asked to copy an encyclopaedia, SECOND-THOUGHT'); await wait(900);
+    close(a); close(b);
+    const books = await shelf();
+    ok(has(books, 'FIRST-CHAPTER'), 'The idea replaced the whole book'); ok(has(books, 'SECOND-THOUGHT'), 'The later idea is gone');
+  },
+  async 'writing goes on without a connection'() {
+    let a = await openTab(); await openSample(a);
+    await fetch('/offline'); let down = false; try { await fetch('/studio/app.js', { cache: 'no-store' }); } catch { down = true; } ok(down, 'The test connection was not cut');
+    write(a, 'WHILE-OFFLINE'); await wait(1700); await settled(a); close(a);
+    await until('the connection', () => fetch('/online').then(r => r.ok, () => false));
+    ok(has(await shelf(), 'WHILE-OFFLINE'), 'The text written offline is gone');
+  },
+  async 'a book removed in one tab comes back when the other tab still writes in it'() {
+    const a = await openTab(); await openSample(a);
+    await raw(s => s.clear()); write(a, 'STILL-WRITING'); await wait(1700); await settled(a); close(a);
+    ok(has(await shelf(), 'STILL-WRITING'), 'The text is gone');
+  },
+};
+
+const only = new URLSearchParams(location.search).get('only'), results = [];
+for (const [name, run] of Object.entries(tests)) {
+  if (only && !name.includes(only)) continue;
+  const line = document.createElement('li'); line.textContent = name; out.append(line);
+  let error = null;
+  try { await fetch('/online'); await raw(s => s.clear()); await run(); } catch (e) { error = e.message; }
+  holder.replaceChildren(); await wait(200);
+  results.push({ name, error }); line.textContent = `${error ? 'FAIL' : 'pass'}: ${name}${error ? `. ${error}` : ''}`;
+}
+document.title = `${results.filter(r => !r.error).length} of ${results.length} pass`;
+await fetch('/result', { method: 'POST', body: JSON.stringify(results) });
