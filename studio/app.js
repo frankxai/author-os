@@ -1,4 +1,4 @@
-import { MODES, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
+import { MODES, allowed, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
 import { scan, examine, namesOf } from './core/continuity.js';
 import { readFile } from './core/import.js';
 import { ROLES, brief, parseReply } from './core/briefs.js';
@@ -364,6 +364,9 @@ $('panel').addEventListener('click', attempt(async e => {
   }
   if (d.accept || d.decline) {
     const i = +(d.accept ?? d.decline), p = s.proposals[i]; commit();
+    // The rule may have become stricter since this note arrived.
+    const no = d.accept && allowed(s.mode, p);
+    if (no) return say(`${no} Decline it, or change the rule at the top.`);
     const edit = rebase(view, { chapter: p.chapter, agent: p.agent, before: p.before, after: p.after, reason: p.reason, reference: p.reference });
     if (!edit) return settle(i, 'That passage has changed since. The suggestion was set aside.');
     view = decide(book, { edit, decision: d.accept ? 'accept' : 'reject', editor: AUTHOR, why: d.accept ? 'Accepted by the author' : 'Declined by the author' }, view);

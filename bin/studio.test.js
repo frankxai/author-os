@@ -49,6 +49,19 @@ test('a linked file is only replaced by a later state of the same book', () => {
   const other = structuredClone(start); authorEdit(other, 1, 'One four.', 'someone else');
   assert.equal(continues(book, other), false);
 });
+test('a described change of looks sets the new look', () => {
+  const cast = [{ name: 'Corvane', kind: 'person' }];
+  const red = 'Corvane had red hair.', black = 'Corvane had black hair.';
+  assert.equal(examine([red, 'Corvane dyed his hair black.', black], cast).length, 0);
+  assert.equal(examine([red, 'Corvane sat.', black], cast).length, 1);
+  assert.equal(examine([red, 'Corvane dyed his hair black.', black], [{ ...cast[0], traits: { hair: 'red' } }]).length, 0);
+  assert.equal(examine(['Corvane had black hair.', 'Corvane saw that his hair had gone white.', 'Corvane had white hair.'], cast).length, 0);
+});
+test('a waiting note is kept whole or dropped, never cut short', () => {
+  const note = { id: 'a', kind: 'edit', chapter: 1, reason: 'r', after: 'x' };
+  const s = cleanStudio({ proposals: [{ ...note, before: 'y'.repeat(19000) }, { ...note, before: 'y'.repeat(24000) }] }, 1);
+  assert.deepEqual(s.proposals.map(p => p.before.length), [19000]);
+});
 test('a hostile book file is reduced to plain values', () => {
   const evil = '"><script>';
   const s = cleanStudio({ mode: '__proto__', cast: [{ name: 'A', kind: evil, facts: [{ chapter: evil, text: 'x' }], gone: { chapter: evil } }], world: { theme: 'constructor', art: 'javascript:1', form: { provider: evil } }, proposals: [{ chapter: 99, before: 'x' }] }, 2);

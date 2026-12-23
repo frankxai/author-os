@@ -1,5 +1,5 @@
 // A book file may come from somebody else. Keep only the shapes the studio uses, as plain values.
-import { MODES } from './book.js';
+import { MAX_PASSAGE, MODES } from './book.js';
 import { PROVIDERS, THEMES, readTheme } from './world.js';
 
 const text = (v, max = 4000) => typeof v === 'string' ? v.slice(0, max) : '';
@@ -15,9 +15,9 @@ export function cleanStudio(raw, chapters) {
     hushed: list(s.hushed, 5000).map(t => text(t, 64)).filter(Boolean),
     settled: list(s.settled, 5000).map(t => text(t, 64)).filter(Boolean),
     voice: text(s.voice, 60000),
-    proposals: list(s.proposals, 500).filter(p => p && typeof p === 'object' && typeof p.before === 'string' && p.before.trim() && chapterNumber(p.chapter) && +p.chapter <= chapters).map(p => ({
+    proposals: list(s.proposals, 500).filter(p => p && typeof p === 'object' && typeof p.before === 'string' && p.before.trim() && p.before.length <= MAX_PASSAGE && String(p.after ?? '').length <= MAX_PASSAGE && chapterNumber(p.chapter) && +p.chapter <= chapters).map(p => ({
       id: text(p.id, 64) || Math.random().toString(36).slice(2), kind: p.kind === 'edit' ? 'edit' : 'question', chapter: +p.chapter, agent: text(p.agent, 60) || 'editor',
-      before: text(p.before, 20000), after: text(p.after, 20000), reason: text(p.reason) || 'No reason given', note: text(p.note), reference: text(p.reference, 200) || `Chapter ${+p.chapter}` })),
+      before: p.before, after: typeof p.after === 'string' ? p.after : '', reason: text(p.reason) || 'No reason given', note: text(p.note), reference: text(p.reference, 200) || `Chapter ${+p.chapter}` })),
     world: {
       author: text(w.author, 120), hook: text(w.hook, 600), opening: text(w.opening, 6000), theme: Object.hasOwn(THEMES, w.theme) ? w.theme : 'night', artAlt: text(w.artAlt, 300),
       form: { provider: Object.hasOwn(PROVIDERS, w.form?.provider) ? w.form.provider : 'kit', url: text(w.form?.url, 500) }, book: { url: text(w.book?.url, 500) }, bonus: { title: text(w.bonus?.title, 120), text: text(w.bonus?.text, 600) }

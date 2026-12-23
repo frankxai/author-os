@@ -134,7 +134,9 @@ export function continues(newer, older) {
   return newer.title === older.title && same(newer.original, older.original) && Array.isArray(older.history) &&
     older.history.length <= newer.history.length && older.history.every((event, i) => same(event, newer.history[i]));
 }
+export const MAX_PASSAGE = 20000; // characters in one quote or replacement
 export function allowed(mode, proposal) {
+  if (proposal.before.length > MAX_PASSAGE || proposal.after.length > MAX_PASSAGE) return `One note may cover at most ${MAX_PASSAGE.toLocaleString('en')} characters.`;
   const rule = MODES[mode] || MODES.own;
   if (proposal.kind === 'question') return null;
   if (!rule.replaces) return 'This book is set to "I write every word". AI may ask questions, not write.';

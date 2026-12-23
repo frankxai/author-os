@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { createInterface } from 'node:readline';
 import { randomUUID } from 'node:crypto';
-import { MODES, allowed, countWords, current, inspect } from '../studio/core/book.js';
+import { MAX_PASSAGE, MODES, allowed, countWords, current, inspect } from '../studio/core/book.js';
 import { ROLES, facts } from '../studio/core/briefs.js';
 import { cleanStudio } from '../studio/core/clean.js';
 import { examine, scan } from '../studio/core/continuity.js';
@@ -52,9 +52,9 @@ export async function call(file, name, args = {}) {
   if (name === 'suggest') return locked(file, () => {
     const { book, view, studio } = load(file);
     need(view, args.chapter);
-    for (const [key, max] of [['quote', 20000], ['why', 1200]]) if (typeof args[key] !== 'string' || !args[key].trim() || args[key].length > max) throw Error(`"${key}" is missing or too long.`);
+    for (const [key, max] of [['quote', MAX_PASSAGE], ['why', 1200]]) if (typeof args[key] !== 'string' || !args[key].trim() || args[key].length > max) throw Error(`"${key}" is missing or too long.`);
     if (!['question', 'edit'].includes(args.kind)) throw Error('Use kind "question" or "edit".');
-    if (args.kind === 'edit' && (typeof args.after !== 'string' || args.after.length > 20000)) throw Error('An edit needs "after": the replacement words.');
+    if (args.kind === 'edit' && (typeof args.after !== 'string' || args.after.length > MAX_PASSAGE)) throw Error('An edit needs "after": the replacement words.');
     const text = view.chapters[args.chapter - 1], at = text.indexOf(args.quote);
     if (at === -1) throw Error('That quote is not in this chapter. Copy the exact words.');
     if (text.indexOf(args.quote, at + 1) !== -1) throw Error('That quote appears more than once. Include a few more words.');

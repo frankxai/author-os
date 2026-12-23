@@ -157,12 +157,15 @@ export function traits(chapters, entities) {
   const found = [];
   const direct = new RegExp(`\\b(${colour})(?:[,-]?\\s*(?:\\p{Ll}+\\s+)?)(${FEATURE})\\b`, 'giu');
   const reverse = new RegExp(`\\b(${FEATURE})\\s+(?:was|were|is|are)\\s+(?:(?:as|a|the|very|so|dark|pale|deep|bright|light)\\s+){0,2}(${colour})\\b`, 'giu');
+  // "Corvane dyed his hair black" and "her hair had gone grey" set a new look for later chapters.
+  const becomes = new RegExp(`\\b(?:dyed|bleached|coloured|colored|painted)\\s+(?:his|her|their|the|my|\\p{Lu}\\p{L}+['’]s)\\s+(${FEATURE})\\s+(?:\\p{Ll}+\\s+){0,2}?(${colour})\\b|\\b(${FEATURE})\\s+(?:had\\s+|has\\s+)?(?:turned|went|gone|became|grown|faded)\\s+(?:to\\s+)?(?:\\p{Ll}+\\s+){0,2}?(${colour})\\b`, 'giu');
   chapters.forEach((text, i) => {
     const list = parsed(text);
     list.forEach((s, n) => {
       if (!/eyes|hair|beard/i.test(s.text)) return;
       const hits = [...[...s.text.matchAll(direct)].map(m => ({ colour: m[1], feature: m[2], index: m.index, size: m[0].length })),
-        ...[...s.text.matchAll(reverse)].map(m => ({ colour: m[2], feature: m[1], index: m.index, size: m[0].length }))];
+        ...[...s.text.matchAll(reverse)].map(m => ({ colour: m[2], feature: m[1], index: m.index, size: m[0].length })),
+        ...[...s.text.matchAll(becomes)].map(m => ({ colour: m[2] || m[4], feature: m[1] || m[3], index: m.index, size: m[0].length, changed: true }))];
       for (const hit of hits) {
         if (/\btheir\s+(?:\p{L}+\s+)?$/iu.test(s.text.slice(0, hit.index))) continue;
         const head = s.text.slice(0, hit.index);
@@ -187,7 +190,7 @@ export function traits(chapters, entities) {
         // "the man with grey eyes looked at Iseult" describes somebody else.
         if (/\b(?:man|woman|boy|girl|stranger|guard|soldier|horse|dog|cat|wolf|crowd|child|creature)\b[^,;]*$/i.test(head) && !/\b(his|her)\s*(?:\p{L}+\s+){0,2}$/iu.test(head)) continue;
         found.push({ entity: owner.entity, feature: hit.feature.toLowerCase(), colour: COLOURS[hit.colour.toLowerCase()], word: hit.colour.toLowerCase(), chapter: i + 1,
-          changed: CHANGE.test(s.text), quote: s.text.trim(), at: s.at, length: s.text.length });
+          changed: !!hit.changed || CHANGE.test(s.text), quote: s.text.trim(), at: s.at, length: s.text.length });
       }
     });
   });
@@ -336,7 +339,7 @@ export function examine(chapters, entities, { hushed = [] } = {}) {
   for (const t of traits(chapters, entities)) {
     const id = t.entity.name + '/' + t.feature;
     const fixed = t.entity.traits?.[t.feature];
-    const base = fixed ? { colour: COLOURS[fixed] || fixed, word: fixed, chapter: 0, quote: `Your series bible says ${fixed} ${t.feature}.`, at: 0, length: 0 } : first.get(id);
+    const base = first.get(id)?.changed ? first.get(id) : fixed ? { colour: COLOURS[fixed] || fixed, word: fixed, chapter: 0, quote: `Your series bible says ${fixed} ${t.feature}.`, at: 0, length: 0 } : first.get(id);
     if (!base || t.changed) { first.set(id, t); continue; }
     if (near(base.colour, t.colour)) continue;
     add({ kind: 'trait', entity: t.entity.name, strength: fixed ? 'sure' : 'likely', chapter: t.chapter,
