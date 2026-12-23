@@ -47,6 +47,24 @@ jobs:
         run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
       - if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
         run: npm install --no-save --no-package-lock --silent playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.browser }} && PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs
+      - if: matrix.browser == 'webkit'
+        run: |
+          PORT=8099 node bin/browser/run.mjs & sleep 2
+          cat > shot.mjs <<'EOF'
+          import { webkit } from 'playwright';
+          const b = await webkit.launch();
+          for (const width of [375, 820, 1440]) {
+            const p = await b.newPage({ viewport: { width, height: width === 375 ? 740 : 1000 } });
+            await p.goto('http://127.0.0.1:8099/studio/app.html'); await p.click('[data-sample=holmes]'); await p.waitForSelector('#desk:not([hidden])'); await p.waitForTimeout(1500);
+            await p.click('#page', { position: { x: 60, y: 60 } }); await p.keyboard.type('x'); await p.waitForTimeout(2600); await p.screenshot({ path: `shots/note-${width}.png` });
+            await p.click('#home'); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 1e6)); await p.screenshot({ path: `shots/shelf-${width}.png` });
+          }
+          await b.close();
+          EOF
+          node shot.mjs; kill %1
+      - if: matrix.browser == 'webkit'
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }
       - if: matrix.browser == 'safari'
         run: |
           sudo safaridriver --enable
