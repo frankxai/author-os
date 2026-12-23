@@ -218,7 +218,7 @@ const saveWord = (withNotes = true) => {
   commit();
   const titles = studio().titles, comments = withNotes ? notes(findings, view.chapters, titles) : [];
   download(`${fileName()}.docx`, docx({ title: bookTitle(), author: studio().world.author, chapters: view.chapters.map((text, i) => ({ title: titles[i], text })), comments }), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-  say(comments.length ? `Word file saved. ${plural(findings.length, 'finding')} stand${findings.length === 1 ? 's' : ''} in the margin as ${plural(comments.length, 'comment')}.` : 'Word file saved.');
+  say(comments.length ? `Word file saved with ${plural(comments.length, 'comment')} in the margin.` : 'Word file saved.');
 };
 $('keep').onclick = attempt(() => saveWord());
 const maker = makeScreen($('make'), { say, attempt, save, shrink, download, fileName, keep: keepCopy, get: () => ({ book, view, studio: studio(), title: bookTitle() }), close: () => { $('title').value = bookTitle(); (studio().origin ? document.querySelector('[data-next=make]') : $('open-make')).focus({ preventScroll: true }); } });
