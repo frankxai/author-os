@@ -31,7 +31,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: BROWSER_BIN=google-chrome TEST_QUERY='?only=just before&times=12' node bin/browser/run.mjs
+        if: always()
       - run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
+        if: always()
 
   # The official checker reads the e-book the studio makes.
   ebook:

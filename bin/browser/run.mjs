@@ -36,7 +36,7 @@ const server = http.createServer((req, res) => {
 function finish(code) { browser?.kill(); server.close(); server.closeAllConnections?.(); process.exitCode = code; setTimeout(() => process.exit(code), 500); }
 
 server.listen(+process.env.PORT || 0, '127.0.0.1', () => {
-  const url = `http://127.0.0.1:${server.address().port}/browser/lost-text.html`;
+  const url = `http://127.0.0.1:${server.address().port}/browser/lost-text.html${process.env.TEST_QUERY || ''}`;
   console.log(url);
   if (!process.env.BROWSER_BIN) return;
   browser = spawn(process.env.BROWSER_BIN, ['--headless=new', '--no-first-run', `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'studio-test-'))}`, url], { stdio: 'ignore' });

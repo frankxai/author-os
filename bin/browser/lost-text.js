@@ -77,7 +77,7 @@ const tests = {
     const a = await openTab(); await openSample(a);
     write(a, 'LAST-WORDS'); close(a); await wait(300);
     const books = await shelf();
-    ok(has(books, 'LAST-WORDS') === 1 && books.length === 1, 'The last words are gone');
+    ok(has(books, 'LAST-WORDS'), `The last words are gone: ${JSON.stringify(books.map(b => [b.id.slice(0, 4), !!b.copy, b.text.length, b.at]))}`); ok(books.length === 1, `One book became ${books.length}`);
   },
   async 'text typed just before a reload survives'() {
     let a = await openTab(); await openSample(a);
@@ -163,8 +163,8 @@ const tests = {
     const b = await openTab(); await openFirst(b); await settled(b);
     // B reads slowly: its answer about the shared book arrives after B became a copy.
     const proto = b.win.IDBTransaction.prototype, real = Object.getOwnPropertyDescriptor(proto, 'oncomplete');
-    Object.defineProperty(proto, 'oncomplete', { ...real, set(fn) { real.set.call(this, this.mode === 'readonly' ? e => b.win.setTimeout(() => fn(e), 1500) : fn); } });
-    chapter(b, 2); write(a, 'EDIT-ONE'); write(b, 'EDIT-TWO'); await wait(4500); await settled(b);
+    Object.defineProperty(proto, 'oncomplete', { ...real, set(fn) { real.set.call(this, this.mode === 'readonly' ? e => b.win.setTimeout(() => fn(e), 3200) : fn); } });
+    chapter(b, 2); write(a, 'EDIT-ONE'); write(b, 'EDIT-TWO'); await wait(6500); await settled(b);
     ok(b.$('page').textContent.includes('EDIT-TWO'), 'The second copy shows the text of the other tab');
     write(b, 'EDIT-THREE'); await wait(1700); await settled(b); close(a); close(b);
     const books = await shelf();
@@ -195,8 +195,9 @@ const tests = {
   },
 };
 
-const only = new URLSearchParams(location.search).get('only'), results = [];
-for (const [name, run] of Object.entries(tests)) {
+// ?only=words picks tests by name, ?times=10 repeats them to find one that fails now and then.
+const asked = new URLSearchParams(location.search), only = asked.get('only'), results = [];
+for (const [name, run] of Array(+asked.get('times') || 1).fill(Object.entries(tests)).flat()) {
   if (only && !name.includes(only)) continue;
   const line = document.createElement('li'); line.textContent = name; out.append(line);
   let error = null;
