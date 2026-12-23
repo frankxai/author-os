@@ -165,6 +165,12 @@ test('a closing note that does not fit the stored book changes nothing and is ke
   books.put({ ...start(), at: 9 });
   assert.deepEqual(visit(books, note).done, []); assert.deepEqual(texts(books), [['', false]]);
 });
+test('last words come back when the book itself was removed in another tab', () => {
+  const books = shelfOf(), mine = bookOf('last words'), note = closeTab(hold(start()), mine, 'r1');
+  assert.deepEqual(visit(books, note).done, [], 'A small note without its book is kept');
+  assert.deepEqual(visit(books, { ...note, item: { ...note.item, book: mine } }).done, [note.id]);
+  assert.deepEqual(texts(books), [['last words', false]]);
+});
 test('a recovered copy that somebody worked in is never replaced or removed by the tab it came from', async () => {
   for (const gone of [false, true]) {
     const books = shelfOf(start()), tab = hold(start()), mine = bookOf('mine'), note = closeTab(tab, mine, 'r1');

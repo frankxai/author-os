@@ -53,8 +53,8 @@ export function mend(books, all, notes) {
   for (const note of notes) {
     const { id, of, base, item, tail } = note, i = list.findIndex(b => b.id === of), main = list[i];
     const stored = main && (main.rev === item.rev || main.past?.includes(item.rev)) || list.some(b => b.id === id);
-    const book = tail && !stored ? rebuild(main, tail) : null;
-    if (tail && !stored && !book) { if (!main) done.push(id); continue; }
+    const book = tail && !item.book && !stored ? rebuild(main, tail) : null;
+    if (tail && !item.book && !stored && !book) continue; // Never throw text away: the note stays.
     done.push(id);
     if (stored) continue;
     const clash = main && !base.includes(stamp(main)), next = { ...item, ...(book ? { book } : {}), id: clash ? id : of, ...(clash ? { copy: true } : {}) };
@@ -87,8 +87,10 @@ export const onOtherTab = fn => { if (others) others.onmessage = e => fn(e.data)
 const NOTE = 'arcanea-author-studio:closing:';
 const drop = ids => { for (const id of ids) try { localStorage.removeItem(NOTE + id); } catch { /* It is skipped later, because the book holds it. */ } };
 export function keepClosing(held, item, rev) {
-  const note = closingNote(held, item, rev);
-  try { localStorage.setItem(NOTE + note.id, JSON.stringify(note)); } catch { return false; }
+  const note = closingNote(held, item, rev), write = value => localStorage.setItem(NOTE + note.id, JSON.stringify(value));
+  try { write(note); } catch { return false; }
+  // The small note is safe now. The whole book, if it fits, also survives when the stored one is removed or replaced.
+  if (note.tail) try { write({ ...note, item: { ...note.item, book: item.book } }); } catch { /* The small note stays. */ }
   drop(held.notes); held.notes.push(note.id); held.seen.add(rev); held.noted = held.edits;
   return true;
 }

@@ -191,12 +191,15 @@ const tests = {
     ok(books.length === 1, `One book became ${books.length}`);
   },
   async 'last words survive when the database gets no chance to save them, in the book or beside it'() {
-    for (const changed of [false, true]) {
+    for (const [changed, removed, full] of [[false], [true], [false, true], [false, false, true], [true, false, true]]) {
       await raw(s => s.clear());
       const a = await openTab(); await openSample(a);
       const b = changed && await openTab(); if (b) { await openFirst(b); await settled(b); }
       a.win.IDBDatabase.prototype.transaction = () => { throw Error('No time left'); };
       if (b) { chapter(b, 2); write(b, 'OTHER-TAB'); await wait(1700); await settled(b); close(b); }
+      if (removed) await raw(s => s.clear());
+      // Room for the small note only, not for the whole book.
+      if (full) { const store = a.win.Storage.prototype, set = store.setItem; store.setItem = function (k, v) { if (v.length > 50000) throw Error('No room'); set.call(this, k, v); }; }
       write(a, 'CLOSING-WORDS'); close(a);
       const books = await shelf();
       ok(has(books, 'CLOSING-WORDS') === 1, 'The last words are gone'); ok(books.length === (changed ? 2 : 1), `Found ${books.length} books`);
