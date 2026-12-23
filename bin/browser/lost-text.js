@@ -150,6 +150,44 @@ const tests = {
     ok(books.length === 1, `One book became ${books.length}`);
     for (const words of ['IN-LINKED-TAB', 'IN-OTHER-TAB', 'AGENT-NOTE']) ok(has(books, words), `${words} is not on this device`);
   },
+  async 'a tab still running the earlier studio cannot take saved text away'() {
+    const a = await openTab(); await openSample(a);
+    const [old] = await raw(s => s.getAll()); delete old.rev;
+    write(a, 'IN-NEW-STUDIO'); await wait(1700); await settled(a);
+    await raw(s => s.put({ ...old, at: Date.now() })); // The earlier studio wrote the whole book back.
+    a.doc.dispatchEvent(new a.win.Event('visibilitychange')); await wait(1200); await settled(a); close(a);
+    ok(has(await shelf(), 'IN-NEW-STUDIO'), 'The text is gone');
+  },
+  async 'a slow look at the other tab does not replace a second copy made meanwhile'() {
+    const a = await openTab(); await openSample(a);
+    const b = await openTab(); await openFirst(b); await settled(b);
+    // B reads slowly: its answer about the shared book arrives after B became a copy.
+    const proto = b.win.IDBTransaction.prototype, real = Object.getOwnPropertyDescriptor(proto, 'oncomplete');
+    Object.defineProperty(proto, 'oncomplete', { ...real, set(fn) { real.set.call(this, this.mode === 'readonly' ? e => b.win.setTimeout(() => fn(e), 1500) : fn); } });
+    chapter(b, 2); write(a, 'EDIT-ONE'); write(b, 'EDIT-TWO'); await wait(4500); await settled(b);
+    ok(b.$('page').textContent.includes('EDIT-TWO'), 'The second copy shows the text of the other tab');
+    write(b, 'EDIT-THREE'); await wait(1700); await settled(b); close(a); close(b);
+    const books = await shelf();
+    for (const words of ['EDIT-ONE', 'EDIT-TWO', 'EDIT-THREE']) ok(has(books, words), `${words} is gone`);
+  },
+  async 'a slow linked file does not bring an older version back'() {
+    const a = await openTab(); await openSample(a);
+    const [{ book }] = await raw(s => s.getAll()); await raw(s => s.clear()); close(a);
+    let slow = 0;
+    const disk = { text: JSON.stringify(book), time: 1, write(text) { this.text = text; this.time++; } };
+    const handle = { name: 'my.book.json', requestPermission: async () => 'granted', getFile: async () => { const { text, time } = disk; return { name: 'my.book.json', size: text.length, lastModified: time, text: async () => text }; }, createWritable: async () => { let next; return { write: async t => { next = t; await wait(slow); }, close: async () => disk.write(next), abort: async () => {} }; } };
+    const c = await openTab(); c.win.showOpenFilePicker = async () => [handle]; c.$('link').click();
+    await until('the linked book', () => !c.$('desk').hidden); await settled(c);
+    const b = await openTab(); await openFirst(b); await settled(b);
+    slow = 3000; write(c, 'IN-LINKED-TAB'); await wait(2600);
+    const inFile = JSON.parse(disk.text); inFile.studio.proposals.push({ id: 'note-2', kind: 'question', chapter: 2, agent: 'reader', before: inFile.original[1].slice(0, 200), after: '', reason: 'LATE-NOTE', note: 'LATE-NOTE', reference: 'Chapter 2' }); disk.write(JSON.stringify(inFile));
+    chapter(b, 2); write(b, 'IN-OTHER-TAB'); await wait(1700); await settled(b);
+    slow = 0; await until('the file to follow', () => ['IN-LINKED-TAB', 'IN-OTHER-TAB', 'LATE-NOTE'].every(words => disk.text.includes(words))); await wait(1500);
+    close(b); close(c);
+    const books = await shelf();
+    for (const words of ['IN-LINKED-TAB', 'IN-OTHER-TAB', 'LATE-NOTE']) ok(has(books, words), `${words} is not on this device`);
+    ok(books.length === 1, `One book became ${books.length}`);
+  },
   async 'a book removed in one tab comes back when the other tab still writes in it'() {
     const a = await openTab(); await openSample(a);
     await raw(s => s.clear()); write(a, 'STILL-WRITING'); await wait(1700); await settled(a); close(a);
