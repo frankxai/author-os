@@ -130,6 +130,26 @@ const tests = {
     await until('the connection', () => fetch('/online').then(r => r.ok, () => false));
     ok(has(await shelf(), 'WHILE-OFFLINE'), 'The text written offline is gone');
   },
+  async 'a linked book file gets the edits of both tabs and keeps the note an AI tool left in it'() {
+    const a = await openTab(); await openSample(a);
+    const [{ book }] = await raw(s => s.getAll()); await raw(s => s.clear()); close(a);
+    // Stands in for a file on disk: the picker needs a person.
+    const disk = { text: JSON.stringify(book), time: 1, write(text) { this.text = text; this.time++; } };
+    const handle = { name: 'my.book.json', requestPermission: async () => 'granted', getFile: async () => { const { text, time } = disk; return { name: 'my.book.json', size: text.length, lastModified: time, text: async () => text }; }, createWritable: async () => { let next; return { write: async t => { next = t; }, close: async () => disk.write(next), abort: async () => {} }; } };
+    const c = await openTab(); c.win.showOpenFilePicker = async () => [handle]; c.$('link').click();
+    await until('the linked book', () => !c.$('desk').hidden); await settled(c);
+    const b = await openTab(); await openFirst(b); await settled(b);
+    const inFile = JSON.parse(disk.text), before = inFile.original[1].slice(0, 200);
+    inFile.studio.proposals.push({ id: 'note-1', kind: 'question', chapter: 2, agent: 'reader', before, after: '', reason: 'AGENT-NOTE', note: 'AGENT-NOTE', reference: 'Chapter 2' }); disk.write(JSON.stringify(inFile));
+    write(c, 'IN-LINKED-TAB'); await wait(1700); await settled(c);
+    chapter(b, 2); write(b, 'IN-OTHER-TAB'); await wait(1700); await settled(b);
+    await until('the file to follow', () => disk.text.includes('IN-OTHER-TAB'));
+    for (const words of ['IN-LINKED-TAB', 'AGENT-NOTE']) ok(disk.text.includes(words), `${words} is not in the file`);
+    close(b); close(c);
+    const books = await shelf();
+    ok(books.length === 1, `One book became ${books.length}`);
+    for (const words of ['IN-LINKED-TAB', 'IN-OTHER-TAB', 'AGENT-NOTE']) ok(has(books, words), `${words} is not on this device`);
+  },
   async 'a book removed in one tab comes back when the other tab still writes in it'() {
     const a = await openTab(); await openSample(a);
     await raw(s => s.clear()); write(a, 'STILL-WRITING'); await wait(1700); await settled(a); close(a);
