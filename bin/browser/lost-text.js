@@ -212,6 +212,12 @@ const tests = {
       const again = await openTab(); await openFirst(again); close(again); // Opens without a broken chain.
     }
   },
+  async 'typing without a pause is saved along the way, for when the tab dies without a word'() {
+    const a = await openTab(); await openSample(a);
+    for (let i = 0; i < 24; i++) { write(a, `FLOW-${i}.`); await wait(400); }
+    const text = JSON.stringify(await raw(s => s.getAll()));
+    ok(text.includes('FLOW-5.'), 'Nothing was saved in ten seconds of writing'); close(a);
+  },
   async 'a browser that clears unvisited sites after a week says so, others do not'() {
     const a = await openTab(); await openSample(a); write(a, 'FIRST-WORDS'); await wait(1700); await settled(a);
     const apple = 'GestureEvent' in self, told = !a.$('note').hidden && /for a week/.test(a.$('note').textContent); close(a);

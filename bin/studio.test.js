@@ -9,7 +9,7 @@ import { inflate, splitChapters } from '../studio/core/import.js';
 import { amazon, summary } from '../studio/core/record.js';
 import { readTheme, safeUrl, worldPage } from '../studio/core/world.js';
 import { parseReply } from '../studio/core/briefs.js';
-import { closingNote, hold, mend, place, placed } from '../studio/core/keep.js';
+import { claim, closingNote, hold, mend, place, placed } from '../studio/core/keep.js';
 import holmes from '../studio/samples/holmes.js';
 import oz from '../studio/samples/oz.js';
 import ozMap from '../studio/samples/oz-map.js';
@@ -166,6 +166,17 @@ test('a save that waits in line does not claim words typed after it', async () =
   for (let i = 0; i < 8; i++) await null;
   assert.equal(told.clash, false); assert.equal(books.all.get('a').path.idea, 'earlier');
   assert.deepEqual(visit(books, note).done, [note.id]);
+  assert.deepEqual([...books.all.values()].map(b => b.path.idea), ['earlier and later']);
+});
+test('a save that waits for the database to open does not claim a note written meanwhile', async () => {
+  const idea = text => ({ title: 'T', at: 5, path: { idea: text } }), first = { id: 'a', ...idea('start') }, books = shelfOf(first), tab = hold(first);
+  const mine = claim(tab, 'r1'); // The save has begun and the database is still opening.
+  const note = JSON.parse(JSON.stringify(closingNote(tab, idea('earlier and later'), 'r2'))); tab.notes.push(note.id); tab.seen.add('r2');
+  const told = place(books, tab, idea('earlier'), 'r1', mine);
+  for (let i = 0; i < 8; i++) await null;
+  placed(tab, told, 'r1');
+  assert.deepEqual(told.notes, [], 'The older save does not drop the newer note');
+  visit(books, note);
   assert.deepEqual([...books.all.values()].map(b => b.path.idea), ['earlier and later']);
 });
 test('a closing note that does not fit the stored book changes nothing and is kept', async () => {
