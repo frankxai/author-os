@@ -10,11 +10,12 @@ export function splitChapters(raw) {
     else parts[parts.length - 1].body.push(line);
   }
   // "Chapter IV" on one line and "The Road Through the Forest" on the next are one heading.
+  // A picture note, a scene break or a spoken line is not a title, so it stays in the text.
   for (const p of parts) {
     if (!/^(?:chapter|part|book)\s+\S+\.?$/i.test(p.title)) continue;
     const k = p.body.findIndex(line => line.trim());
     const line = p.body[k]?.trim();
-    if (k !== -1 && k < 3 && line.length < 70 && !/[.!?,;:"”]$/.test(line) && !p.body[k + 1]?.trim()) { p.title = line; p.body.splice(k, 1); }
+    if (k !== -1 && k < 3 && line.length < 70 && /^[*_“"‘']*[\p{L}\p{N}]/u.test(line) && !/[.!?,;:"”’'…—–\]][*_]*$/.test(line) && !p.body[k + 1]?.trim()) { p.title = line; p.body.splice(k, 1); }
   }
   const chapters = parts.map(p => ({ title: p.title.replace(/\*/g, ''), text: p.body.join('\n').replace(/\n{3,}/g, '\n\n').trim() })).filter(p => p.text);
   // A table of contents repeats headings with nothing below them; those are already dropped.
@@ -25,7 +26,7 @@ export function splitChapters(raw) {
 // "CHAPTER IV. WHAT JOHN RANCE HAD TO TELL." becomes "What John Rance Had to Tell".
 function tidy(title) {
   let t = title.replace(/^(?:chapter|part)\s+(?:[ivxlcdm]+|\d+|\p{L}+)\s*[.:\-–—]*\s+(?=\S)/iu, '').replace(/\.$/, '').trim();
-  if (t.length > 3 && t === t.toUpperCase()) t = t.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, c => c.toUpperCase()).replace(/\b(A|An|And|At|By|For|From|In|Of|On|Or|The|To|With|His|Has|Had)\b/g, (w, _, at) => at ? w.toLowerCase() : w).replace(/\bM\.d\b/g, 'M.D');
+  if (t.length > 3 && t === t.toUpperCase()) t = t.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, c => c.toUpperCase()).replace(/\b(A|An|And|At|By|For|From|In|Of|On|Or|The|To|With|His|Has|Had)\b/g, (w, _, at) => at ? w.toLowerCase() : w).replace(/\bM\.d\b/g, 'M.D').replace(/^(Chapter|Part|Book) ([ivxlcdm]+)\b/i, (_, word, n) => `${word} ${n.toUpperCase()}`);
   return t.slice(0, 120);
 }
 
