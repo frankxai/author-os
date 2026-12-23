@@ -6,6 +6,10 @@ import { summary, amazon, RULES_CHECKED } from './core/record.js';
 import { THEMES, PROVIDERS, readTheme, worldPage, worldData, safeUrl, escapeHtml as h } from './core/world.js';
 import { starMap } from './core/starmap.js';
 import { cleanStudio } from './core/clean.js';
+import { habits } from './core/habits.js';
+import { DECISIONS } from './core/path.js';
+import { byHand, ideaScreen, pasteInto, steps } from './idea.js';
+import { makeScreen } from './make.js';
 
 const $ = id => document.getElementById(id);
 const AUTHOR = 'The author';
@@ -35,7 +39,9 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 20000);
 }
-const fileName = () => book.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'book';
+// The sealed record keeps the first title. The author can still rename the book.
+const bookTitle = () => book.studio.cover.title || book.title;
+const fileName = () => bookTitle().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'book';
 
 // ── Storage on this device ──────────────────────────────────────────
 // One open connection, so a save can still start while the page is closing.
@@ -63,10 +69,11 @@ function save() {
 async function persist() {
   clearTimeout(saveTimer); saveTimer = null;
   // Hold on to this book and file: the author may open another one while the save runs.
-  const mine = book, target = linked, item = { id, title: book.title, words: countWords(view.chapters.join('\n')), at: Date.now(), book };
+  const mine = book, target = linked, item = { id, title: bookTitle(), words: countWords(view.chapters.join('\n')), at: Date.now(), book };
   try {
     await store('readwrite', s => s.put(item));
-    if (target) await writeLinked(target, mine);
+    // A note that arrived in the linked file while saving must also reach this device.
+    if (target && await writeLinked(target, mine)) await store('readwrite', s => s.put(item));
     if (book === mine) $('saved').textContent = target ? `Saved to ${target.name}` : 'Saved on this device';
   } catch (error) { if (book === mine) $('saved').textContent = 'Not saved'; say(`${error.message} Use "Save a copy" now.`); }
 }
@@ -80,15 +87,20 @@ function mergeProposals(mine, other) {
   mine.studio.proposals.push(...fresh);
   return fresh.length;
 }
-async function writeLinked(target, mine, tries = 0) {
+async function writeLinked(target, mine, tries = 0, got = 0) {
   const file = await target.getFile(), stamp = file.lastModified;
-  if ((target !== linked || stamp !== linkedStamp) && mergeProposals(mine, JSON.parse(await file.text())) === false) throw Error('The linked file was changed somewhere else, so it was left alone.');
+  if (target !== linked || stamp !== linkedStamp) {
+    const fresh = mergeProposals(mine, JSON.parse(await file.text()));
+    if (fresh === false) throw Error('The linked file was changed somewhere else, so it was left alone.');
+    got += fresh;
+  }
   const out = await target.createWritable();
   await out.write(JSON.stringify(mine, null, 2) + '\n');
   // An AI tool may have added a note while we were writing. Read again instead of replacing it.
-  if ((await target.getFile()).lastModified !== stamp) { await out.abort(); if (tries > 4) throw Error('The linked file is busy.'); return writeLinked(target, mine, tries + 1); }
+  if ((await target.getFile()).lastModified !== stamp) { await out.abort(); if (tries > 4) throw Error('The linked file is busy.'); return writeLinked(target, mine, tries + 1, got); }
   await out.close();
   if (target === linked) linkedStamp = (await target.getFile()).lastModified;
+  return got;
 }
 setInterval(async () => {
   const target = linked, mine = book;
@@ -111,11 +123,11 @@ async function shelf() {
   try { list = await store('readonly', s => s.getAll()); } catch { /* Private windows may block storage. */ }
   list.sort((a, b) => b.at - a.at);
   $('shelf').hidden = !list.length;
-  $('shelf').querySelector('ul').innerHTML = list.map(b => `<li><button data-open="${h(b.id)}">${h(b.title)}<span>${plural(b.words, 'word')}, ${new Date(b.at).toLocaleDateString()}</span></button><button class="icon" data-drop="${h(b.id)}" aria-label="Remove ${h(b.title)} from this device">×</button></li>`).join('');
+  $('shelf').querySelector('ul').innerHTML = list.map(b => `<li><button data-open="${h(b.id)}">${h(b.title)}<span>${b.path ? 'An idea in progress' : plural(b.words, 'word')}, ${new Date(b.at).toLocaleDateString()}</span></button><button class="icon" data-drop="${h(b.id)}" aria-label="Remove ${h(b.title)} from this device">×</button></li>`).join('');
 }
 $('shelf').addEventListener('click', attempt(async e => {
   const open = e.target.closest('[data-open]')?.dataset.open, drop = e.target.closest('[data-drop]');
-  if (open) { const item = await store('readonly', s => s.get(open)); begin(item.book, item.id); }
+  if (open) { const item = await store('readonly', s => s.get(open)); if (item.path) { $('start').hidden = true; ideas.open(item); } else begin(item.book, item.id); }
   if (drop) {
     if (drop.dataset.sure) { await store('readwrite', s => s.delete(drop.dataset.drop)); return shelf(); }
     drop.dataset.sure = 1; drop.textContent = 'Remove?'; drop.style.width = 'auto'; drop.style.fontSize = '15px';
@@ -129,9 +141,9 @@ function begin(next, known, file = null) {
   const s = studio();
   while (s.titles.length < view.chapters.length) s.titles.push(`Chapter ${s.titles.length + 1}`);
   at = 1; tab = 'check'; findings = []; focused = null; refused = []; reply = '';
-  $('start').hidden = true; $('world').hidden = true; $('desk').hidden = false;
-  $('title').value = book.title; $('mode').value = s.mode;
-  document.title = `${book.title}, Author Studio`;
+  $('start').hidden = true; $('world').hidden = true; $('make').hidden = true; $('path').hidden = true; $('desk').hidden = false;
+  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode;
+  document.title = `${bookTitle()}, Author Studio`; scrollTo(0, 0);
   drawPage(); drawChapters(); draw(); save(); examineSoon(!s.cast);
 }
 async function openFiles(files, handle = null) {
@@ -169,6 +181,19 @@ async function openSample(name) {
   if (name === 'oz') $('open-world').click();
 }
 $('start').addEventListener('click', attempt(async e => { const b = e.target.closest('[data-sample]'); if (b) { b.disabled = true; try { await openSample(b.dataset.sample); } finally { b.disabled = false; } } }));
+const backToStart = () => { $('start').hidden = false; document.title = 'Arcanea Author Studio'; shelf(); };
+const ideas = ideaScreen($('path'), { say, copy, attempt, store, begin, home: backToStart });
+$('from-idea').onclick = () => { $('start').hidden = true; ideas.open(); scrollTo(0, 0); };
+// The strip that keeps the next step in sight for a book that began as an idea.
+function drawNext() {
+  const o = studio().origin; $('next').hidden = !o; $('open-make').hidden = !!o; if (!o) return;
+  $('next').innerHTML = `${steps(4)}<div class="row"><button class="quiet" data-next="second">${o.drafted === 'ai' ? 'Get a second reading' : 'Get questions from an editor'}</button><button class="solid" data-next="make">Make the e-book</button></div>`;
+}
+$('next').onclick = attempt(e => {
+  const next = e.target.closest('[data-next]')?.dataset.next;
+  if (next === 'make') $('open-make').click();
+  if (next === 'second') { commit(); role = 'second'; tab = 'editors'; draw(); $('panel').scrollTop = 0; if (innerWidth <= 820) document.querySelector('.side').scrollIntoView(); $('panel').querySelector('[data-brief]').focus({ preventScroll: true }); }
+});
 $('blank').onclick = () => begin(create('Untitled book', ['Begin here.']));
 if (self.showOpenFilePicker) {
   $('link').hidden = false;
@@ -181,8 +206,11 @@ if (self.showOpenFilePicker) {
 $('home').onclick = () => { flush(); $('desk').hidden = true; $('start').hidden = false; linked = null; document.title = 'Arcanea Author Studio'; setTimeout(shelf, 700); };
 $('mode').innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${{ own: 'only ask questions', edit: 'suggest small edits', draft: 'draft passages' }[k]}</option>`).join('');
 $('mode').onchange = () => { studio().mode = $('mode').value; save(); draw(); say(MODES[studio().mode].label + '. AI suggestions outside this rule are refused.'); };
-$('title').onchange = () => { $('title').value = book.title; say('The title is part of the sealed record. Save a copy and start a new book to rename it.'); };
-$('keep').onclick = () => { commit(); download(`${fileName()}.book.json`, JSON.stringify(book, null, 2) + '\n', 'application/json'); };
+$('title').onchange = () => { studio().cover.title = $('title').value.trim().slice(0, 120); $('title').value = bookTitle(); document.title = `${bookTitle()}, Author Studio`; save(); };
+const keepCopy = () => { commit(); download(`${fileName()}.book.json`, JSON.stringify(book, null, 2) + '\n', 'application/json'); };
+$('keep').onclick = keepCopy;
+const maker = makeScreen($('make'), { say, attempt, save, shrink, download, fileName, keep: keepCopy, get: () => ({ book, view, studio: studio(), title: bookTitle() }), close: () => { $('title').value = bookTitle(); (studio().origin ? document.querySelector('[data-next=make]') : $('open-make')).focus({ preventScroll: true }); } });
+$('open-make').onclick = attempt(() => { commit(); maker.open(); });
 
 // ── The page ────────────────────────────────────────────────────────
 const page = $('page');
@@ -276,7 +304,8 @@ function finish(result) {
   reading = false;
   if (result.error) return say(result.error);
   if (guessing) { studio().cast = result.cast.map(({ name, aliases, kind, traits, gone }) => ({ name, aliases, kind, traits, ...(gone ? { gone } : {}) })); guessing = false; save(); }
-  findings = result.findings;
+  const drafted = new Set(book.history.filter(x => x.decision === 'accept' && x.edit.agent !== 'author').map(x => x.edit.chapter)), chosen = Object.values(studio().origin?.answers || {}).join(' ').match(/\p{Lu}\p{L}+/gu) || [];
+  findings = [...result.findings, ...[...drafted].flatMap(n => habits(view.chapters[n - 1], n, chosen)).filter(f => !studio().hushed.includes(f.key))];
   drawChapters(); drawTabs(); mark();
   if (tab === 'check') draw();
 }
@@ -294,7 +323,7 @@ function draw() { drawTabs(); $('panel').innerHTML = { check: checkPanel, editor
 function checkPanel() {
   if (reading) return `<div class="reading"><div><i style="display:inline-block"></i><p style="margin-top:22px">Reading ${plural(view.chapters.length, 'chapter')}</p></div></div>`;
   const cards = findings.map((f, i) => `<article class="card${focused === f.key ? ' now' : ''}"><h3>${h(f.title)}</h3>${f.evidence.map(e => `<blockquote><small>${e.chapter ? h(studio().titles[e.chapter - 1]) : 'Series facts'}</small>${h(e.quote)}</blockquote>`).join('')}<p class="ask">${h(f.ask)}</p><div class="row"><button class="solid small" data-see="${i}">Show me</button>${f.kind === 'spelling' ? `<button class="quiet small" data-fix="${i}">Change to ${h(f.match)}</button>` : ''}<button class="quiet small" data-hush="${i}">It's intended</button></div></article>`).join('');
-  return `<h2>${findings.length ? `${plural(findings.length, 'thing')} to look at` : 'No contradictions found'}</h2><p class="fine">Checked ${plural(view.chapters.length, 'chapter')} and ${plural(studio().cast?.length || 0, 'name')} on this computer.</p>${cards || '<p class="good">Your recorded facts hold together.</p>'}<p class="fine" style="margin-top:18px">The check follows deaths, wounds, lost places, looks and spellings. It reads patterns, not meaning, so it can miss things. Correct names and facts in Series to make it sharper.</p>`;
+  return `<h2>${findings.length ? `${plural(findings.length, 'thing')} to look at` : 'Nothing to fix'}</h2><p class="fine">Checked ${plural(view.chapters.length, 'chapter')} and ${plural(studio().cast?.length || 0, 'name')} on this computer.</p>${cards || '<p class="good">Your recorded facts hold together.</p>'}<p class="fine" style="margin-top:18px">The check follows deaths, wounds, lost places, looks and spellings. In chapters with AI wording it also marks phrases readers know from machine writing. It reads patterns, so it can miss things. Correct names and facts in Series to make it sharper.</p>`;
 }
 function editorsPanel() {
   const s = studio(), rule = MODES[s.mode];
@@ -306,7 +335,7 @@ ${cards ? `<h3 style="margin-top:20px">Waiting for you</h3>${cards}` : ''}
 <label for="voice">Pages that sound like you (optional)</label><textarea id="voice" placeholder="Paste two or three pages you are proud of. They stay in this book.">${h(s.voice)}</textarea>
 <div class="row" style="margin-top:14px"><button class="solid" data-brief>Copy brief for ${h(s.titles[at - 1])}</button></div>
 <p class="fine" style="margin-top:8px">The brief contains this chapter. It leaves this computer only when you paste it somewhere.</p>
-<label for="reply">Paste the AI's answer</label><textarea id="reply">${h(reply)}</textarea><div class="row" style="margin-top:10px"><button class="quiet" data-reply>Check the answer</button></div>
+<label for="reply">Paste the AI's answer</label><textarea id="reply">${h(reply)}</textarea><div class="row" style="margin-top:10px"><button class="quiet" data-pastein>Paste from clipboard</button><button class="solid" data-reply>Check the answer</button></div>
 ${refused.length ? `<p class="fine" style="margin-top:14px"><b>${plural(refused.length, 'note')} refused.</b> ${h([...new Set(refused.map(r => r.reason))].join(' '))}</p>` : ''}`;
 }
 function castPanel() {
@@ -323,10 +352,15 @@ ${e.kind === 'person' ? `<label class="tick"><input type="checkbox" data-f="narr
 <div class="row" style="margin-top:14px"><button class="quiet small" data-hide="${i}">${e.shown === false ? 'Show to readers' : 'Hide from readers'}</button><button class="quiet small" data-remove="${i}">Remove</button></div></div></details>`).join('');
   return `<h2>People and places</h2><p class="fine">Found in your text. Correct them once and every check, brief and reader page uses the same facts.</p><div class="row" style="margin:14px 0"><button class="quiet small" data-new="person">Add a person</button><button class="quiet small" data-new="place">Add a place</button><button class="quiet small" data-again>Look for new names</button></div>${rows || '<p>No names yet. Write a little, then look again.</p>'}`;
 }
+const began = () => { const o = studio().origin; return o ? DECISIONS.filter(d => o.answers[d.key]).map(d => ({ ask: d.ask, answer: o.answers[d.key], own: !(o.offered[d.key] || []).includes(o.answers[d.key]) })) : []; };
+function beganPanel() {
+  const o = studio().origin; if (!o) return '';
+  return `<details class="began"${o.drafted === 'author' ? ' open' : ''}><summary>Your idea and six decisions</summary><div class="in"><blockquote>${h(o.idea)}</blockquote>${began().map(b => `<h3>${b.ask}</h3><p>${h(b.answer)}</p><p class="fine">${b.own ? 'In your words' : 'Chosen from three'}</p>`).join('')}</div></details>`;
+}
 function recordPanel() {
   const s = summary(book), a = amazon(s);
   const names = Object.entries(s.editors).map(([k, v]) => `<li>${h(ROLES[k]?.name || k)}: ${v.accepted} accepted, ${v.declined} declined</li>`).join('');
-  return `<h2>How this book was made</h2><p class="fine">Your starting text, every edit and every choice, in one chain that shows accidental changes.</p>
+  return `<h2>How this book was made</h2><p class="fine">Your starting text, every edit and every choice, in one chain that shows accidental changes.</p>${beganPanel()}
 <div class="nums"><div><b>${s.wordsNow.toLocaleString('en')}</b><span>words now</span></div><div><b>${s.authorEdits.toLocaleString('en')}</b><span>edits you made</span></div><div><b>${s.accepted}</b><span>AI suggestions accepted</span></div><div><b>${s.declined}</b><span>AI suggestions declined</span></div></div>${names ? `<ul class="fine">${names}</ul>` : ''}
 <div class="card"><h3>${h(a.title)}</h3><p style="margin-top:8px">${h(a.text)}</p><p class="fine" style="margin-top:8px">AI covers, artwork and translations must be declared too. Rules checked ${RULES_CHECKED}. <a href="https://kdp.amazon.com/en_US/help/topic/G200672390" target="_blank" rel="noopener noreferrer">Read Amazon's rule</a></p></div>
 <div class="row" style="margin-top:16px"><button class="solid" data-record>Save the record</button><button class="quiet" data-manuscript>Save the manuscript</button></div>
@@ -348,10 +382,12 @@ $('panel').addEventListener('click', attempt(async e => {
     drawPage(); save(); examineSoon(); say(`Changed ${plural(n, 'place')}.`);
   }
   if (d.role) { role = d.role; s.voice = $('voice').value; draw(); }
+  if (d.pastein !== undefined) return void await pasteInto($('reply'), say);
   if (d.brief !== undefined) {
     commit(); s.voice = $('voice').value; save();
     const text = brief({ role, mode: s.mode, view, chapter: at, cast: s.cast, voice: s.voice, request: $('ask-it').value.trim() });
-    say(await copy(text) ? `Brief copied. Paste it into your AI, then bring the answer back.` : 'Copying was blocked by the browser.');
+    if (await copy(text)) say('Brief copied. Paste it into your AI, then bring the answer back.');
+    else { byHand(b.closest('.row'), text); say('Your browser blocked copying. The text is selected below, so copy it yourself.'); }
   }
   if (d.reply !== undefined) {
     commit(); reply = $('reply').value;
@@ -407,7 +443,7 @@ function recordPage() {
   const s = summary(book), a = amazon(s), rows = book.history.filter(x => x.edit.agent !== 'author');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(book.title)}: record of making</title><style>body{font:17px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;max-width:46em;margin:auto;padding:6vw 5vw;color:#17203a}h1{font-size:42px;font-weight:400;line-height:1.1}h2{font-size:26px;font-weight:400;margin-top:2em}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid #ccd}del{color:#a33}ins{color:#165;text-decoration:none}code{overflow-wrap:anywhere;font-size:14px}</style>
 <h1>${h(book.title)}: record of making</h1><p>${s.wordsAtStart.toLocaleString('en')} words when opened, ${s.wordsNow.toLocaleString('en')} now. ${plural(s.authorEdits, 'author edit')}. ${s.accepted} AI suggestions accepted, ${s.declined} declined, about ${s.aiWords} AI words added.</p><p><b>${h(a.title)}.</b> ${h(a.text)} Rule checked ${RULES_CHECKED}.</p>
-<h2>AI suggestions and decisions</h2>${rows.length ? `<table><tr><th>Editor</th><th>Change</th><th>Decision</th></tr>${rows.map(({ edit, decision, at: when }) => `<tr><td>${h(ROLES[edit.agent]?.name || edit.agent)}</td><td><del>${h(edit.before)}</del><br><ins>${h(edit.after)}</ins><br>${h(edit.reason)}</td><td>${decision === 'accept' ? 'Accepted' : 'Declined'}<br>${h(when.slice(0, 16).replace('T', ' '))}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
+${studio().origin ? `<h2>Where it began</h2><p>${h(studio().origin.idea)}</p><table>${began().map(b => `<tr><td>${b.ask}</td><td>${h(b.answer)}</td><td>${b.own ? 'Written by the author' : 'Chosen by the author from three AI answers'}</td></tr>`).join('')}</table>` : ''}<h2>AI suggestions and decisions</h2>${rows.length ? `<table><tr><th>Editor</th><th>Change</th><th>Decision</th></tr>${rows.map(({ edit, decision, at: when }) => `<tr><td>${h(ROLES[edit.agent]?.name || edit.agent)}</td><td><del>${h(edit.before)}</del><br><ins>${h(edit.after)}</ins><br>${h(edit.reason)}</td><td>${decision === 'accept' ? 'Accepted' : 'Declined'}<br>${h(when.slice(0, 16).replace('T', ' '))}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
 <h2>Limits</h2><p>This record begins when the book was opened in the studio. It cannot show how earlier text was written. The seal reveals accidental changes; it does not prove identity and is not legal proof of authorship.</p><p>Final seal: <code>${h(book.head)}</code></p></html>`;
 }
 
@@ -434,7 +470,7 @@ function drawView() {
   readTo = Math.min(readTo, through);
   for (const [k, v] of Object.entries({ '--w-ink': t.ink, '--w-page': t.sky[1], '--w-panel': t.panel, '--person': t.person, '--place': t.place })) box.style.setProperty(k, v);
   box.style.background = `radial-gradient(90% 70% at 74% 108%,color-mix(in srgb,${t.person} 32%,transparent),transparent 70%),radial-gradient(70% 80% at 92% 10%,color-mix(in srgb,${t.place} 22%,transparent),transparent 72%),linear-gradient(168deg,${t.sky.join(',')})`;
-  box.innerHTML = `<div class="t"><h1>${h(book.title)}</h1>${w.author ? `<p style="opacity:.75">by ${h(w.author)}</p>` : ''}<p>${h(w.hook)}</p></div><div class="m" id="m"></div><div class="d"><label for="readto">How far have you read?<output id="readwhere"></output></label><input id="readto" type="range" min="1" max="${through}" value="${readTo}"></div><div class="pop" id="pop" hidden></div>`;
+  box.innerHTML = `<div class="t"><h1>${h(bookTitle())}</h1>${w.author ? `<p style="opacity:.75">by ${h(w.author)}</p>` : ''}<p>${h(w.hook)}</p></div><div class="m" id="m"></div><div class="d"><label for="readto">How far have you read?<output id="readwhere"></output></label><input id="readto" type="range" min="1" max="${through}" value="${readTo}"></div><div class="pop" id="pop" hidden></div>`;
   const data = worldData(view.chapters, studio().cast || [], { through });
   map?.stop();
   let open = null;
@@ -451,7 +487,7 @@ $('world').addEventListener('click', attempt(e => {
     const w = studio().world;
     if (w.form.url && !safeUrl(w.form.url)) throw Error('The form address must start with https://');
     if (w.book.url && !safeUrl(w.book.url)) throw Error('The book link must start with https://');
-    download(`${fileName()}-world.html`, worldPage({ title: book.title, author: w.author, chapters: view.chapters, cast: studio().cast || [], world: w, theme: themeNow() }), 'text/html');
+    download(`${fileName()}-world.html`, worldPage({ title: bookTitle(), author: w.author, chapters: view.chapters, cast: studio().cast || [], world: w, theme: themeNow() }), 'text/html');
     say('World page saved. Upload that one file to your website.');
   }
 }));
@@ -472,7 +508,7 @@ async function shrink(file) {
   c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.82);
 }
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('world').hidden) { $('world').hidden = true; map?.stop(); $('open-world').focus(); } if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('desk').hidden) { e.preventDefault(); $('keep').click(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('make').hidden) $('make').querySelector('[data-shut]').click(); if (e.key === 'Escape' && !$('world').hidden) { $('world').hidden = true; map?.stop(); $('open-world').focus(); } if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('desk').hidden) { e.preventDefault(); $('keep').click(); } });
 
 shelf();
-{ const wanted = /^#(holmes|oz)$/.exec(location.hash); if (wanted) openSample(wanted[1]).catch(error => say(error.message)); }
+{ const wanted = /^#(holmes|oz|idea)$/.exec(location.hash); if (wanted?.[1] === 'idea') $('from-idea').click(); else if (wanted) openSample(wanted[1]).catch(error => say(error.message)); }

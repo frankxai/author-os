@@ -34,6 +34,15 @@ $('run').onclick = async () => {
   button.disabled = false;
 };
 
+// Covers are drawn when the section comes near, so the first screen stays fast.
+new IntersectionObserver(async (seen, watch) => {
+  if (!seen.some(s => s.isIntersecting)) return;
+  watch.disconnect();
+  const { drawCover } = await import('./core/cover.js');
+  await document.fonts.load('100px "Instrument Serif"').catch(() => {});
+  for (const c of document.querySelectorAll('.covers canvas')) drawCover(c, { ...c.dataset, width: 720 });
+}, { rootMargin: '500px' }).observe(document.querySelector('.covers'));
+
 let at = 1, open = null;
 const card = $('ozcard'), read = $('ozread');
 function fill() {

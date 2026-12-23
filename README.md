@@ -21,6 +21,8 @@ Open the address it prints. Choose a Word, text or Markdown file, or press **Try
 - **A world page for readers.** One HTML file with a map of people and places. Readers set how far they have read, and facts you hold back are left out of the file.
 - **A record of the work.** Every edit and decision, plus plain guidance on what Amazon asks you to declare.
 
+**Start from an idea.** Choose **I have an idea**. You make six decisions about chapter one, in your own words or from three choices your AI offers for each. Then you write the chapter, or your AI drafts it from your decisions. A second reading finds the weak lines, and **Make the e-book** gives it a cover and saves an EPUB you can send to a friend. Your idea and your decisions stay in the book's record.
+
 **Connect Claude Code, Codex or another MCP client.** Press **Save a copy** in the studio, then add the server:
 
 ```sh

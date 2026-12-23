@@ -1,11 +1,19 @@
 // A book file may come from somebody else. Keep only the shapes the studio uses, as plain values.
 import { MAX_PASSAGE, MODES } from './book.js';
 import { PROVIDERS, THEMES, readTheme } from './world.js';
+import { LOOKS, SCENES } from './cover.js';
+import { DECISIONS, MAX_ANSWER, MAX_IDEA } from './path.js';
 
 const text = (v, max = 4000) => typeof v === 'string' ? v.slice(0, max) : '';
 const list = (v, max) => Array.isArray(v) ? v.slice(0, max) : [];
 const chapterNumber = v => Number.isInteger(+v) && +v > 0 && +v < 10000 ? +v : 0;
 
+// What the author brought and decided before the first chapter existed.
+export function cleanOrigin(raw) {
+  if (!raw || typeof raw !== 'object' || !text(raw.idea).trim()) return null;
+  const pick = (from, max) => Object.fromEntries(DECISIONS.map(d => [d.key, text(from?.[d.key], max)]).filter(([, v]) => v.trim()));
+  return { idea: text(raw.idea, MAX_IDEA), answers: pick(raw.answers, MAX_ANSWER), offered: Object.fromEntries(DECISIONS.map(d => [d.key, list(raw.offered?.[d.key], 5).map(x => text(x, MAX_ANSWER)).filter(Boolean)]).filter(([, v]) => v.length)), drafted: raw.drafted === 'ai' ? 'ai' : 'author', at: text(raw.at, 30) };
+}
 export function cleanStudio(raw, chapters) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const w = s.world && typeof s.world === 'object' ? s.world : {};
@@ -23,6 +31,9 @@ export function cleanStudio(raw, chapters) {
       form: { provider: Object.hasOwn(PROVIDERS, w.form?.provider) ? w.form.provider : 'kit', url: text(w.form?.url, 500) }, book: { url: text(w.book?.url, 500) }, bonus: { title: text(w.bonus?.title, 120), text: text(w.bonus?.text, 600) }
     }
   };
+  const c = s.cover && typeof s.cover === 'object' ? s.cover : {};
+  out.cover = { look: Object.hasOwn(LOOKS, c.look) ? c.look : 'night', scene: Object.hasOwn(SCENES, c.scene) ? c.scene : 'ridge', ownArt: c.ownArt === true, note: c.note !== false, title: text(c.title, 120) };
+  const origin = cleanOrigin(s.origin); if (origin) out.origin = origin;
   if (chapterNumber(w.through)) out.world.through = Math.min(+w.through, chapters);
   if (typeof w.art === 'string' && w.art.length < 8e6 && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(w.art)) out.world.art = w.art;
   if (w.custom) try { out.world.custom = readTheme(w.custom); } catch { /* An unreadable look falls back to the built-in one. */ }
