@@ -53,6 +53,11 @@ const fileName = () => bookTitle().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'
 const studio = () => book.studio;
 const stored = () => ({ title: bookTitle(), words: countWords(view.chapters.join('\n')), at: Date.now(), book });
 const COPY_KEPT = 'This book was also changed in another tab. Your version here is now a second copy in your books, so nothing is lost.';
+// Safari, and every browser on an iPhone or iPad, clears what a website stored after seven days of use without a visit.
+// https://webkit.org/tracking-prevention/ A studio on the home screen is exempt.
+const forgets = 'GestureEvent' in self && !navigator.standalone;
+const KEEP_A_COPY = 'This browser can clear the books kept here if you do not come back for a week. For a copy of your own, open Record and choose Save the book file.';
+$('forgets').textContent = KEEP_A_COPY; $('forgets').hidden = !forgets;
 function save() {
   held.edits++;
   $('saved').textContent = 'Saving';
@@ -191,7 +196,7 @@ function begin(next, { mine = hold(), file = null, fresh = true } = {}) {
   at = 1; tab = 'check'; findings = []; focused = null; refused = []; reply = '';
   $('start').hidden = true; $('world').hidden = true; $('make').hidden = true; $('path').hidden = true; $('desk').hidden = false;
   scrollTo(0, 0); drawPage(); drawChapters(); draw();
-  if (fresh) save(); else $('saved').textContent = 'Saved on this device';
+  held.fresh = fresh; if (fresh) save(); else $('saved').textContent = 'Saved on this device';
   examineSoon(!studio().cast);
 }
 async function openFiles(files, handle = null) {
@@ -298,6 +303,7 @@ function commit() {
   if (!text.trim()) { say('A chapter needs at least one word. Your last saved text is kept.'); return false; }
   view = authorEdit(book, at, text, AUTHOR, view);
   save();
+  if (forgets && held.fresh) { held.fresh = false; say(KEEP_A_COPY, true); }
   return true;
 }
 // The key every writer knows. It puts the marks around the selection, or takes them away.

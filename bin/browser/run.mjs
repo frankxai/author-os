@@ -2,7 +2,8 @@
 // It runs by itself, and exits 1 on a failure, with one of these set:
 //   BROWSER_BIN=google-chrome   a Chrome program
 //   PLAYWRIGHT=firefox          a browser that Playwright installed: firefox, webkit or chromium
-//   WEBDRIVER=http://localhost:4444   a running safaridriver; add IPAD=1 for a simulated iPad
+//   WEBDRIVER=http://localhost:4444   a running safaridriver
+//   OPEN_WITH='xcrun simctl openurl booted'   any command that opens an address, here in a simulated iPad
 // EARLIER_DIR may point to an earlier studio folder, to test going back to it.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -50,9 +51,13 @@ async function start(url) {
     const browser = await (await import('playwright')).default[process.env.PLAYWRIGHT].launch();
     stop = () => browser.close(); console.log(process.env.PLAYWRIGHT, browser.version());
     await (await browser.newPage()).goto(url);
+  } else if (process.env.OPEN_WITH) {
+    const [command, ...args] = process.env.OPEN_WITH.split(' ');
+    stop = () => {};
+    spawn(command, [...args, url], { stdio: 'inherit' }).on('error', e => { console.error(e.message); finish(1); });
   } else {
-    const { sessionId, capabilities } = await ask('/session', { capabilities: { alwaysMatch: { browserName: 'safari', ...(process.env.IPAD && { platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPad' }) } } });
-    stop = () => ask(`/session/${sessionId}`, null, 'DELETE'); console.log(capabilities.browserName, capabilities.browserVersion, capabilities['safari:deviceName'] || '');
+    const { sessionId, capabilities } = await ask('/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
+    stop = () => ask(`/session/${sessionId}`, null, 'DELETE'); console.log(capabilities.browserName, capabilities.browserVersion);
     await ask(`/session/${sessionId}/url`, { url });
   }
 }
@@ -60,7 +65,7 @@ async function start(url) {
 server.listen(+process.env.PORT || 0, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${server.address().port}/browser/lost-text.html${process.env.TEST_QUERY || ''}`;
   console.log(url);
-  if (!['BROWSER_BIN', 'PLAYWRIGHT', 'WEBDRIVER'].some(name => process.env[name])) return;
+  if (!['BROWSER_BIN', 'PLAYWRIGHT', 'WEBDRIVER', 'OPEN_WITH'].some(name => process.env[name])) return;
   start(url).catch(e => { console.error(e.message); finish(1); });
   setTimeout(() => { console.error('The tests did not finish in eight minutes.'); finish(1); }, 480000).unref();
 });

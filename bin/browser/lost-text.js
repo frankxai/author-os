@@ -212,6 +212,12 @@ const tests = {
       const again = await openTab(); await openFirst(again); close(again); // Opens without a broken chain.
     }
   },
+  async 'a browser that clears unvisited sites after a week says so, others do not'() {
+    const a = await openTab(); await openSample(a); write(a, 'FIRST-WORDS'); await wait(1700); await settled(a);
+    const apple = 'GestureEvent' in self, told = !a.$('note').hidden && /for a week/.test(a.$('note').textContent); close(a);
+    ok(told === apple, apple ? 'The writer is not told' : 'The writer is told something that is not true here');
+    const b = await openTab(); await wait(500); const line = b.$('forgets'); ok(line.offsetHeight > 0 === apple, 'The shelf shows the wrong thing'); close(b);
+  },
   async 'a book removed in one tab comes back when the other tab still writes in it'() {
     const a = await openTab(); await openSample(a);
     await raw(s => s.clear()); write(a, 'STILL-WRITING'); await wait(1700); await settled(a); close(a);
