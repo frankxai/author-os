@@ -216,6 +216,7 @@ const tests = {
     const a = await openTab(); await openSample(a); write(a, 'FIRST-WORDS'); await wait(1700); await settled(a);
     const apple = 'GestureEvent' in self, told = !a.$('note').hidden && /for a week/.test(a.$('note').textContent); close(a);
     ok(told === apple, apple ? 'The writer is not told' : 'The writer is told something that is not true here');
+    if (apple) { const c = await openTab(); await openSample(c); write(c, 'MORE'); await wait(1700); c.$('note').querySelector('button').click(); ok(c.$('note').hidden, 'The message cannot be closed'); close(c); }
     const b = await openTab(); await wait(500); const line = b.$('forgets'); ok(line.offsetHeight > 0 === apple, 'The shelf shows the wrong thing'); close(b);
   },
   async 'a book removed in one tab comes back when the other tab still writes in it'() {

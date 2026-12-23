@@ -21,9 +21,10 @@ let held = null, linked = null, linkedStamp = 0, saveTimer, typeTimer, reading =
 
 // ── Small tools ─────────────────────────────────────────────────────
 let noteTimer;
-// `stay` is for news the author must not miss: it waits for a click or the next message.
+// `stay` is for news the author must not miss: it waits until it is closed or the next message comes.
 function say(text, stay) {
   $('note').textContent = text;
+  if (stay) { const close = document.createElement('button'); close.textContent = '×'; close.setAttribute('aria-label', 'Close this message'); $('note').prepend(close); }
   $('note').hidden = false;
   clearTimeout(noteTimer);
   if (!stay) noteTimer = setTimeout(() => { $('note').hidden = true; }, 5200);
@@ -267,7 +268,7 @@ $('home').onclick = async () => {
     $('desk').hidden = false; $('home').dataset.sure = 1;
     return say('Your last changes are not saved. Save the book file under Record first. Press back again to leave without them.', true);
   }
-  clearTimeout(saveTimer); saveTimer = null; job++; held = null; linked = null; backToStart();
+  clearTimeout(saveTimer); saveTimer = null; job++; held = null; linked = null; $('note').hidden = true; backToStart();
 };
 $('mode').innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${{ own: 'only ask questions', edit: 'suggest small edits', draft: 'draft passages' }[k]}</option>`).join('');
 $('mode').onchange = () => { studio().mode = $('mode').value; save(); draw(); say(MODES[studio().mode].label + '. AI suggestions outside this rule are refused.'); };
