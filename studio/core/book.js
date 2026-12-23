@@ -128,6 +128,12 @@ export function rebase(view, proposal) {
   const edit = { ...proposal, base: view.revision };
   try { inspect(view.chapters, edit); return edit; } catch { return null; }
 }
+// True when `older` is an earlier state of the same book, so saving `newer` over it loses no decision.
+export function continues(newer, older) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  return newer.title === older.title && same(newer.original, older.original) && Array.isArray(older.history) &&
+    older.history.length <= newer.history.length && older.history.every((event, i) => same(event, newer.history[i]));
+}
 export function allowed(mode, proposal) {
   const rule = MODES[mode] || MODES.own;
   if (proposal.kind === 'question') return null;

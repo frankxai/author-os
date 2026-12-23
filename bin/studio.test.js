@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { addChapter, authorEdit, create, current, decide, rebase } from '../studio/core/book.js';
+import { addChapter, authorEdit, continues, create, current, decide, rebase } from '../studio/core/book.js';
 import { examine } from '../studio/core/continuity.js';
 import { cleanStudio } from '../studio/core/clean.js';
 import { deflateRawSync } from 'node:zlib';
@@ -40,6 +40,14 @@ test('writing, adding a chapter and AI decisions stay in one chain', () => {
   assert.equal(amazon(summary(book)).level, 'assisted');
   book.history[0].why = 'changed';
   assert.throws(() => current(book), /chain|changed/);
+});
+test('a linked file is only replaced by a later state of the same book', () => {
+  const book = create('T', ['One two.']), start = structuredClone(book);
+  authorEdit(book, 1, 'One three.', 'me');
+  assert.equal(continues(book, start), true);
+  assert.equal(continues(start, book), false);
+  const other = structuredClone(start); authorEdit(other, 1, 'One four.', 'someone else');
+  assert.equal(continues(book, other), false);
 });
 test('a hostile book file is reduced to plain values', () => {
   const evil = '"><script>';

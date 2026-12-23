@@ -1,4 +1,4 @@
-import { MODES, create, current, decide, authorEdit, addChapter, rebase, hash, countWords } from './core/book.js';
+import { MODES, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
 import { scan, examine, namesOf } from './core/continuity.js';
 import { readFile } from './core/import.js';
 import { ROLES, brief, parseReply } from './core/briefs.js';
@@ -38,59 +38,70 @@ function download(name, text, type) {
 const fileName = () => book.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'book';
 
 // ── Storage on this device ──────────────────────────────────────────
-const db = () => new Promise((ok, no) => {
+// One open connection, so a save can still start while the page is closing.
+let base;
+const db = () => base ||= new Promise((ok, no) => {
   const open = indexedDB.open('arcanea-author-studio', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('books', { keyPath: 'id' });
-  open.onsuccess = () => ok(open.result); open.onerror = () => no(open.error);
+  open.onsuccess = () => { open.result.onclose = open.result.onversionchange = () => { open.result.close(); base = null; }; ok(open.result); };
+  open.onerror = () => { base = null; no(open.error); };
 });
 async function store(mode, run) {
-  const base = await db();
+  const store = await db();
   return new Promise((ok, no) => {
-    const tx = base.transaction('books', mode), request = run(tx.objectStore('books'));
-    tx.oncomplete = () => { base.close(); ok(request?.result); };
-    tx.onerror = tx.onabort = () => { base.close(); no(tx.error || Error('Could not save on this device.')); };
+    const tx = store.transaction('books', mode), request = run(tx.objectStore('books'));
+    tx.oncomplete = () => ok(request?.result);
+    tx.onerror = tx.onabort = () => { no(tx.error || Error('Could not save on this device.')); };
   });
 }
 const studio = () => book.studio;
 function save() {
   $('saved').textContent = 'Saving';
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      await store('readwrite', s => s.put({ id, title: book.title, words: countWords(view.chapters.join('\n')), at: Date.now(), book }));
-      if (linked) await writeLinked();
-      $('saved').textContent = linked ? `Saved to ${linked.name}` : 'Saved on this device';
-    } catch (error) { $('saved').textContent = 'Not saved'; say(`${error.message} Use "Save a copy" now.`); }
-  }, 500);
+  saveTimer = setTimeout(persist, 500);
 }
+async function persist() {
+  clearTimeout(saveTimer); saveTimer = null;
+  // Hold on to this book and file: the author may open another one while the save runs.
+  const mine = book, target = linked, item = { id, title: book.title, words: countWords(view.chapters.join('\n')), at: Date.now(), book };
+  try {
+    await store('readwrite', s => s.put(item));
+    if (target) await writeLinked(target, mine);
+    if (book === mine) $('saved').textContent = target ? `Saved to ${target.name}` : 'Saved on this device';
+  } catch (error) { if (book === mine) $('saved').textContent = 'Not saved'; say(`${error.message} Use "Save a copy" now.`); }
+}
+// Closing, reloading or switching away: write what was typed without waiting for the timers.
+function flush() { try { commit(); } catch { /* The last saved text stays. */ } if (saveTimer) persist(); }
 // A linked file lets an agent, through the MCP server, leave suggestions while the studio is open.
-async function readLinked() {
-  const file = await linked.getFile();
-  return { stamp: file.lastModified, book: JSON.parse(await file.text()) };
-}
-function mergeProposals(other) {
-  if (other.head !== book.head) return false;
-  const known = new Set([...studio().proposals.map(p => p.id), ...studio().settled]);
-  const fresh = cleanStudio(other.studio, view.chapters.length).proposals.filter(p => !known.has(p.id));
-  studio().proposals.push(...fresh);
+function mergeProposals(mine, other) {
+  if (!continues(mine, other)) return false;
+  const known = new Set([...mine.studio.proposals.map(p => p.id), ...mine.studio.settled]);
+  const fresh = cleanStudio(other.studio, mine.studio.titles.length).proposals.filter(p => !known.has(p.id));
+  mine.studio.proposals.push(...fresh);
   return fresh.length;
 }
-async function writeLinked() {
-  const disk = await readLinked();
-  if (linkedStamp && disk.stamp !== linkedStamp && disk.book.head === book.head) mergeProposals(disk.book);
-  const out = await linked.createWritable();
-  await out.write(JSON.stringify(book, null, 2) + '\n');
+async function writeLinked(target, mine, tries = 0) {
+  const file = await target.getFile(), stamp = file.lastModified;
+  if ((target !== linked || stamp !== linkedStamp) && mergeProposals(mine, JSON.parse(await file.text())) === false) throw Error('The linked file was changed somewhere else, so it was left alone.');
+  const out = await target.createWritable();
+  await out.write(JSON.stringify(mine, null, 2) + '\n');
+  // An AI tool may have added a note while we were writing. Read again instead of replacing it.
+  if ((await target.getFile()).lastModified !== stamp) { await out.abort(); if (tries > 4) throw Error('The linked file is busy.'); return writeLinked(target, mine, tries + 1); }
   await out.close();
-  linkedStamp = (await linked.getFile()).lastModified;
+  if (target === linked) linkedStamp = (await target.getFile()).lastModified;
 }
 setInterval(async () => {
-  if (!linked || document.hidden) return;
+  const target = linked, mine = book;
+  if (!target || document.hidden || saveTimer) return;
   try {
-    const file = await linked.getFile();
-    if (file.lastModified === linkedStamp) return;
-    linkedStamp = file.lastModified;
-    const fresh = mergeProposals(JSON.parse(await file.text()));
-    if (fresh) { say(`${plural(fresh, 'new suggestion')} from your AI tool.`); if (tab === 'editors') draw(); drawTabs(); }
+    const file = await target.getFile(), stamp = file.lastModified;
+    if (stamp === linkedStamp) return;
+    const other = JSON.parse(await file.text());
+    if (target !== linked || mine !== book) return;
+    const fresh = mergeProposals(mine, other);
+    if (fresh === false) { linked = null; return say('The linked file was changed somewhere else. Your book is still saved on this device.'); }
+    linkedStamp = stamp;
+    if (fresh) { save(); say(`${plural(fresh, 'new suggestion')} from your AI tool.`); if (tab === 'editors') draw(); drawTabs(); }
   } catch { /* The file may be mid-write; the next check reads it. */ }
 }, 2500);
 
@@ -114,6 +125,7 @@ $('shelf').addEventListener('click', attempt(async e => {
 function begin(next, known, file = null) {
   view = current(next);
   book = next; book.studio = cleanStudio(next.studio, view.chapters.length); id = known || crypto.randomUUID?.() || String(Date.now() + Math.random()); linked = file; linkedStamp = 0;
+  job++; clearTimeout(examineTimer); guessing = false; // A scan of the previous book must not answer for this one.
   const s = studio();
   while (s.titles.length < view.chapters.length) s.titles.push(`Chapter ${s.titles.length + 1}`);
   at = 1; tab = 'check'; findings = []; focused = null; refused = []; reply = '';
@@ -166,7 +178,7 @@ if (self.showOpenFilePicker) {
     await openFiles([await handle.getFile()], handle);
   });
 }
-$('home').onclick = () => { commit(); $('desk').hidden = true; $('start').hidden = false; linked = null; document.title = 'Arcanea Author Studio'; setTimeout(shelf, 700); };
+$('home').onclick = () => { flush(); $('desk').hidden = true; $('start').hidden = false; linked = null; document.title = 'Arcanea Author Studio'; setTimeout(shelf, 700); };
 $('mode').innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${{ own: 'only ask questions', edit: 'suggest small edits', draft: 'draft passages' }[k]}</option>`).join('');
 $('mode').onchange = () => { studio().mode = $('mode').value; save(); draw(); say(MODES[studio().mode].label + '. AI suggestions outside this rule are refused.'); };
 $('title').onchange = () => { $('title').value = book.title; say('The title is part of the sealed record. Save a copy and start a new book to rename it.'); };
@@ -198,8 +210,9 @@ page.addEventListener('input', () => {
   typeTimer = setTimeout(attempt(() => { if (commit()) { examineSoon(); if (tab === 'record') draw(); } }), 1600);
 });
 page.addEventListener('blur', attempt(() => { if (commit()) examineSoon(); }));
-addEventListener('pagehide', () => { try { commit(); } catch { /* Nothing more can be done while closing. */ } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) try { commit(); } catch { /* Kept in the page. */ } });
+addEventListener('pagehide', flush);
+addEventListener('beforeunload', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 $('heading').addEventListener('blur', () => { studio().titles[at - 1] = $('heading').textContent.trim().slice(0, 120) || `Chapter ${at}`; drawChapters(); save(); });
 $('heading').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); page.focus(); } });
 function goTo(chapter, quote) {
@@ -375,7 +388,14 @@ $('panel').addEventListener('change', e => {
   const c = studio().cast[box.dataset.i], { f, fact, part } = e.target.dataset, v = e.target.value.trim();
   if (f === 'narrator') { studio().cast.forEach(x => delete x.narrator); if (e.target.checked) c.narrator = true; } else if (f === 'name') { if (v) c.name = v; else e.target.value = c.name; } else if (f === 'aliases') c.aliases = v.split(',').map(x => x.trim()).filter(Boolean);
   else if (f === 'eyes' || f === 'hair') { c.traits ||= {}; if (v) c.traits[f] = v.toLowerCase(); else delete c.traits[f]; } else if (f === 'gone') { const n = Math.min(view.chapters.length, Math.max(0, Math.round(+v))); if (n) c.gone = { chapter: n }; else delete c.gone; } else if (f) c[f] = v;
-  if (fact !== undefined) { c.facts ||= []; const row = c.facts[fact] ||= { chapter: at, text: '' }; row[part] = part === 'chapter' ? Math.max(1, Math.round(+v) || 1) : v; c.facts = c.facts.filter(x => x.text); }
+  if (fact !== undefined) {
+    // Read both fields together: a chapter typed before its text must not be forgotten.
+    const get = name => box.querySelector(`[data-fact="${fact}"][data-part=${name}]`).value.trim(), text = get('text');
+    c.facts ||= [];
+    if (text) c.facts[fact] = { chapter: Math.min(view.chapters.length, Math.max(1, Math.round(+get('chapter')) || at)), text };
+    else if (c.facts[fact] && part === 'text') c.facts.splice(fact, 1);
+    else return;
+  }
   save(); examineSoon();
   if (['name', 'kind', 'gone'].includes(f) || fact !== undefined && part === 'text') { draw(); $('panel').querySelector(`[data-i="${box.dataset.i}"]`).open = true; }
 });
