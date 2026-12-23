@@ -65,10 +65,10 @@ $('form').onsubmit = async e => {
   if (!email.value.trim() || !email.checkValidity()) { said.textContent = 'Enter an email address like you@example.com.'; email.focus(); return; }
   button.disabled = true; said.textContent = 'Adding you';
   try {
-    const res = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), source: 'series_launch_kit' }) });
+    const res = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), source: 'series_launch_kit' }), signal: AbortSignal.timeout(20000) });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.success) throw Error(data?.error || 'That did not go through. Please try again in a minute.');
     said.textContent = 'You are on the list. We will write when the kit is ready.'; email.value = '';
-  } catch (error) { said.textContent = error instanceof TypeError ? 'No connection. Please try again.' : error.message; }
+  } catch (error) { said.textContent = error instanceof TypeError || error.name === 'TimeoutError' ? 'No connection. Please try again.' : error.message; }
   button.disabled = false;
 };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { addChapter, authorEdit, continues, create, current, decide, rebase } from '../studio/core/book.js';
-import { examine } from '../studio/core/continuity.js';
+import { examine, scan } from '../studio/core/continuity.js';
 import { cleanStudio } from '../studio/core/clean.js';
 import { deflateRawSync } from 'node:zlib';
 import { inflate, splitChapters } from '../studio/core/import.js';
@@ -37,7 +37,7 @@ test('writing, adding a chapter and AI decisions stay in one chain', () => {
   view = decide(book, { edit, decision: 'accept', editor: 'me', why: 'yes' }, view);
   assert.deepEqual(current(book).chapters, ['One two five.', 'New.']);
   assert.equal(summary(book).accepted, 1);
-  assert.equal(amazon(summary(book)).level, 'assisted');
+  assert.equal(amazon(summary(book)).level, 'check'); // no length makes AI text exempt
   book.history[0].why = 'changed';
   assert.throws(() => current(book), /chain|changed/);
 });
@@ -87,6 +87,12 @@ test('a Word file that unpacks far beyond its stated size is stopped', async t =
   try { new DecompressionStream('deflate-raw'); } catch { return t.skip('This Node version cannot unpack Word files; browsers can.'); }
   assert.equal(await inflate(deflateRawSync('Dorothy lived in Kansas.')), 'Dorothy lived in Kansas.');
   await assert.rejects(inflate(deflateRawSync('a'.repeat(3e6)), 1e6), /too large/);
+});
+test('a death told inside a longer speech does not count, one told by the narrator does', () => {
+  const names = 'Mara set the table. Mara called Tobin. Tobin sat down by the fire. Tobin laughed.\n\n', later = 'Tobin walked into the kitchen. Tobin took the bread.';
+  const dead = first => examine([names + first, later], scan([names + first, later])).filter(f => f.kind === 'gone').length;
+  assert.equal(dead('Mara said, “I had a strange dream. Tobin died in the night.”'), 0);
+  assert.equal(dead('Tobin died in the night.'), 1);
 });
 test('AI answers outside the author\'s rule are refused', () => {
   const view = { revision: 'x', chapters: ['The door was open.'] };

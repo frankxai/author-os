@@ -241,10 +241,10 @@ export function endings(chapters, entities) {
       if (first) return;
       for (const s of parsed(text)) {
         if (!names.some(name => s.text.includes(name))) continue;
-        const m = re.exec(s.text);
+        // Only the narrator can establish a death. A speech may be a lie, a dream or a rumour.
+        const m = re.exec(s.bare);
         if (!m) continue;
-        const spoken = (s.text.slice(0, m.index).match(/["“”]/g) || []).length % 2 === 1;
-        if (spoken || UNSURE.test(s.text.slice(0, m.index + m[0].length)) || /\?/.test(s.text)) continue;
+        if (UNSURE.test(s.text.slice(0, m.index + m[0].length)) || /\?/.test(s.text)) continue;
         first = { entity, chapter: i + 1, quote: s.text.trim(), at: s.at, length: s.text.length };
         break;
       }

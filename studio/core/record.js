@@ -17,6 +17,7 @@ export function summary(book) {
 // Plain guidance from Amazon's published definitions. The author still answers for the whole book.
 export function amazon(s) {
   if (!s.accepted) return { level: 'assisted', title: 'Nothing recorded here needs an AI declaration', text: 'No AI wording was accepted in this studio. Amazon calls brainstorming, checking and error-finding "AI-assisted" and does not ask you to declare it.' };
-  if (s.longest <= 40) return { level: 'assisted', title: 'Your recorded edits look AI-assisted', text: `You accepted ${s.accepted} AI ${s.accepted === 1 ? 'suggestion' : 'suggestions'}, about ${s.aiWords} new words. Amazon calls text you wrote and then refined with AI "AI-assisted". It does not ask you to declare it.` };
+  // Amazon sets no minimum length, and a word count cannot tell a polished sentence from a new one.
+  if (s.longest <= 40) return { level: 'check', title: 'Check your accepted suggestions before you answer Amazon', text: `You accepted ${s.accepted} AI ${s.accepted === 1 ? 'suggestion' : 'suggestions'}, about ${s.aiWords} new words. If AI only refined sentences you wrote, Amazon calls that "AI-assisted" and does not ask you to declare it. If AI created any of the text, declare it as "AI-generated", however short it is.` };
   return { level: 'generated', title: 'Declare AI-generated text to Amazon', text: `At least one accepted passage added about ${s.longest} AI words. Amazon counts text created by an AI tool as "AI-generated", even after heavy editing, and asks you to declare it.` };
 }

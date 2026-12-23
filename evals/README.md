@@ -4,12 +4,22 @@ Two questions matter: does it find real mistakes, and does it leave a clean book
 
 | Test | First run on unseen text | Current version |
 |---|---|---|
-| Mistakes hidden in finished novels | 6 of 8 found | 39 of 41 found |
+| Mistakes hidden in finished novels | 6 of 8 found | 63 of 72 found |
 | False alarms in untouched novels | 1 in 119,192 words | 3 in about 511,000 words |
 | Short stories with planted mistakes | 6 of 6 found, 0 false alarms (12 stories kept back) | 11 of 11 found, 0 false alarms (25 stories) |
 | Sherlock Holmes, first two novels | | 1 finding, the famous one, and nothing else |
 
 The current version was improved after we saw the first results, so read the first column as the honest measure of new text. We wrote the checker and the tests. The weakest part is deaths told in indirect or old-fashioned language.
+
+| Hidden in | Deaths | Appearance | Spelling |
+|---|---|---|---|
+| The Wonderful Wizard of Oz | 6 of 6 | 6 of 6 | 4 of 4 |
+| The King of Elfland's Daughter | 6 of 6 | 6 of 6 | 5 of 5 |
+| Dracula | 6 of 6 | 6 of 6 | 4 of 5 |
+| The Wood Beyond the World | 1 of 3 | 3 of 3 | 2 of 2 |
+| Robinson Crusoe | 0 of 5 | 5 of 5 | 3 of 4 |
+
+*Phantastes* has too few recurring names for this test. Until 23 December 2026 this page showed 39 of 41, which left out *Dracula* and *Robinson Crusoe*.
 
 ## Run it
 
