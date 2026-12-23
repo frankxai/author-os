@@ -31,6 +31,8 @@ export function facts(cast, chapter) {
     for (const [k, v] of Object.entries(e.traits || {})) if (v) bits.push(`${v} ${k}`);
     if (e.note) bits.push(e.note);
     if (e.gone?.chapter && e.gone.chapter < chapter) bits.push(`${e.kind === 'place' ? 'destroyed' : 'dead'} since chapter ${e.gone.chapter}`);
+    // What the author recorded, up to this chapter. Later facts would spoil the check.
+    for (const f of e.facts || []) if (f.text?.trim() && f.chapter <= chapter) bits.push(`chapter ${f.chapter}: ${f.text.trim()}`);
     return bits.length ? `- ${e.name} (${e.kind}): ${bits.join('; ')}` : null;
   }).filter(Boolean).join('\n');
 }

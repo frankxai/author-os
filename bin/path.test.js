@@ -57,6 +57,12 @@ test('the second reading hears the same phrases and can cut a line', () => {
   assert.doesNotMatch(brief({ role: 'line', mode: 'edit', view, chapter: 1 }), /already heard/);
   assert.equal(parseReply('[{"kind":"edit","quote":" Something shifted in the room.","after":"","why":"fog"}]', { mode: 'edit', view, chapter: 1, role: 'second' }).kept.length, 1);
 });
+test('briefs carry the facts an author recorded, and none from later chapters', () => {
+  const cast = [{ name: 'Ann', kind: 'person', facts: [{ chapter: 1, text: 'She cannot swim.' }, { chapter: 3, text: 'She is the heir.' }] }], view = { title: 'T', chapters: ['Ann sat.', 'Ann stood.', 'Ann ran.'] };
+  const two = brief({ role: 'continuity', mode: 'own', view, chapter: 2, cast });
+  assert.match(two, /- Ann \(person\): chapter 1: She cannot swim\./); assert.doesNotMatch(two, /heir/);
+  assert.match(brief({ role: 'continuity', mode: 'own', view, chapter: 3, cast }), /chapter 3: She is the heir\./);
+});
 test('an AI first draft is recorded as AI writing from its first word', () => {
   const book = create('T', ['A bell that rings backwards.']), v = current(book);
   decide(book, { edit: { base: v.revision, chapter: 1, agent: 'First draft', before: v.chapters[0], after: long, reason: 'r', reference: 'r' }, decision: 'accept', editor: 'The author', why: 'w' }, v);

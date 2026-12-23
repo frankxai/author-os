@@ -61,7 +61,9 @@ export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
     follow(box);
   }
   const origin = drafted => ({ idea: p.idea.trim(), answers: p.answers, offered: p.offered, drafted, at: new Date().toISOString() });
-  function finish(book, studio) { clearTimeout(timer); timer = null; book.studio = studio; box.hidden = true; begin(book, p.id); }
+  function finish(book, studio) { clearTimeout(timer); timer = null; book.studio = studio; close(); begin(book, p.id); }
+  // The workspace has fields with the same names, so nothing may stay behind here.
+  function close() { box.hidden = true; box.textContent = ''; }
   const request = () => p.step === 2 ? choicesBrief({ idea: p.idea, title: p.title, mine: p.answers }) : chapterBrief(p);
 
   box.addEventListener('input', e => {
@@ -73,7 +75,7 @@ export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
   box.addEventListener('click', attempt(async e => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.back !== undefined) { if (p.step > 1) return go(p.step - 1); await keep(); box.hidden = true; return home(); }
+    if (d.back !== undefined) { if (p.step > 1) return go(p.step - 1); await keep(); close(); return home(); }
     if (d.go === '2') { if (countWords(p.idea) < 3) { box.querySelector('#idea').focus(); throw Error('Write a few words about your story first.'); } return go(2); }
     if (d.go === '3') { const need = DECISIONS.filter(x => ['want', 'turn'].includes(x.key) && !p.answers[x.key]?.trim()); if (need.length) { box.querySelector(`[data-key=${need[0].key}] textarea`).focus(); throw Error(`One more answer first: ${need[0].ask}`); } return go(3); }
     if (d.pick) {

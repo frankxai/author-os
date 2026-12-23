@@ -36,16 +36,16 @@ export function makeScreen(box, { say, attempt, get, save, shrink, download, fil
 <label>Title<input data-m="title" maxlength="120" value="${h(title)}"></label><label>Your name, or pen name<input data-m="author" maxlength="120" value="${h(studio.world.author)}" autocomplete="name"></label>
 <fieldset><legend>Colours</legend><div class="looks">${Object.entries(LOOKS).map(([k, l]) => `<button data-look="${k}" aria-pressed="${c.look === k}"><i style="background:linear-gradient(160deg,${l.sky.join(',')})"></i>${l.name}</button>`).join('')}</div></fieldset>
 <fieldset><legend>Picture</legend><div class="row">${Object.entries(SCENES).map(([k, name]) => `<button class="quiet" data-scene="${k}" aria-pressed="${c.scene === k && !c.ownArt}">${name}</button>`).join('')}<label class="quiet file" aria-label="Use your own picture"${c.ownArt ? ' data-on' : ''}>Your own<input type="file" id="cover-art" accept="image/png,image/jpeg,image/webp"></label></div></fieldset>
-<div class="row big"><button class="solid" data-epub>Save the e-book</button>${navigator.share ? '<button class="quiet" data-send>Send to a friend</button>' : ''}<button class="quiet" data-page>Save as one web page</button></div>
+<div class="row big"><button class="solid" data-epub>Save the e-book</button><button class="quiet" data-read>Read it</button>${navigator.share ? '<button class="quiet" data-send>Send to a friend</button>' : ''}<button class="quiet" data-page>Save as one web page</button></div>
 ${note ? `<label class="tick"><input type="checkbox" data-note${c.note ? ' checked' : ''}><span>Say on the last page how it was made<small>${h(note)}</small></span></label>` : ''}
 <p class="fine">Keep your working copy too. It holds your text, your decisions and the record. <button class="link" data-copy>Save the book file</button></p></section></main>`;
     preview().catch(error => say(error.message));
   }
-  const parts = async () => {
-    const { studio, title, view, book } = get(), c = cover(), canvas = await paint(document.createElement('canvas'), 1600), blob = await toBlob(canvas);
-    return { title, author: studio.world.author, chapters: view.chapters.map((text, i) => ({ title: studio.titles[i], text })), blob, look: LOOKS[c.look], note: c.note ? madeNote(book, studio.origin) : '' };
+  const parts = () => {
+    const { studio, title, view, book } = get(), c = cover();
+    return { title, author: studio.world.author, chapters: view.chapters.map((text, i) => ({ title: studio.titles[i], text })), look: LOOKS[c.look], note: c.note ? madeNote(book, studio.origin) : '' };
   };
-  const bookFile = async p => { const hex = get().book.head; return epub({ ...p, cover: new Uint8Array(await p.blob.arrayBuffer()), id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}` }); };
+  const bookFile = async p => { const hex = get().book.head, blob = await toBlob(await paint(document.createElement('canvas'), 1600)); return epub({ ...p, cover: new Uint8Array(await blob.arrayBuffer()), id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}` }); };
   const pageFile = async p => {
     // A smaller cover keeps the page light enough for a message.
     const small = await toBlob(await paint(document.createElement('canvas'), 900)), url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(small); });
@@ -57,11 +57,19 @@ ${note ? `<label class="tick"><input type="checkbox" data-note${c.note ? ' check
     if (d.shut !== undefined) { box.hidden = true; return close(); }
     if (d.look || d.scene) { if (d.look) c.look = d.look; else { c.scene = d.scene; c.ownArt = false; } save(); draw(); return box.querySelector(d.look ? `[data-look=${d.look}]` : `[data-scene=${d.scene}]`).focus(); }
     if (d.copy !== undefined) return keep();
-    if (d.epub === undefined && d.page === undefined && d.send === undefined) return;
+    if (d.unread !== undefined) { box.querySelector('.reader').remove(); return box.querySelector('[data-read]').focus(); }
+    if (d.epub === undefined && d.page === undefined && d.send === undefined && d.read === undefined) return;
     b.disabled = true;
     try {
-      const p = await parts();
+      const p = parts();
       if (d.epub !== undefined) { download(`${fileName()}.epub`, await bookFile(p), 'application/epub+zip'); return say('E-book saved. Open it on your phone or e-reader.'); }
+      if (d.read !== undefined) {
+        // The page a friend would get, in a frame that may not run anything.
+        const reader = document.createElement('section'), frame = document.createElement('iframe');
+        reader.className = 'reader'; reader.innerHTML = '<button class="solid" data-unread>Close the book</button>';
+        frame.title = p.title; frame.setAttribute('sandbox', ''); frame.srcdoc = await pageFile(p); reader.prepend(frame); box.append(reader);
+        return reader.querySelector('button').focus();
+      }
       if (d.page !== undefined) { download(`${fileName()}.html`, await pageFile(p), 'text/html'); return say('Page saved. It opens in any browser.'); }
       const file = new File([await bookFile(p)], `${fileName()}.epub`, { type: 'application/epub+zip' }), page = new File([await pageFile(p)], `${fileName()}.html`, { type: 'text/html' });
       const files = [[file], [page]].find(list => navigator.canShare?.({ files: list }));

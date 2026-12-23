@@ -508,7 +508,7 @@ async function shrink(file) {
   c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.82);
 }
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('make').hidden) $('make').querySelector('[data-shut]').click(); if (e.key === 'Escape' && !$('world').hidden) { $('world').hidden = true; map?.stop(); $('open-world').focus(); } if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('desk').hidden) { e.preventDefault(); $('keep').click(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('make').hidden) ($('make').querySelector('[data-unread]') || $('make').querySelector('[data-shut]')).click(); if (e.key === 'Escape' && !$('world').hidden) { $('world').hidden = true; map?.stop(); $('open-world').focus(); } if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('desk').hidden) { e.preventDefault(); $('keep').click(); } });
 
 shelf();
 { const wanted = /^#(holmes|oz|idea)$/.exec(location.hash); if (wanted?.[1] === 'idea') $('from-idea').click(); else if (wanted) openSample(wanted[1]).catch(error => say(error.message)); }
