@@ -30,6 +30,18 @@ function tidy(title) {
   return t.slice(0, 120);
 }
 
+// The size written in the file can lie, so count what really comes out.
+export async function inflate(data, limit = 80e6) {
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), decoder = new TextDecoder();
+  let text = '', size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > limit) { reader.cancel().catch(() => {}); throw Error('This Word file is too large to open here.'); }
+    text += decoder.decode(value, { stream: true });
+  }
+}
 async function unzipEntry(buffer, wanted) {
   const view = new DataView(buffer);
   let end = buffer.byteLength - 22;
@@ -48,8 +60,7 @@ async function unzipEntry(buffer, wanted) {
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       const data = new Uint8Array(buffer, start, packed);
       if (method === 0) return new TextDecoder().decode(data);
-      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      return new Response(stream).text();
+      return inflate(data);
     }
     at += 46 + nameLength + extra + comment;
   }

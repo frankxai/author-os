@@ -15,7 +15,18 @@ export const MODES = {
   edit: { label: 'Suggest edits', short: 'Small changes, with my approval', replaces: true, drafts: false },
   draft: { label: 'Draft with me', short: 'Whole passages, with my approval', replaces: true, drafts: true }
 };
-export const MAX_EDIT_GROWTH = 40; // words an AI may add in "Suggest edits" before it counts as drafting
+export const MAX_EDIT_GROWTH = 40; // new words one AI suggestion may bring in "Suggest edits" before it counts as drafting
+// Words in the new text that were not in the old one. Swapping a paragraph for another of the same length still counts.
+export function added(before, after) {
+  const pool = new Map();
+  for (const w of before.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || []) pool.set(w, (pool.get(w) || 0) + 1);
+  let n = 0;
+  for (const w of after.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || []) {
+    const left = pool.get(w) || 0;
+    if (left) pool.set(w, left - 1); else n++;
+  }
+  return n;
+}
 
 export function create(title, original) {
   const book = { format: 1, title, original: [...original], history: [], head: hash([title, original]) };
@@ -121,7 +132,7 @@ export function allowed(mode, proposal) {
   const rule = MODES[mode] || MODES.own;
   if (proposal.kind === 'question') return null;
   if (!rule.replaces) return 'This book is set to "I write every word". AI may ask questions, not write.';
-  if (!rule.drafts && countWords(proposal.after) - countWords(proposal.before) > MAX_EDIT_GROWTH)
-    return `This book is set to "Suggest edits". A suggestion may add at most ${MAX_EDIT_GROWTH} words.`;
+  if (!rule.drafts && added(proposal.before, proposal.after) > MAX_EDIT_GROWTH)
+    return `This book is set to "Suggest edits". A suggestion may bring in at most ${MAX_EDIT_GROWTH} new words.`;
   return null;
 }

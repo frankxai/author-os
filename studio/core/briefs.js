@@ -17,7 +17,7 @@ export const ROLES = {
 };
 const RULES = {
   own: 'You must not write or rewrite any sentence of the book. Ask questions and point to problems only. Every note has kind "question" and no "after" field.',
-  edit: `You may suggest small changes to sentences the author wrote. A suggestion may add at most ${MAX_EDIT_GROWTH} words. Never add a new scene, event, fact or line of dialogue. Use kind "question" when the author must decide.`,
+  edit: `You may suggest small changes to sentences the author wrote. A suggestion may bring in at most ${MAX_EDIT_GROWTH} words that were not in the original. Never add a new scene, event, fact or line of dialogue. Use kind "question" when the author must decide.`,
   draft: 'You may offer a new passage only for a choice the author has already described. Keep every established fact. Use kind "question" when a decision is missing.'
 };
 

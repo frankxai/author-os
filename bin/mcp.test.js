@@ -36,6 +36,11 @@ test('the author\'s rule is enforced on the server', async t => {
   assert.equal((await own.call('suggest', note)).isError, undefined);
   const small = setup(t, 'edit');
   assert.match((await small.call('suggest', { ...edit, after: 'word '.repeat(60) })).content[0].text, /at most 40/);
+  const swapped = Array.from({ length: 45 }, (_, i) => `other${i}`).join(' ');
+  const long = setup(t, 'edit'), book = create('T', [Array.from({ length: 45 }, (_, i) => `word${i}`).join(' ')]);
+  book.studio = { mode: 'edit' };
+  fs.writeFileSync(long.file, JSON.stringify(book));
+  assert.match((await long.call('suggest', { chapter: 1, kind: 'edit', quote: book.original[0], after: swapped, why: 'same length, all new' })).content[0].text, /at most 40/);
 });
 test('bad quotes, chapters and repeats are refused with a reason', async t => {
   const { call } = setup(t);

@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { addChapter, authorEdit, create, current, decide, rebase } from '../studio/core/book.js';
 import { examine } from '../studio/core/continuity.js';
 import { cleanStudio } from '../studio/core/clean.js';
-import { splitChapters } from '../studio/core/import.js';
+import { deflateRawSync } from 'node:zlib';
+import { inflate, splitChapters } from '../studio/core/import.js';
 import { amazon, summary } from '../studio/core/record.js';
 import { readTheme, safeUrl, worldPage } from '../studio/core/world.js';
 import { parseReply } from '../studio/core/briefs.js';
@@ -57,6 +58,11 @@ test('chapter headings split and tidy', () => {
   const parts = splitChapters('CHAPTER I\n\nTHE RED DOOR\n\nText one.\n\nCHAPTER II\n\nText two.');
   assert.deepEqual(parts.map(p => p.title), ['The Red Door', 'CHAPTER II'].map((x, i) => i ? parts[1].title : x));
   assert.equal(parts[0].text.trim(), 'Text one.');
+});
+test('a Word file that unpacks far beyond its stated size is stopped', async t => {
+  try { new DecompressionStream('deflate-raw'); } catch { return t.skip('This Node version cannot unpack Word files; browsers can.'); }
+  assert.equal(await inflate(deflateRawSync('Dorothy lived in Kansas.')), 'Dorothy lived in Kansas.');
+  await assert.rejects(inflate(deflateRawSync('a'.repeat(3e6)), 1e6), /too large/);
 });
 test('AI answers outside the author\'s rule are refused', () => {
   const view = { revision: 'x', chapters: ['The door was open.'] };

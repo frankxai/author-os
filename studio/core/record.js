@@ -1,17 +1,7 @@
 // How the book was made, counted from the decision history.
-import { current, countWords } from './book.js';
+import { added, current, countWords } from './book.js';
 
 export const RULES_CHECKED = '23 December 2026';
-function added(before, after) {
-  const pool = new Map();
-  for (const w of before.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || []) pool.set(w, (pool.get(w) || 0) + 1);
-  let n = 0;
-  for (const w of after.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || []) {
-    const left = pool.get(w) || 0;
-    if (left) pool.set(w, left - 1); else n++;
-  }
-  return n;
-}
 export function summary(book) {
   const view = current(book);
   const out = { title: book.title, revision: view.revision, chapters: view.chapters.length, wordsAtStart: countWords(book.original.join('\n')), wordsNow: countWords(view.chapters.join('\n')), authorEdits: 0, accepted: 0, declined: 0, aiWords: 0, longest: 0, editors: {}, first: book.history[0]?.at || null, last: book.history.at(-1)?.at || null };
