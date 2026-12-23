@@ -5,6 +5,8 @@ async function until(what, test, ms = 15000) {
   for (const end = Date.now() + ms; Date.now() < end; await wait(40)) { const v = await test(); if (v) return v; }
   throw Error(`Waited too long for: ${what}`);
 }
+class NotHere extends Error {}
+const needsFilePicker = () => { if (!self.showOpenFilePicker) throw new NotHere('This browser cannot link a file, so the studio hides that button.'); };
 const ok = (value, message) => { if (!value) throw Error(message); };
 
 async function openTab(folder = 'studio') {
@@ -131,6 +133,7 @@ const tests = {
     ok(has(await shelf(), 'WHILE-OFFLINE'), 'The text written offline is gone');
   },
   async 'a linked book file gets the edits of both tabs and keeps the note an AI tool left in it'() {
+    needsFilePicker();
     const a = await openTab(); await openSample(a);
     const [{ book }] = await raw(s => s.getAll()); await raw(s => s.clear()); close(a);
     // Stands in for a file on disk: the picker needs a person.
@@ -171,6 +174,7 @@ const tests = {
     for (const words of ['EDIT-ONE', 'EDIT-TWO', 'EDIT-THREE']) ok(has(books, words), `${words} is gone`);
   },
   async 'a slow linked file does not bring an older version back'() {
+    needsFilePicker();
     const a = await openTab(); await openSample(a);
     const [{ book }] = await raw(s => s.getAll()); await raw(s => s.clear()); close(a);
     let slow = 0;
@@ -242,10 +246,10 @@ const asked = new URLSearchParams(location.search), only = asked.get('only'), re
 for (const [name, run] of Array(+asked.get('times') || 1).fill(Object.entries(tests)).flat()) {
   if (only && !name.includes(only)) continue;
   const line = document.createElement('li'); line.textContent = name; out.append(line);
-  let error = null;
-  try { await fetch('/online'); await raw(s => s.clear()); localStorage.clear(); await run(); } catch (e) { error = e.message; }
+  let error = null, skipped = null;
+  try { await fetch('/online'); await raw(s => s.clear()); localStorage.clear(); await run(); } catch (e) { if (e instanceof NotHere) skipped = e.message; else error = e.message; }
   holder.replaceChildren(); await wait(200);
-  results.push({ name, error }); line.textContent = `${error ? 'FAIL' : 'pass'}: ${name}${error ? `. ${error}` : ''}`;
+  results.push({ name, error, skipped }); line.textContent = `${error ? 'FAIL' : skipped ? 'skip' : 'pass'}: ${name}${error || skipped ? `. ${error || skipped}` : ''}`;
 }
-document.title = `${results.filter(r => !r.error).length} of ${results.length} pass`;
+document.title = `${results.filter(r => !r.error && !r.skipped).length} of ${results.filter(r => !r.skipped).length} pass`;
 await fetch('/result', { method: 'POST', body: JSON.stringify(results) });

@@ -32,8 +32,9 @@ jobs:
           - { browser: firefox, os: ubuntu-latest }
           - { browser: webkit, os: macos-latest }
           - { browser: safari, os: macos-latest }
+          - { browser: ipad, os: macos-latest }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
       EARLIER_DIR: /tmp/earlier/studio
     steps:
@@ -45,13 +46,16 @@ jobs:
       - if: matrix.browser == 'chrome'
         run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
       - if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
-        run: npm install --no-save --no-package-lock --silent playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.browser }} && PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs
-      - if: matrix.browser == 'safari'
+        run: npm install --no-save --no-package-lock --silent playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.browser }} && PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs && TEST_QUERY='?only=just before&times=12' PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs
+      - if: matrix.browser == 'safari' || matrix.browser == 'ipad'
+        env:
+          IPAD: ${{ matrix.browser == 'ipad' && '1' || '' }}
         run: |
           sudo safaridriver --enable
           safaridriver -p 4444 &
           sleep 3
           WEBDRIVER=http://localhost:4444 node bin/browser/run.mjs
+          TEST_QUERY='?only=just before&times=12' WEBDRIVER=http://localhost:4444 node bin/browser/run.mjs
 
   # The official checker reads the e-book the studio makes.
   ebook:
