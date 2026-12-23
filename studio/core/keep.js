@@ -15,12 +15,14 @@ const mark = item => item?.book ? { events: item.book.history.length, parts: Obj
 export const hold = item => ({ id: item?.id || newId(), fork: newId(), notes: [], seen: new Set(item ? [stamp(item)] : []), last: mark(item), copy: !!item?.copy, edits: 0, kept: 0, noted: 0, failed: false });
 export const unsaved = held => !!held && held.kept < held.edits;
 
+// What a save holds, listed when it begins. While it waits for the database, the tab may add notes and versions it does not hold.
+export function claim(held, rev) {
+  held.seen.add(rev);
+  return { id: held.id, fork: held.fork, copy: held.copy, notes: [...held.notes], past: [...held.seen], clash: false };
+}
 // Runs inside one transaction, so no other tab can come in between.
-export function place(books, held, item, rev) {
-  const { id, fork, copy, seen } = held, told = { id, fork, notes: [...held.notes], clash: false }, ask = books.get(id);
-  seen.add(rev);
-  // Listed now: while this save waits its turn, the tab may add versions this one does not hold.
-  const past = [...seen];
+export function place(books, held, item, rev, told = claim(held, rev)) {
+  const { id, fork, copy, past } = told, { seen } = held, ask = books.get(id);
   ask.onsuccess = () => {
     told.clash = !!ask.result && !seen.has(stamp(ask.result));
     const { copy: _, ...rest } = item;
@@ -103,7 +105,7 @@ function readNotes() {
 }
 
 export async function keep(held, item, rev = newId()) {
-  const told = await store('readwrite', books => place(books, held, item, rev));
+  const mine = claim(held, rev), told = await store('readwrite', books => place(books, held, item, rev, mine));
   placed(held, told, rev); drop(told.notes);
   others?.postMessage(held.id);
   return told.clash;
