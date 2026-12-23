@@ -1,6 +1,6 @@
 {
   "name": "author-os-cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "AuthorOS — AI-native author operating system CLI",
   "type": "module",
   "bin": {
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node bin/author.js",
-    "test": "node bin/quality-check.js --self-test && node --test bin/desk.test.js bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs",
+    "test": "node bin/quality-check.js --self-test && node --test bin/desk.test.js bin/mcp.test.js bin/studio.test.js bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs",
     "build:plugin": "node scripts/build-plugin.mjs"
   },
   "keywords": [
@@ -30,6 +30,8 @@
   },
   "files": [
     "bin/",
+    "studio/",
+    "evals/",
     "skills/",
     "memory/",
     "templates/",

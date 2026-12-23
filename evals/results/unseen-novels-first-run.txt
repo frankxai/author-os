@@ -1,0 +1,8 @@
+
+## phantastes.txt: 26 chapters, 69223 words, 1 findings, 1412 ms
+cast: Cosmo, Fairy Land*, Ash*, Pocket, Aglovaile, Phantastes*, Natur, Anodos, Galahad, John, Zusammenhang, Alder*, Percivale, Pussy*, Percival*, Faerie*, Steinwald, Lisa, George MacDonald, Arthur Hughes, Sinn, Märchen
+- [spelling/check] "Phantasie" may be a misspelling of Phantastes
+    ch1: B. eine musikalische Phantasie, die harmonischen Folgen einer Aeolsharfe, die Natur selbst...
+
+## wood.txt: 36 chapters, 49970 words, 0 findings, 1105 ms
+cast: Walter, Maid*, Son, Squire, Bear*, Langton*, Bears*, Katherine*, Bartholomew, Arnold, Stark*, Holm, Adam*, Golden House*, Reddings*, Mote*, Wretch*, Geoffrey, Otto, Gentiles*, Alas, Children of the Bear*

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';worker-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data:;connect-src 'self';form-action 'self';base-uri 'none'">
+<title>Arcanea Author Studio: find the contradictions in your series</title>
+<meta name="description" content="Open your manuscript and see where the series breaks its own facts: deaths, wounds, eye colour, lost places and names. Free, open source, and the book stays on your computer.">
+<meta name="theme-color" content="#0b0d14"><link rel="icon" href="brand/arcanea-emblem-champagne.svg" type="image/svg+xml">
+<link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="index.css">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="logo" href="https://arcanea.ai" aria-label="Arcanea home"><img src="brand/arcanea-emblem-ivory.svg" alt="" width="34" height="34"><img src="brand/arcanea-wordmark-ivory.svg" alt="" width="134" height="16"></a>
+<nav aria-label="Main"><a href="#world">World page</a><a href="#ai">AI editors</a><a href="#results">Test results</a><a href="https://github.com/frankxai/author-os">GitHub</a></nav></header>
+<main id="main">
+<section class="hero">
+  <div class="light" aria-hidden="true"></div>
+  <div class="say"><h1>Catch the contradiction before your readers do</h1>
+    <p>Arcanea Author Studio reads your whole series and shows you where it breaks its own facts, with both passages side by side. It is free, and your manuscript stays on your computer.</p>
+    <div class="go"><a class="solid" href="app.html">Open your manuscript</a><a class="text" href="app.html#holmes">Try it on Sherlock Holmes</a></div></div>
+  <figure class="proof">
+    <div class="leaf one"><p class="src">A Study in Scarlet, 1887</p><p>I was removed from my brigade and attached to the Berkshires, with whom I served at the fatal battle of Maiwand. There I was <mark id="m1">struck on the shoulder</mark> by a Jezail bullet, which shattered the bone and grazed the subclavian artery.</p></div>
+    <div class="leaf two"><p class="src">The Sign of the Four, 1890</p><p>I made no remark, however, but sat <mark id="m2">nursing my wounded leg</mark>. I had a Jezail bullet through it some time before, and, though it did not prevent me from walking, it ached wearily at every change of the weather.</p></div>
+    <svg class="thread" aria-hidden="true"><path pathLength="1"/><path class="gem" d="M0-15 7 0 0 15-7 0Z"/></svg>
+    <figcaption><b>Watson's wound moves from the shoulder to the leg</b>Arthur Conan Doyle changed it between his first two Holmes novels. The studio finds it in the full text.</figcaption>
+  </figure>
+</section>
+
+<section class="run"><div class="wrap two-col">
+  <div><h2>Run the check here</h2><p>This loads both novels, 86,333 words, and reads them in your browser with the same code that will read yours. Nothing is uploaded.</p><button class="solid" id="run">Check both novels</button></div>
+  <div class="result" id="result" role="status"><p class="wait">The finding will appear here with the time it took on your computer.</p></div>
+</div>
+<div class="wrap kinds"><h2>What it looks for</h2><dl>
+  <div><dt>Deaths</dt><dd>A character dies, then speaks, walks or fights in a later chapter.</dd></div>
+  <div><dt>Wounds</dt><dd>An injury moves to another part of the body.</dd></div>
+  <div><dt>Looks</dt><dd>Eyes, hair or a beard change colour with no reason on the page.</dd></div>
+  <div><dt>Places</dt><dd>A bridge burns in chapter three and somebody crosses it in chapter nine.</dd></div>
+  <div><dt>Names</dt><dd>A name you have typed two hundred times is spelled differently once.</dd></div>
+</dl><p class="limit">It matches patterns in your text. It cannot follow meaning the way a human editor does, so it will miss things, and you decide which findings matter.</p></div></section>
+
+<section class="oz" id="world"><div class="wrap oz-in"><div class="oz-say"><h2>Give readers your world without giving away the ending</h2><p>The studio turns your chapters into a map of people and places. Each reader sets how far they have read, and later facts stay hidden. You save it as one file and put it on your own website, with your own email form.</p><p class="now">Shown here: <cite>The Wonderful Wizard of Oz</cite> by L. Frank Baum, in his own words.</p>
+  <label for="ozread">How far have you read?<output id="ozwhere"></output></label><input id="ozread" type="range" min="1" max="24" value="1"><a class="text" href="app.html#oz">Open this book in the studio</a></div>
+  <div class="oz-map" id="ozmap"></div><aside class="oz-card" id="ozcard" aria-live="polite" hidden></aside></div></section>
+
+<section class="ai" id="ai"><div class="wrap"><h2>You approve every change an AI suggests</h2><p class="lead">Use the AI you already pay for. The studio writes the editor's brief, you paste it into Claude, ChatGPT, Gemini or a local model, and the answer comes back as notes you accept or decline.</p>
+  <div class="modes"><div><h3>Questions only</h3><p>AI may point at a problem and ask about it. Any note that rewrites your prose is refused.</p></div><div><h3>Small edits</h3><p>AI may suggest changes that add up to 40 words. New scenes, events and dialogue are off limits in the brief.</p></div><div><h3>Drafts</h3><p>AI may offer a passage for a choice you described. You see it as a suggestion before anything changes.</p></div></div>
+  <div class="record"><h3>A record you can keep</h3><p>The studio logs your edits, each AI suggestion and what you decided. Amazon asks authors to declare AI-generated text and does not ask about AI-assisted work, so you can check what you accepted before you publish. <a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Read Amazon's rule</a>.</p></div></div></section>
+
+<section class="results" id="results"><div class="wrap"><h2>How well it works today</h2><p class="lead">We hid mistakes in finished novels and counted what came back, then ran the same novels untouched to count false alarms.</p>
+  <table><thead><tr><th scope="col">Test</th><th scope="col">First run on unseen text</th><th scope="col">Current version</th></tr></thead><tbody>
+  <tr><th scope="row">Mistakes hidden in novels</th><td>6 of 8 found</td><td>39 of 41 found</td></tr>
+  <tr><th scope="row">False alarms in untouched novels</th><td>1 in 119,192 words</td><td>3 in about 511,000 words</td></tr>
+  </tbody></table><p class="limit">We wrote both the checker and the tests, and the current version was improved after seeing the first results. The weakest part is deaths told in old-fashioned or indirect language. The tests are in the public repository, so you can run them on your own books.</p></div></section>
+
+<section class="join" id="kit"><div class="wrap two-col"><div><h2>Get the launch kit for your next series</h2><p>The Series Launch Kit for indie fantasy authors is in development: world page designs, launch emails, a bonus story planner and an eight-week launch plan. Leave your email and we will write once, when it is ready.</p>
+  <form id="form" novalidate><label for="email">Email address</label><div class="field"><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"><button class="solid">Tell me when it is ready</button></div><p id="said" role="status"></p></form></div><img class="crystal" src="brand/arcanea-emblem-crystal.webp" alt="The Arcanea emblem in cut crystal" width="640" height="640" loading="lazy"></div></section>
+</main>
+<footer><div class="wrap"><p>Arcanea Author Studio is open source under the MIT licence. The Holmes and Oz texts are in the public domain in the United States and come from <a href="https://www.gutenberg.org">Project Gutenberg</a>.</p><p><a href="https://github.com/frankxai/author-os">Source code</a> <a href="https://arcanea.ai/privacy">Privacy</a></p></div></footer>
+<script type="module" src="index.js"></script></body></html>

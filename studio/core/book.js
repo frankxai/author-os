@@ -1,0 +1,127 @@
+// The book file: original chapters plus every decision, chained by hash.
+// Shared by the browser studio, the desk command and the MCP server.
+import { sha256 } from './sha256.js';
+
+export const hash = value => sha256(JSON.stringify(value));
+export const string = value => typeof value === 'string' && value.trim().length > 0;
+export function check(condition, message) {
+  if (!condition) throw Error(message);
+}
+export const countWords = text => (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+
+// How much AI may do. The studio and the MCP server both enforce this.
+export const MODES = {
+  own: { label: 'I write every word', short: 'Questions only', replaces: false, drafts: false },
+  edit: { label: 'Suggest edits', short: 'Small changes, with my approval', replaces: true, drafts: false },
+  draft: { label: 'Draft with me', short: 'Whole passages, with my approval', replaces: true, drafts: true }
+};
+export const MAX_EDIT_GROWTH = 40; // words an AI may add in "Suggest edits" before it counts as drafting
+
+export function create(title, original) {
+  const book = { format: 1, title, original: [...original], history: [], head: hash([title, original]) };
+  current(book);
+  return book;
+}
+function replace(text, edit) {
+  const pos = text.indexOf(edit.before);
+  check(pos !== -1 && text.indexOf(edit.before, pos + 1) === -1,
+    'Quote must match exactly once. Include more context.');
+  const result = text.slice(0, pos) + edit.after + text.slice(pos + edit.before.length);
+  check(string(result) && result !== text, 'Empty or unchanged chapter');
+  return result;
+}
+export function inspect(chapters, edit) {
+  check(Number.isInteger(edit.chapter) && edit.chapter >= 1 && edit.chapter <= chapters.length,
+    'Use a chapter number starting at 1');
+  check([edit.agent, edit.before, edit.reason, edit.reference].every(string) &&
+    typeof edit.after === 'string', 'Need agent, before, after, reason and reference');
+  return replace(chapters[edit.chapter - 1], edit);
+}
+function step(view, event) {
+  const { edit, decision } = event;
+  check(edit && edit.base === view.revision && ['accept', 'reject', 'add'].includes(decision), 'Broken revision chain');
+  const chapters = [...view.chapters];
+  if (decision === 'add') {
+    check(edit.chapter === chapters.length + 1 && string(edit.after), 'A new chapter goes at the end');
+    chapters.push(edit.after);
+  } else {
+    const proposed = inspect(chapters, edit);
+    if (decision === 'accept') chapters[edit.chapter - 1] = proposed;
+  }
+  return { ...view, chapters, revision: hash([view.revision, event]) };
+}
+// Replay decisions from the original text. Rejected edits remain visible in history.
+export function current(book) {
+  check(book && [1, 2].includes(book.format) && string(book.title) && Array.isArray(book.original) &&
+    book.original.length && book.original.every(string) && Array.isArray(book.history), 'Invalid book');
+  let view = { title: book.title, revision: hash([book.title, book.original]), chapters: [...book.original] };
+  for (const event of book.history) view = step(view, event);
+  check(book.head === view.revision, 'Book changed outside the desk. Restore a known copy.');
+  return view;
+}
+export function review(book, edit) {
+  const view = current(book);
+  check(edit.base === view.revision, 'Stale proposal. Read the current chapter and submit a fresh proposal.');
+  inspect(view.chapters, edit);
+  return { edit, ticket: hash(edit) };
+}
+// Append one decision. Pass the known view to skip a full replay while typing.
+export function decide(book, { edit, decision, editor, why, at }, view = current(book)) {
+  check(string(editor) && string(why), 'Say who decided and why');
+  const event = { edit, decision, editor, why, at: at || new Date().toISOString() };
+  const next = step(view, event);
+  book.history.push(event);
+  book.head = next.revision;
+  if (decision === 'add') book.format = 2;
+  return next;
+}
+
+// Turn typing into the same kind of record: the smallest changed span, widened until it is unique.
+export function changedSpan(before, after) {
+  if (before === after) return null;
+  let start = 0;
+  const limit = Math.min(before.length, after.length);
+  while (start < limit && before[start] === after[start]) start++;
+  let end = 0;
+  while (end < limit - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end++;
+  let from = start, to = before.length - end, room = 12;
+  const unique = () => {
+    const quote = before.slice(from, to);
+    if (!quote.trim()) return false;
+    const at = before.indexOf(quote);
+    return at === from && before.indexOf(quote, at + 1) === -1;
+  };
+  while (!unique() && (from > 0 || to < before.length)) {
+    from = Math.max(0, from - room);
+    to = Math.min(before.length, to + room);
+    room *= 2;
+  }
+  // Never cut a surrogate pair in half.
+  if (/[\uDC00-\uDFFF]/.test(before[from] || '') && from > 0) from--;
+  if (/[\uDC00-\uDFFF]/.test(before[to] || '')) to++;
+  return { before: before.slice(from, to), after: after.slice(from, after.length - (before.length - to)) };
+}
+export function authorEdit(book, chapter, text, editor, view = current(book)) {
+  const span = changedSpan(view.chapters[chapter - 1], text);
+  if (!span) return view;
+  const edit = { base: view.revision, chapter, agent: 'author', ...span, reason: 'Written by the author', reference: `Chapter ${chapter}` };
+  return decide(book, { edit, decision: 'accept', editor, why: 'Author edit' }, view);
+}
+export function addChapter(book, text, editor, view = current(book)) {
+  const edit = { base: view.revision, chapter: view.chapters.length + 1, agent: 'author', before: '', after: text, reason: 'New chapter', reference: 'End of the book' };
+  return decide(book, { edit, decision: 'add', editor, why: 'New chapter' }, view);
+}
+
+// A pending proposal survives edits elsewhere: it is rebased only if its quote still matches exactly once.
+export function rebase(view, proposal) {
+  const edit = { ...proposal, base: view.revision };
+  try { inspect(view.chapters, edit); return edit; } catch { return null; }
+}
+export function allowed(mode, proposal) {
+  const rule = MODES[mode] || MODES.own;
+  if (proposal.kind === 'question') return null;
+  if (!rule.replaces) return 'This book is set to "I write every word". AI may ask questions, not write.';
+  if (!rule.drafts && countWords(proposal.after) - countWords(proposal.before) > MAX_EDIT_GROWTH)
+    return `This book is set to "Suggest edits". A suggestion may add at most ${MAX_EDIT_GROWTH} words.`;
+  return null;
+}

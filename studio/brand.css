@@ -1,0 +1,5 @@
+@font-face{font-family:"Instrument Serif";src:url(fonts/InstrumentSerif-Regular.ttf);font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-Regular.ttf);font-weight:400 500;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-Bold.ttf);font-weight:600 700;font-display:swap}
+@font-face{font-family:"Crimson Pro";src:url(fonts/CrimsonPro-Regular.ttf);font-display:swap}
+:root{--obsidian:#0b0d14;--ivory:#f4ede3;--champagne:#d9c39a;--sapphire:#3b7be8;--amethyst:#7e54c8;--aether:#57d1c9;--display:"Instrument Serif","Iowan Old Style",Palatino,Georgia,serif;--book:"Crimson Pro","Iowan Old Style",Palatino,Georgia,serif;--ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}

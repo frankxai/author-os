@@ -9,9 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main as publicationProgram } from './publication-program.js';
 import { desk } from './desk.js';
+import { serve } from './mcp.js';
 import { literalSearch, semanticSearch } from './search.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const BRAND = 'AuthorOS';
 
 const args = process.argv.slice(2);
@@ -343,6 +344,7 @@ ${bold(BRAND)} v${VERSION} — AI-native author operating system
     publish [epub|pdf]  Convert chapters to publishable format
     agents              Show agent registry
     desk <action>       Review exact edits and produce a reading proof (init, show, check, accept, reject, export, proof)
+    mcp BOOK.json       Let an AI tool read a studio book, check it and leave suggestions
     program <action>    Coordinate private book tasks and compile scoped HTML proofs
 
   Flags:
@@ -367,6 +369,7 @@ switch (command) {
     try { log(JSON.stringify((command === 'desk' ? desk : publicationProgram)(args.slice(1)), null, 2)); }
     catch (error) { err(error.message); process.exitCode = 1; }
     break;
+  case 'mcp':     try { await serve(subarg); } catch (error) { err(error.message); process.exitCode = 1; } break;
   case 'init':    cmdInit(); break;
   case 'setup':   cmdSetup(); break;
   case 'status':  cmdStatus(); break;
