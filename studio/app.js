@@ -12,20 +12,23 @@ import { byHand, ideaScreen, pasteInto, steps } from './idea.js';
 import { makeScreen } from './make.js';
 import { docx, notes } from './core/word.js';
 import { hasItalics, span } from './core/emphasis.js';
+import { fetchBook, hold, keep, keepClosing, newId, onOtherTab, removeBook, shelved, unsaved } from './core/keep.js';
 
 const $ = id => document.getElementById(id);
 const AUTHOR = 'The author';
 let book, view, at = 1, tab = 'check', findings = [], focused = null, role = 'reader', reply = '', refused = [];
-let id = null, linked = null, linkedStamp = 0, saveTimer, typeTimer, reading = false, map = null;
+let held = null, linked = null, linkedStamp = 0, saveTimer, typeTimer, reading = false, map = null;
 
 // ── Small tools ─────────────────────────────────────────────────────
 let noteTimer;
-function say(text) {
+// `stay` is for news the author must not miss: it waits for a click or the next message.
+function say(text, stay) {
   $('note').textContent = text;
   $('note').hidden = false;
   clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => { $('note').hidden = true; }, 5200);
+  if (!stay) noteTimer = setTimeout(() => { $('note').hidden = true; }, 5200);
 }
+$('note').onclick = () => { $('note').hidden = true; };
 const attempt = fn => async (...args) => { try { return await fn(...args); } catch (error) { say(error.message); } };
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 async function copy(text) {
@@ -46,41 +49,69 @@ const bookTitle = () => book.studio.cover.title || book.title;
 const fileName = () => bookTitle().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'book';
 
 // ── Storage on this device ──────────────────────────────────────────
-// One open connection, so a save can still start while the page is closing.
-let base;
-const db = () => base ||= new Promise((ok, no) => {
-  const open = indexedDB.open('arcanea-author-studio', 1);
-  open.onupgradeneeded = () => open.result.createObjectStore('books', { keyPath: 'id' });
-  open.onsuccess = () => { open.result.onclose = open.result.onversionchange = () => { open.result.close(); base = null; }; ok(open.result); };
-  open.onerror = () => { base = null; no(open.error); };
-});
-async function store(mode, run) {
-  const store = await db();
-  return new Promise((ok, no) => {
-    const tx = store.transaction('books', mode), request = run(tx.objectStore('books'));
-    tx.oncomplete = () => ok(request?.result);
-    tx.onerror = tx.onabort = () => { no(tx.error || Error('Could not save on this device.')); };
-  });
-}
+// core/keep.js decides what may be replaced, so two tabs on one book never erase each other.
 const studio = () => book.studio;
+const stored = () => ({ title: bookTitle(), words: countWords(view.chapters.join('\n')), at: Date.now(), book });
+const COPY_KEPT = 'This book was also changed in another tab. Your version here is now a second copy in your books, so nothing is lost.';
 function save() {
+  held.edits++;
   $('saved').textContent = 'Saving';
   clearTimeout(saveTimer);
   saveTimer = setTimeout(persist, 500);
 }
-async function persist() {
+async function persist(rev) {
   clearTimeout(saveTimer); saveTimer = null;
   // Hold on to this book and file: the author may open another one while the save runs.
-  const mine = book, target = linked, item = { id, title: bookTitle(), words: countWords(view.chapters.join('\n')), at: Date.now(), book };
+  const mine = held, doc = book, target = linked, edits = mine.edits, item = stored();
   try {
-    await store('readwrite', s => s.put(item));
+    if (await keep(mine, item, rev)) say(COPY_KEPT, true);
+    mine.kept = Math.max(mine.kept, edits);
+    delete $('home').dataset.sure;
+    if (mine.failed) { mine.failed = false; if (held === mine) say('Saving works again. Your text is on this device.'); }
+  } catch {
+    if (held !== mine) return;
+    $('saved').textContent = 'Not saved';
+    if (!mine.failed) say('This device could not save your last changes. Save the book file under Record now, and keep this tab open.', true);
+    mine.failed = true;
+    setTimeout(() => { if (held === mine && unsaved(mine) && !saveTimer) persist(); }, 4000);
+    return;
+  }
+  try {
     // A note that arrived in the linked file while saving must also reach this device.
-    if (target && await writeLinked(target, mine)) await store('readwrite', s => s.put(item));
-    if (book === mine) $('saved').textContent = target ? `Saved to ${target.name}` : 'Saved on this device';
-  } catch (error) { if (book === mine) $('saved').textContent = 'Not saved'; say(`${error.message} Save the book file under Record now.`); }
+    if (target && await writeLinked(target, doc) && await keep(mine, item)) say(COPY_KEPT, true);
+    if (held === mine && !unsaved(mine)) $('saved').textContent = target ? `Saved to ${target.name}` : 'Saved on this device';
+  } catch (error) { if (held === mine) $('saved').textContent = 'Saved on this device only'; say(`${error.message} Your book is still saved on this device.`); }
+}
+// A field that was typed in and not left yet has not told the book about it.
+let typing = null;
+document.addEventListener('input', e => { typing = e.target.matches('input,textarea') ? e.target : null; }, true);
+document.addEventListener('change', () => { typing = null; }, true);
+function takeIn() {
+  try { if (typing?.isConnected) typing.dispatchEvent(new Event('change', { bubbles: true })); commit(); } catch { /* The last saved text stays. */ }
 }
 // Closing, reloading or switching away: write what was typed without waiting for the timers.
-function flush() { try { commit(); } catch { /* The last saved text stays. */ } if (saveTimer) persist(); }
+function flush() {
+  takeIn();
+  if (!unsaved(held) || held.left === held.edits) return;
+  const rev = newId(); held.left = held.edits;
+  keepClosing(held, stored(), rev).catch(() => { /* The normal save below reports it. */ });
+  persist(rev);
+}
+// The other tab saved this book. Show that version here, unless something here is not saved yet:
+// then the next save keeps both.
+async function catchUp() {
+  const mine = held;
+  if (!mine || $('desk').hidden) return;
+  const item = await fetchBook(mine.id).catch(() => null);
+  if (!item?.book || held !== mine || mine.seen.has(item.rev || item.at)) return;
+  if (unsaved(mine) || saveTimer || typing?.isConnected || !$('world').hidden || !$('make').hidden || pageText() !== view.chapters[at - 1]) return;
+  mine.seen = new Set([item.rev || item.at]);
+  load(item.book); at = Math.min(at, view.chapters.length);
+  drawPage(); drawChapters(); draw(); examineSoon();
+  if (linked) save(); // The linked file has to follow as well.
+  say('This book now shows what you wrote in your other tab.');
+}
+onOtherTab(id => { if (held?.id === id) catchUp(); });
 // A linked file lets an agent, through the MCP server, leave suggestions while the studio is open.
 function mergeProposals(mine, other) {
   if (!continues(mine, other)) return false;
@@ -122,31 +153,36 @@ setInterval(async () => {
 // ── Opening ─────────────────────────────────────────────────────────
 async function shelf() {
   let list = [];
-  try { list = await store('readonly', s => s.getAll()); } catch { /* Private windows may block storage. */ }
+  try { list = await shelved(); } catch { /* Private windows may block storage. */ }
   list.sort((a, b) => b.at - a.at);
   $('shelf').hidden = !list.length;
-  $('shelf').querySelector('ul').innerHTML = list.map(b => `<li><button data-open="${h(b.id)}">${h(b.title)}<span>${b.path ? 'An idea in progress' : plural(b.words, 'word')}, ${new Date(b.at).toLocaleDateString()}</span></button><button class="icon" data-drop="${h(b.id)}" aria-label="Remove ${h(b.title)} from this device">×</button></li>`).join('');
+  $('shelf').querySelector('ul').innerHTML = list.map(b => `<li><button data-open="${h(b.id)}">${h(b.title)}<span>${b.copy ? 'Second copy, ' : ''}${b.path ? 'An idea in progress' : plural(b.words, 'word')}, ${new Date(b.at).toLocaleDateString()}</span></button><button class="icon" data-drop="${h(b.id)}" aria-label="Remove ${h(b.title)} from this device">×</button></li>`).join('');
 }
 $('shelf').addEventListener('click', attempt(async e => {
   const open = e.target.closest('[data-open]')?.dataset.open, drop = e.target.closest('[data-drop]');
-  if (open) { const item = await store('readonly', s => s.get(open)); if (item.path) { $('start').hidden = true; ideas.open(item); } else begin(item.book, item.id); }
+  if (open) { await shelved(); const item = await fetchBook(open); if (!item) return shelf(); if (item.path) { $('start').hidden = true; ideas.open(item); } else begin(item.book, { mine: hold(item), fresh: false }); }
   if (drop) {
-    if (drop.dataset.sure) { await store('readwrite', s => s.delete(drop.dataset.drop)); return shelf(); }
+    if (drop.dataset.sure) { await removeBook(drop.dataset.drop); return shelf(); }
     drop.dataset.sure = 1; drop.textContent = 'Remove?'; drop.style.width = 'auto'; drop.style.fontSize = '15px';
     say('This removes the only copy on this device. Press again to remove it.');
   }
 }));
-function begin(next, known, file = null) {
+function load(next) {
   view = current(next);
-  book = next; book.studio = cleanStudio(next.studio, view.chapters.length); id = known || crypto.randomUUID?.() || String(Date.now() + Math.random()); linked = file; linkedStamp = 0;
+  book = next; book.studio = cleanStudio(next.studio, view.chapters.length);
   job++; clearTimeout(examineTimer); guessing = false; // A scan of the previous book must not answer for this one.
   const s = studio();
   while (s.titles.length < view.chapters.length) s.titles.push(`Chapter ${s.titles.length + 1}`);
+  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode; document.title = `${bookTitle()}, Author Studio`;
+}
+// `fresh` is false for a book that is already on this device: only looking at it must not count as a change.
+function begin(next, { mine = hold(), file = null, fresh = true } = {}) {
+  load(next); held = mine; linked = file; linkedStamp = 0; delete $('home').dataset.sure;
   at = 1; tab = 'check'; findings = []; focused = null; refused = []; reply = '';
   $('start').hidden = true; $('world').hidden = true; $('make').hidden = true; $('path').hidden = true; $('desk').hidden = false;
-  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode;
-  document.title = `${bookTitle()}, Author Studio`; scrollTo(0, 0);
-  drawPage(); drawChapters(); draw(); save(); examineSoon(!s.cast);
+  scrollTo(0, 0); drawPage(); drawChapters(); draw();
+  if (fresh) save(); else $('saved').textContent = 'Saved on this device';
+  examineSoon(!studio().cast);
 }
 async function openFiles(files, handle = null) {
   const list = [...files];
@@ -154,7 +190,7 @@ async function openFiles(files, handle = null) {
   if (/\.json$/i.test(list[0].name)) {
     if (list[0].size > 60e6) throw Error('This book file is too large.');
     let data; try { data = JSON.parse(await list[0].text()); } catch { throw Error('This is not a book file from the studio.'); }
-    return begin(data, null, handle);
+    return begin(data, { file: handle });
   }
   list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const chapters = [];
@@ -188,7 +224,7 @@ async function openSample(name) {
 }
 $('start').addEventListener('click', attempt(async e => { const b = e.target.closest('[data-sample]'); if (b) { b.disabled = true; try { await openSample(b.dataset.sample); } finally { b.disabled = false; } } }));
 const backToStart = () => { $('start').hidden = false; document.title = 'Arcanea Author Studio'; shelf(); };
-const ideas = ideaScreen($('path'), { say, copy, attempt, store, begin, home: backToStart });
+const ideas = ideaScreen($('path'), { say, copy, attempt, begin, home: backToStart, copyKept: COPY_KEPT });
 $('from-idea').onclick = () => { $('start').hidden = true; ideas.open(); scrollTo(0, 0); };
 // The strip that keeps the next step in sight for a book that began as an idea.
 function drawNext() {
@@ -209,10 +245,20 @@ if (self.showOpenFilePicker) {
     await openFiles([await handle.getFile()], handle);
   });
 }
-$('home').onclick = () => { flush(); $('desk').hidden = true; $('start').hidden = false; linked = null; document.title = 'Arcanea Author Studio'; setTimeout(shelf, 700); };
+$('home').onclick = async () => {
+  takeIn(); $('desk').hidden = true;
+  if (unsaved(held)) await persist();
+  if (unsaved(held) && !$('home').dataset.sure) {
+    $('desk').hidden = false; $('home').dataset.sure = 1;
+    return say('Your last changes are not saved. Save the book file under Record first. Press back again to leave without them.', true);
+  }
+  clearTimeout(saveTimer); saveTimer = null; job++; held = null; linked = null; backToStart();
+};
 $('mode').innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${{ own: 'only ask questions', edit: 'suggest small edits', draft: 'draft passages' }[k]}</option>`).join('');
 $('mode').onchange = () => { studio().mode = $('mode').value; save(); draw(); say(MODES[studio().mode].label + '. AI suggestions outside this rule are refused.'); };
-$('title').onchange = () => { studio().cover.title = $('title').value.trim().slice(0, 120); $('title').value = bookTitle(); document.title = `${bookTitle()}, Author Studio`; save(); };
+// Titles are kept while typing, because a closing tab never tells a field that it was left.
+$('title').oninput = () => { studio().cover.title = $('title').value.trim().slice(0, 120); document.title = `${bookTitle()}, Author Studio`; save(); };
+$('title').onchange = () => { $('title').value = bookTitle(); };
 const keepCopy = () => { commit(); download(`${fileName()}.book.json`, JSON.stringify(book, null, 2) + '\n', 'application/json'); };
 const saveWord = (withNotes = true) => {
   commit();
@@ -259,9 +305,13 @@ page.addEventListener('input', () => {
 });
 page.addEventListener('blur', attempt(() => { if (commit()) examineSoon(); }));
 addEventListener('pagehide', flush);
-addEventListener('beforeunload', flush);
-document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-$('heading').addEventListener('blur', () => { studio().titles[at - 1] = $('heading').textContent.trim().slice(0, 120) || `Chapter ${at}`; drawChapters(); save(); });
+addEventListener('beforeunload', e => { flush(); if (held?.failed && unsaved(held)) { e.preventDefault(); e.returnValue = true; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else catchUp(); });
+addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
+// Two windows side by side: save at once when the author turns to the other one.
+addEventListener('blur', attempt(() => { commit(); if (unsaved(held)) persist(); }));
+$('heading').addEventListener('input', () => { studio().titles[at - 1] = $('heading').textContent.trim().slice(0, 120) || `Chapter ${at}`; save(); });
+$('heading').addEventListener('blur', drawChapters);
 $('heading').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); page.focus(); } });
 function goTo(chapter, quote, place) {
   commit();

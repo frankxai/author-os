@@ -9,6 +9,7 @@ import { inflate, splitChapters } from '../studio/core/import.js';
 import { amazon, summary } from '../studio/core/record.js';
 import { readTheme, safeUrl, worldPage } from '../studio/core/world.js';
 import { parseReply } from '../studio/core/briefs.js';
+import { hold, leave, mend, place, placed } from '../studio/core/keep.js';
 import holmes from '../studio/samples/holmes.js';
 import oz from '../studio/samples/oz.js';
 import ozMap from '../studio/samples/oz-map.js';
@@ -103,4 +104,39 @@ test('AI answers outside the author\'s rule are refused', () => {
 test('the studio page cannot send a manuscript anywhere', () => {
   const html = fs.readFileSync(new URL('../studio/app.html', import.meta.url), 'utf8');
   assert.match(html, /connect-src 'none'/); assert.match(html, /form-action 'none'/);
+});
+
+// The browser's store, reduced to what the saving rules use. bin/browser runs the same rules in a real one.
+function shelfOf(...items) {
+  const all = new Map(items.map(b => [b.id, b]));
+  return { all, put: b => { all.set(b.id, structuredClone(b)); }, delete: id => { all.delete(id); }, get(id) { const ask = {}; queueMicrotask(() => { ask.result = structuredClone(all.get(id)); ask.onsuccess(); }); return ask; } };
+}
+const saveIn = async (books, tab, text, rev) => { const told = place(books, tab, { title: 'T', at: 5, book: text }, rev); await null; await null; placed(tab, told, rev); return told.clash; };
+test('a tab never replaces a version it has not seen', async () => {
+  const books = shelfOf({ id: 'a', at: 1, book: 'start' }), one = hold(books.all.get('a')), two = hold(books.all.get('a')), first = two.id;
+  assert.equal(await saveIn(books, one, 'one', 'r1'), false);
+  assert.equal(await saveIn(books, two, 'two', 'r2'), true);
+  assert.deepEqual([...books.all.values()].map(b => [b.book, !!b.copy]), [['one', false], ['two', true]]);
+  assert.notEqual(two.id, first);
+  assert.equal(await saveIn(books, two, 'two, longer', 'r3'), false, 'The copy is saved as a book of its own from then on');
+  assert.equal(await saveIn(books, one, 'one, longer', 'r4'), false);
+  assert.deepEqual([...books.all.values()].map(b => b.book), ['one, longer', 'two, longer']);
+});
+test('a tab still running the earlier studio, which writes no version, is noticed too', async () => {
+  const books = shelfOf({ id: 'a', at: 1, book: 'start' }), tab = hold(books.all.get('a'));
+  await saveIn(books, tab, 'mine', 'r1');
+  books.put({ id: 'a', at: 9, book: 'written by the earlier studio' });
+  assert.equal(await saveIn(books, tab, 'mine, longer', 'r2'), true);
+  assert.equal(books.all.size, 2);
+});
+test('the last words of a closed tab go into the book, or beside it when the book moved on', () => {
+  const start = { id: 'a', at: 1, book: 'start' }, books = shelfOf(start), tab = hold(start);
+  leave(books, tab, { title: 'T', at: 5, book: 'last words' }, 'r1');
+  assert.equal(books.all.get('a').book, 'start', 'Closing replaces nothing by itself');
+  assert.deepEqual(mend(books, [...books.all.values()]).map(b => [b.id, b.book]), [['a', 'last words']]);
+  assert.equal(books.all.size, 1);
+  leave(books, tab, { title: 'T', at: 6, book: 'more last words' }, 'r2');
+  books.put({ id: 'a', at: 8, rev: 'other', book: 'another tab' });
+  mend(books, [...books.all.values()]);
+  assert.deepEqual([...books.all.values()].map(b => [b.book, !!b.copy, !!b.of]), [['another tab', false, false], ['more last words', true, false]]);
 });
