@@ -95,3 +95,22 @@ test('the e-book shows italics and leaves out what the author unticks', () => {
   assert.deepEqual(cleanStudio({ skip: [1, '1', 9, 'x'] }, 3).skip, [1]);
   assert.equal('skip' in cleanStudio({ skip: [1, 2] }, 2), false);
 });
+test('comments keep their place in any mix of italics, scene breaks and stray asterisks', () => {
+  let seed = 7;
+  const random = n => (seed = seed * 1103515245 + 12345 & 0x7fffffff) % n;
+  const bits = ['Mara', '*Mara*', '*Mara*’s', '*a b*', '“*No*,”', 'ran', '* * *', '2 * 3', '***', '*half', 'end.', '\n\n', '\n', 'x*y*z', '*a long run of words*'];
+  for (let n = 0; n < 3000; n++) {
+    const text = `Start ${Array.from({ length: 3 + random(14) }, () => bits[random(bits.length)]).join(' ')} stop.`, flat = plain(text);
+    assert.equal(flat.length, text.length);
+    const cut = () => { const a = random(flat.length - 2), raw = flat.slice(a, a + 1 + random(flat.length - a - 1)); return { quote: raw.trim(), at: a + raw.length - raw.trimStart().length }; };
+    const places = [cut(), cut(), cut()].filter(c => c.quote && !c.quote.endsWith('...')).map(c => ({ ...c, ...span(text, c.quote, c.at) }));
+    for (const p of places) assert.ok(p.from >= 0 && p.to > p.from && p.to <= text.length, JSON.stringify([text, p]));
+    if (n % 10) continue;
+    const doc = new TextDecoder().decode(docx({ title: 'T', chapters: [{ title: 'One', text }], comments: places.map(p => ({ chapter: 1, from: p.from, to: p.to, lines: ['x'] })) }));
+    places.forEach((_, id) => {
+      const spots = ['commentRangeStart', 'commentRangeEnd', 'commentReference'].map(tag => doc.split(`<w:${tag} w:id="${id}"/>`));
+      assert.deepEqual(spots.map(s => s.length), [2, 2, 2]);
+      assert.ok(spots[0][0].length < spots[1][0].length && spots[1][0].length < spots[2][0].length);
+    });
+  }
+});
