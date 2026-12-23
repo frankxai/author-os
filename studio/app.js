@@ -11,7 +11,7 @@ import { DECISIONS, SOURCES, source } from './core/path.js';
 import { byHand, ideaScreen, pasteInto, steps } from './idea.js';
 import { makeScreen } from './make.js';
 import { docx, notes } from './core/word.js';
-import { hasItalics, locate } from './core/emphasis.js';
+import { hasItalics, span } from './core/emphasis.js';
 
 const $ = id => document.getElementById(id);
 const AUTHOR = 'The author';
@@ -263,27 +263,27 @@ addEventListener('beforeunload', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 $('heading').addEventListener('blur', () => { studio().titles[at - 1] = $('heading').textContent.trim().slice(0, 120) || `Chapter ${at}`; drawChapters(); save(); });
 $('heading').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); page.focus(); } });
-function goTo(chapter, quote) {
+function goTo(chapter, quote, place) {
   commit();
   if (chapter !== at) { at = chapter; drawPage(); drawChapters(); $('desk').querySelector('.sheet').scrollTop = 0; }
   if (quote) {
-    const range = find(quote);
+    const range = find(quote, place);
     if (range) { mark(range); const box = range.getBoundingClientRect(), sheet = document.querySelector('.sheet'); if (innerWidth > 820) sheet.scrollTop += box.top - sheet.getBoundingClientRect().top - 160; else scrollTo({ top: scrollY + box.top - 160 }); }
   }
 }
-function find(quote) {
+function find(quote, place) {
   const node = page.firstChild;
   if (!node || node.nodeType !== 3) return null;
-  const start = locate(node.data, quote);
-  if (start === -1) return null;
+  const at = span(node.data, quote, place);
+  if (!at) return null;
   const range = document.createRange();
-  range.setStart(node, start); range.setEnd(node, Math.min(node.length, start + quote.length));
+  range.setStart(node, at.from); range.setEnd(node, at.to);
   return range;
 }
 function mark(focus) {
   if (!self.CSS?.highlights) return;
   const groups = { sure: [], check: [] };
-  for (const f of findings) for (const e of f.evidence) if (e.chapter === at && e.length) { const r = find(e.quote); if (r) groups[f.strength === 'check' ? 'check' : 'sure'].push(r); }
+  for (const f of findings) for (const e of f.evidence) if (e.chapter === at && e.length) { const r = find(e.quote, e.at); if (r) groups[f.strength === 'check' ? 'check' : 'sure'].push(r); }
   for (const p of studio().proposals) if (p.chapter === at) { const r = find(p.before); if (r) groups.check.push(r); }
   for (const [name, ranges] of Object.entries(groups)) CSS.highlights.set(name, new Highlight(...ranges));
   const top = new Highlight(...(focus ? [focus] : [])); top.priority = 2;
@@ -392,7 +392,7 @@ $('panel').addEventListener('click', attempt(async e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset, s = studio();
-  if (d.see) { const f = findings[d.see], e2 = f.evidence.at(-1); focused = f.key; goTo(e2.chapter, e2.quote); draw(); }
+  if (d.see) { const f = findings[d.see], e2 = f.evidence.at(-1); focused = f.key; goTo(e2.chapter, e2.quote, e2.at); draw(); }
   if (d.hush) { s.hushed.push(findings[d.hush].key); findings.splice(d.hush, 1); save(); draw(); drawChapters(); mark(); }
   if (d.fix) {
     const f = findings[d.fix]; commit();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emphasise, hasItalics, locate, plain } from '../studio/core/emphasis.js';
-import { readFile, splitChapters, wordXmlToText } from '../studio/core/import.js';
+import { emphasise, hasItalics, plain, span } from '../studio/core/emphasis.js';
+import { readFile, splitChapters, titlePage, wordXmlToText } from '../studio/core/import.js';
 import { docx, notes } from '../studio/core/word.js';
 import { epub } from '../studio/core/epub.js';
 import { cleanStudio } from '../studio/core/clean.js';
@@ -40,7 +40,19 @@ test('marks never hide a name from the check, and a finding still points at the 
   const book = [`${names}*Tobin* died in the night.`, 'Tobin *walked* into the kitchen. Tobin took the bread.'];
   const found = examine(book, scan(book)).filter(f => f.kind === 'gone');
   assert.equal(found.length, 1);
-  for (const e of found[0].evidence) assert.notEqual(locate(book[e.chapter - 1], e.quote), -1);
+  for (const e of found[0].evidence) assert.ok(span(book[e.chapter - 1], e.quote, e.at));
+  // An italic name with a plain ending is still the same name.
+  const eyes = ['*Mara*’s blue eyes met Tobin’s gaze.', '*Mara*’s brown eyes met Tobin’s gaze.'].map(s => names + s);
+  const look = examine(eyes, scan(eyes)).filter(f => f.kind === 'trait');
+  assert.equal(look.length, 1);
+  const e = look[0].evidence[1], at = span(eyes[1], e.quote, e.at);
+  assert.equal(eyes[1].slice(at.from, at.to), 'Mara*’s brown eyes met Tobin’s gaze.');
+});
+test('a sentence that appears twice gets its comment where the check found it', () => {
+  const names = 'Mara set the table. Mara called Tobin. Tobin sat down by the fire. Tobin laughed.\n\nTobin died in the night.';
+  const later = 'Mara remembered the old days. Tobin walked into the kitchen.\n\nTobin walked into the kitchen.';
+  const book = [names, later], found = examine(book, scan(book)).filter(f => f.kind === 'gone'), [note] = notes(found, book, ['One', 'Two']).filter(n => n.chapter === 2);
+  assert.equal(note.from, later.lastIndexOf('Tobin'));
 });
 test('a Word file carries italics, headings and one comment for each passage', () => {
   const chapters = holmes.chapters, titles = holmes.titles, found = examine(chapters, holmes.cast), comments = notes(found, chapters, titles);
@@ -69,8 +81,12 @@ test('a title page becomes the title and the author, and longer front matter sta
   const one = docx({ title: 'The Gate', author: 'Ann Lee', chapters: [{ title: 'Start', text: 'She ran.' }] });
   const back = await readFile('x.docx', one.buffer);
   assert.deepEqual([back.book, back.author, back.length, back[0].title], ['The Gate', 'Ann Lee', 1, 'Start']);
-  const long = await readFile('x.docx', docx({ title: 'The Gate', author: 'For my mother, who read every page of this twice', chapters: [{ title: 'Start', text: 'She ran.' }] }).buffer);
-  assert.deepEqual([long.book, long.length], ['The Gate', 2]);
+  const page = (style, text) => `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr>${r(text)}</w:p>`, under = line => titlePage(page('Title', 'The Gate') + line + page('Heading1', 'Start') + p(r('She ran.')));
+  for (const line of [p(r('Nobody came back.')), page('Subtitle', 'A novel'), p(r('For my mother'))]) {
+    const kept = under(line);
+    assert.deepEqual([kept.book, kept.author, kept.length], ['The Gate', undefined, 2]);
+  }
+  assert.deepEqual([under(p(r('by Ann Lee'))).author, under(p(r('by Ann Lee'))).length], ['Ann Lee', 1]);
 });
 test('the e-book shows italics and leaves out what the author unticks', () => {
   assert.equal(emphasise('a *b c* d * e'), 'a <em>b c</em> d * e');

@@ -102,13 +102,14 @@ export function wordXmlToText(xml) {
   }
   return out.join('\n\n');
 }
-// A title page names the book and its author. Only a title with at most one short line under it counts,
-// and both are kept on the returned list, so nothing the author wrote is lost.
+// A title page names the book, and its author when a line says so: "by Ann Lee", or the Author style the
+// studio itself writes. Anything else under the title may be a dedication or the first line, so it stays.
 export function titlePage(xml) {
-  const first = (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).find(p => /<w:t[ >]/.test(p)) || '', chapters = splitChapters(wordXmlToText(xml));
+  const [first = '', second = ''] = (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).filter(p => /<w:t[ >]/.test(p)), chapters = splitChapters(wordXmlToText(xml));
   if (!/<w:pStyle w:val="(?:Title|Titel)"/.test(first)) return chapters;
   const title = wordXmlToText(first).replace(/^#\s*/, '').trim().slice(0, 120), top = chapters[0], under = top?.text || '';
-  if (chapters.length > 1 && top.title === tidy(title) && !under.includes('\n') && under.split(/\s+/).length <= 8) { chapters.shift(); chapters.author = under.replace(/^by\s+/i, '').replace(/\*/g, ''); }
+  const named = /<w:pStyle w:val="Author"/.test(second) || /^\*?by\s+\p{Lu}/iu.test(under);
+  if (named && chapters.length > 1 && top.title === tidy(title) && !under.includes('\n') && under.split(/\s+/).length <= 8) { chapters.shift(); chapters.author = under.replace(/\*/g, '').replace(/^by\s+/i, ''); }
   chapters.book = title;
   return chapters;
 }
