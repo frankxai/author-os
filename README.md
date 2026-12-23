@@ -6,24 +6,27 @@ Find the contradictions in your series before your readers do. Open source, runs
 
 In *A Study in Scarlet* Watson is shot in the shoulder. In *The Sign of the Four* the wound is in his leg. The studio reads both novels, 86,333 words, and returns that one finding with both passages.
 
+**[Open the studio](https://www.arcanea.ai/author-studio)**. It is free and needs no account. Choose a Word, text or Markdown file, or press **Try Sherlock Holmes**.
+
+To run your own copy:
+
 ```sh
 git clone https://github.com/frankxai/author-os.git
 cd author-os
 npx serve studio
 ```
 
-Open the address it prints. Choose a Word, text or Markdown file, or press **Try Sherlock Holmes**.
-
 **What you get**
 
 - **A continuity check** for deaths, wounds, looks, lost places and misspelled names. [How we test it, including what it misses](evals/README.md).
+- **Word in, Word out.** Open one file or a whole series, one file per book. **Save as Word** returns a manuscript with a comment on every passage a finding points at. Chapters and italics come along. Bold, footnotes and other formatting stay in your original.
 - **AI editors on your terms.** Copy a brief into Claude, ChatGPT, Gemini or a local model, then accept or decline each note. You choose whether AI may only ask questions, suggest small edits or offer drafts.
 - **A world page for readers.** One HTML file with a map of people and places. Readers set how far they have read, and facts you hold back are left out of the file.
 - **A record of the work.** Every edit and decision, plus plain guidance on what Amazon asks you to declare.
 
 **Start from an idea.** Choose **I have an idea**. You make six decisions about chapter one, in your own words or from three choices your AI offers for each. Then you write the chapter, or your AI drafts it from your decisions. A second reading finds the weak lines, and **Make the e-book** gives it a cover and saves an EPUB you can send to a friend. Your idea and your decisions stay in the book's record.
 
-**Connect Claude Code, Codex or another MCP client.** Press **Save a copy** in the studio, then add the server:
+**Connect Claude Code, Codex or another MCP client.** Press **Record**, then **Save the book file** in the studio, and add the server:
 
 ```sh
 claude mcp add my-book -- node /path/to/author-os/bin/author.js mcp /path/to/my-book.book.json

@@ -1,4 +1,5 @@
 // A finished e-book (EPUB 3) and a one-file reading page, made on the author's device.
+import { emphasise } from './emphasis.js';
 import { escapeHtml as h } from './world.js';
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -24,7 +25,7 @@ export function zip(files) {
 
 const clean = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 const paragraphs = text => clean(text).replace(/\r/g, '').split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean);
-const body = text => { let first = true; return paragraphs(text).map(p => { if (/^[*#\s·•–—-]{1,9}$/.test(p)) { first = true; return '<hr/>'; } const c = first ? ' class="first"' : ''; first = false; return `<p${c}>${h(p)}</p>`; }).join('\n'); };
+const body = text => { let first = true; return paragraphs(text).map(p => { if (/^[*#\s·•–—-]{1,9}$/.test(p)) { first = true; return '<hr/>'; } const c = first ? ' class="first"' : ''; first = false; return `<p${c}>${emphasise(h(p))}</p>`; }).join('\n'); };
 const CSS = `body{font-family:serif;line-height:1.5;margin:5%}p{margin:0;text-indent:1.4em}p.first{text-indent:0}h1,h2{font-weight:normal;text-align:center;line-height:1.2;margin:18% 0 12%}hr{border:0;margin:1.6em auto;width:30%;border-top:1px solid}.by,.note p{text-align:center;text-indent:0}.note{margin-top:20%;font-size:.95em}.cover{margin:0;text-align:center}.cover img{max-width:100%;height:auto}`;
 
 export function epub({ title, author = '', chapters, cover, id, lang = 'en', note = '', modified = new Date().toISOString() }) {

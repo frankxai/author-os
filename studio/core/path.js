@@ -139,8 +139,8 @@ export function parseChapter(reply, answers = {}) {
   const opening = answers.line?.trim();
   const isTitle = lines.length > 1 && first.length < 80 && countWords(first) <= 9 && !/[.!?…,;:"”]$/.test(first) && !(opening && text.startsWith(opening));
   if (isTitle || /^(?:#+\s|chapter (?:one|1)\b)/i.test(lines[0])) { title = first; lines.shift(); }
-  // Prose has no emphasis marks in the studio, so *word* becomes the word.
-  text = lines.join('\n').trim().replace(/(^|[\s"“‘(])[*_]{1,2}([^*_\n]+?)[*_]{1,2}(?=[\s.,;:!?"”’)]|$)/gm, '$1$2').replace(/^\s*(?:\*\s*\*\s*\*|\*{3}|-{3,}|#)\s*$/gm, '* * *').replace(/\n{3,}/g, '\n\n').replace(/([^\n])\n(?=[^\n])/g, '$1\n\n');
+  // Italics stay as *word*. Bold has no place in a novel, so **word** becomes the word.
+  text = lines.join('\n').trim().replace(/(^|[\s"“‘(])(\*\*|__|\*|_)([^*_\n]+?)\2(?=[\s.,;:!?"”’)]|$)/gm, (_, a, mark, word) => mark.length === 2 ? a + word : `${a}*${word}*`).replace(/^\s*(?:\*\s*\*\s*\*|\*{3}|-{3,}|#)\s*$/gm, '* * *').replace(/\n{3,}/g, '\n\n').replace(/([^\n])\n(?=[^\n])/g, '$1\n\n');
   const words = countWords(text);
   if (/^\s*[[{]/.test(text)) throw Error('This is a list of answers, not a chapter. Copy the chapter brief and paste it into a new chat.');
   if (words < 150) throw Error('This is too short to be a chapter. Copy the whole answer.');
