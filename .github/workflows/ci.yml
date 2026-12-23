@@ -22,16 +22,36 @@ jobs:
       - run: npm test
       - run: node scripts/build-plugin.mjs --check
 
-  # Two tabs, closing, reloading, a full device and no connection, in a real browser.
+  # Two tabs, closing, reloading, a full device, no connection and going back to an earlier studio, in real browsers.
   lost-text:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, os: ubuntu-latest }
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: webkit, os: macos-latest }
+          - { browser: safari, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      EARLIER_DIR: /tmp/earlier/studio
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
+      - run: git fetch -q --depth 1 origin 422d35b254237267133fe677ce1bfab9d09fd375 && mkdir /tmp/earlier && git archive FETCH_HEAD studio | tar -x -C /tmp/earlier
+      - if: matrix.browser == 'chrome'
+        run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
+      - if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
+        run: npm install --no-save --no-package-lock --silent playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.browser }} && PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs
+      - if: matrix.browser == 'safari'
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          sleep 3
+          WEBDRIVER=http://localhost:4444 node bin/browser/run.mjs
 
   # The official checker reads the e-book the studio makes.
   ebook:

@@ -1,5 +1,9 @@
 // Does any text get lost? `node bin/browser/run.mjs` prints an address to open in any browser.
-// With BROWSER_BIN set to a Chrome program, it runs there without a window and exits 1 on a failure.
+// It runs by itself, and exits 1 on a failure, with one of these set:
+//   BROWSER_BIN=google-chrome   a Chrome program
+//   PLAYWRIGHT=firefox          a browser that Playwright installed: firefox, webkit or chromium
+//   WEBDRIVER=http://localhost:4444   a running safaridriver
+// EARLIER_DIR may point to an earlier studio folder, to test going back to it.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,9 +12,9 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const roots = { studio: path.resolve(process.env.STUDIO_DIR || path.join(here, '../../studio')), browser: here };
+const roots = { studio: path.resolve(process.env.STUDIO_DIR || path.join(here, '../../studio')), browser: here, ...(process.env.EARLIER_DIR && { earlier: path.resolve(process.env.EARLIER_DIR) }) };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
-let offline = false, browser;
+let offline = false, stop;
 
 const server = http.createServer((req, res) => {
   const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -24,7 +28,7 @@ const server = http.createServer((req, res) => {
       const results = JSON.parse(body), bad = results.filter(r => r.error);
       for (const r of results) console.log(`${r.error ? 'FAIL' : 'pass'}  ${r.name}${r.error ? `\n      ${r.error}` : ''}`);
       console.log(`${results.length - bad.length} of ${results.length} pass`);
-      if (browser) finish(bad.length || !results.length ? 1 : 0);
+      if (stop) finish(bad.length || !results.length ? 1 : 0);
     });
     return;
   }
@@ -33,13 +37,29 @@ const server = http.createServer((req, res) => {
   res.setHeader('content-type', types[path.extname(file)] || 'application/octet-stream'); res.setHeader('cache-control', 'no-store');
   fs.createReadStream(file).pipe(res);
 });
-function finish(code) { browser?.kill(); server.close(); server.closeAllConnections?.(); process.exitCode = code; setTimeout(() => process.exit(code), 500); }
+async function finish(code) { process.exitCode = code; setTimeout(() => process.exit(code), 5000).unref(); await stop?.(); server.close(); server.closeAllConnections?.(); process.exit(code); }
+
+const ask = async (path, body, method = 'POST') => { const r = await fetch(process.env.WEBDRIVER + path, { method, ...(body && { body: JSON.stringify(body) }) }), { value } = await r.json(); if (value?.error) throw Error(value.message); return value; };
+async function start(url) {
+  if (process.env.BROWSER_BIN) {
+    const browser = spawn(process.env.BROWSER_BIN, ['--headless=new', '--no-first-run', `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'studio-test-'))}`, url], { stdio: 'ignore' });
+    browser.on('error', e => { console.error(e.message); finish(1); });
+    stop = () => browser.kill();
+  } else if (process.env.PLAYWRIGHT) {
+    const browser = await (await import('playwright')).default[process.env.PLAYWRIGHT].launch();
+    stop = () => browser.close(); console.log(process.env.PLAYWRIGHT, browser.version());
+    await (await browser.newPage()).goto(url);
+  } else {
+    const { sessionId, capabilities } = await ask('/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
+    stop = () => ask(`/session/${sessionId}`, null, 'DELETE'); console.log(capabilities.browserName, capabilities.browserVersion);
+    await ask(`/session/${sessionId}/url`, { url });
+  }
+}
 
 server.listen(+process.env.PORT || 0, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${server.address().port}/browser/lost-text.html${process.env.TEST_QUERY || ''}`;
   console.log(url);
-  if (!process.env.BROWSER_BIN) return;
-  browser = spawn(process.env.BROWSER_BIN, ['--headless=new', '--no-first-run', `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'studio-test-'))}`, url], { stdio: 'ignore' });
-  browser.on('error', e => { console.error(e.message); finish(1); });
-  setTimeout(() => { console.error('The tests did not finish in four minutes.'); finish(1); }, 240000).unref();
+  if (!['BROWSER_BIN', 'PLAYWRIGHT', 'WEBDRIVER'].some(name => process.env[name])) return;
+  start(url).catch(e => { console.error(e.message); finish(1); });
+  setTimeout(() => { console.error('The tests did not finish in five minutes.'); finish(1); }, 300000).unref();
 });

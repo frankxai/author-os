@@ -7,9 +7,9 @@ async function until(what, test, ms = 15000) {
 }
 const ok = (value, message) => { if (!value) throw Error(message); };
 
-async function openTab() {
+async function openTab(folder = 'studio') {
   const frame = document.createElement('iframe');
-  frame.src = '/studio/app.html'; holder.append(frame);
+  frame.src = `/${folder}/app.html`; holder.append(frame);
   return ready({ frame });
 }
 async function ready(tab) {
@@ -214,6 +214,28 @@ const tests = {
     ok(has(await shelf(), 'STILL-WRITING'), 'The text is gone');
   },
 };
+
+// Going back to an earlier studio, for when an update has to be undone.
+if ((await fetch('/earlier/app.html')).ok) Object.assign(tests, {
+  async 'a book survives going back to the earlier studio and forward again'() {
+    const a = await openTab(); await openSample(a); write(a, 'BY-NEW'); await wait(1700); await settled(a); close(a);
+    const b = await openTab('earlier'); await wait(500); await openFirst(b);
+    ok(b.$('page').textContent.includes('BY-NEW'), 'The earlier studio does not show the text');
+    await settled(b); write(b, 'BY-EARLIER'); await wait(1700); await settled(b); close(b);
+    const books = await shelf();
+    ok(books.length === 1, `One book became ${books.length}`);
+    for (const words of ['BY-NEW', 'BY-EARLIER']) ok(has(books, words), `${words} is gone`);
+    const c = await openTab(); await openFirst(c); write(c, 'BY-NEW-AGAIN'); await wait(1700); await settled(c); close(c);
+    ok(has(await shelf(), 'BY-NEW-AGAIN') === 1, 'The new studio cannot go on with the book');
+  },
+  async 'a closing note waits while the earlier studio is in use'() {
+    const a = await openTab(); await openSample(a);
+    a.win.IDBDatabase.prototype.transaction = () => { throw Error('No time left'); }; write(a, 'IN-THE-NOTE'); close(a);
+    const b = await openTab('earlier'); await wait(500); await openFirst(b); await settled(b); write(b, 'BY-EARLIER'); await wait(1700); await settled(b); close(b);
+    const books = await shelf();
+    for (const words of ['IN-THE-NOTE', 'BY-EARLIER']) ok(has(books, words), `${words} is gone`);
+  },
+});
 
 // ?only=words picks tests by name, ?times=10 repeats them to find one that fails now and then.
 const asked = new URLSearchParams(location.search), only = asked.get('only'), results = [];
