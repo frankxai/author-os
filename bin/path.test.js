@@ -9,6 +9,7 @@ import { LOOKS } from '../studio/core/cover.js';
 import { cleanStudio } from '../studio/core/clean.js';
 import { brief, parseReply } from '../studio/core/briefs.js';
 import { create, current, decide } from '../studio/core/book.js';
+import { splitChapters } from '../studio/core/import.js';
 import { summary, amazon } from '../studio/core/record.js';
 import { madeNote } from '../studio/make.js';
 import holmes from '../studio/samples/holmes.js';
@@ -126,4 +127,18 @@ test('the e-book is a complete EPUB with every file listed and every name escape
 test('the page for a friend holds the story, escapes it, and loads nothing', () => {
   const page = readingPage({ title: '<b>T</b>', author: 'A', chapters: [{ title: 'One', text: 'A <script>x</script> line.\n\nNext.' }], cover: 'https://x.test/a.png', look: LOOKS.night, note: 'n' });
   assert.doesNotMatch(page, /<script|https:\/\/|<b>T/); assert.match(page, /default-src 'none'/); assert.match(page, /&lt;script&gt;/);
+});
+
+test('only a real title takes the place of a chapter number', () => {
+  const chapter = line => splitChapters(`CHAPTER I.\n\nMr. Bennet was among the earliest.\n\nCHAPTER II.\n\n${line}\n\nNot all that Mrs. Bennet could ask was sufficient.`)[1];
+  for (const line of ['The Road Through the Forest', '*The Road Through the Forest*', 'THE ROAD THROUGH THE FOREST']) {
+    const { title, text } = chapter(line);
+    assert.deepEqual([title.toLowerCase(), text], ['the road through the forest', 'Not all that Mrs. Bennet could ask was sufficient.']);
+  }
+  // Picture notes, scene breaks and speech stay in the text, and the chapter keeps its own heading.
+  for (const line of ['[Illustration]', '* * *', '***', '---', '“Run”', '‘Run’', '*“Run”*', 'He ran and ran…', 'He ran—']) {
+    const { title, text } = chapter(line);
+    assert.equal(title, 'Chapter II', line);
+    assert.ok(text.startsWith(line), line);
+  }
 });
