@@ -78,9 +78,11 @@ async function persist(rev) {
   }
   try {
     // A note that arrived in the linked file while saving must also reach this device.
-    if (target && await writeLinked(target, doc) && await keep(mine, item)) say(COPY_KEPT, true);
+    // When this tab moved on to a newer version meanwhile, that version saves and takes the note in itself.
+    const notes = target && await toLinked(target, doc), moved = held !== mine && held?.id === mine.id;
+    if (notes && !moved && await keep(mine, held === mine ? stored() : item)) say(COPY_KEPT, true);
     if (held === mine && !unsaved(mine)) $('saved').textContent = target ? `Saved to ${target.name}` : 'Saved on this device';
-  } catch (error) { if (held === mine) $('saved').textContent = 'Saved on this device only'; say(`${error.message} Your book is still saved on this device.`); }
+  } catch (error) { if (held !== mine) return; $('saved').textContent = 'Saved on this device only'; say(`${error.message} Your book is still saved on this device.`); }
 }
 // A field that was typed in and not left yet has not told the book about it.
 let typing = null;
@@ -92,9 +94,9 @@ function takeIn() {
 // Closing, reloading or switching away: write what was typed without waiting for the timers.
 function flush() {
   takeIn();
-  if (!unsaved(held) || held.left === held.edits) return;
-  const rev = newId(); held.left = held.edits;
-  keepClosing(held, stored(), rev).catch(() => { /* The normal save below reports it. */ });
+  if (!unsaved(held) || held.noted === held.edits) return;
+  const rev = newId();
+  keepClosing(held, stored(), rev);
   persist(rev);
 }
 // The other tab saved this book. Show that version here, unless something here is not saved yet:
@@ -102,10 +104,13 @@ function flush() {
 async function catchUp() {
   const mine = held;
   if (!mine || $('desk').hidden) return;
-  const item = await fetchBook(mine.id).catch(() => null);
-  if (!item?.book || held !== mine || mine.seen.has(item.rev || item.at)) return;
+  const { id, edits } = mine, item = await fetchBook(id).catch(() => null);
+  // While reading, this tab may have saved, or moved to a second copy of its own.
+  if (!item?.book || held !== mine || mine.id !== id || mine.edits !== edits || mine.seen.has(item.rev || item.at)) return;
+  // A tab still running the earlier studio saves without looking, so its version may lack what is here.
+  if (!item.rev) return save();
   if (unsaved(mine) || saveTimer || typing?.isConnected || !$('world').hidden || !$('make').hidden || pageText() !== view.chapters[at - 1]) return;
-  mine.seen = new Set([item.rev || item.at]);
+  held = hold(item);
   load(item.book); at = Math.min(at, view.chapters.length);
   drawPage(); drawChapters(); draw(); examineSoon();
   if (linked) save(); // The linked file has to follow as well.
@@ -120,6 +125,9 @@ function mergeProposals(mine, other) {
   mine.studio.proposals.push(...fresh);
   return fresh.length;
 }
+// One write at a time, and never an older version after a newer one.
+let writing = Promise.resolve();
+const toLinked = (target, doc) => writing = writing.catch(() => {}).then(() => target === linked && doc !== book ? 0 : writeLinked(target, doc));
 async function writeLinked(target, mine, tries = 0, got = 0) {
   const file = await target.getFile(), stamp = file.lastModified;
   if (target !== linked || stamp !== linkedStamp) {
@@ -132,7 +140,9 @@ async function writeLinked(target, mine, tries = 0, got = 0) {
   // An AI tool may have added a note while we were writing. Read again instead of replacing it.
   if ((await target.getFile()).lastModified !== stamp) { await out.abort(); if (tries > 4) throw Error('The linked file is busy.'); return writeLinked(target, mine, tries + 1, got); }
   await out.close();
-  if (target === linked) linkedStamp = (await target.getFile()).lastModified;
+  const written = (await target.getFile()).lastModified;
+  // A newer version has not seen this file yet, so it must read it before it writes.
+  if (target === linked && mine === book) linkedStamp = written;
   return got;
 }
 setInterval(async () => {
@@ -305,7 +315,7 @@ page.addEventListener('input', () => {
 });
 page.addEventListener('blur', attempt(() => { if (commit()) examineSoon(); }));
 addEventListener('pagehide', flush);
-addEventListener('beforeunload', e => { flush(); if (held?.failed && unsaved(held)) { e.preventDefault(); e.returnValue = true; } });
+addEventListener('beforeunload', e => { flush(); if (unsaved(held) && (held.failed || held.noted !== held.edits)) { e.preventDefault(); e.returnValue = true; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else catchUp(); });
 addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
 // Two windows side by side: save at once when the author turns to the other one.

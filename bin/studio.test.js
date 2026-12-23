@@ -9,7 +9,7 @@ import { inflate, splitChapters } from '../studio/core/import.js';
 import { amazon, summary } from '../studio/core/record.js';
 import { readTheme, safeUrl, worldPage } from '../studio/core/world.js';
 import { parseReply } from '../studio/core/briefs.js';
-import { hold, leave, mend, place, placed } from '../studio/core/keep.js';
+import { closingNote, hold, mend, place, placed } from '../studio/core/keep.js';
 import holmes from '../studio/samples/holmes.js';
 import oz from '../studio/samples/oz.js';
 import ozMap from '../studio/samples/oz-map.js';
@@ -108,35 +108,79 @@ test('the studio page cannot send a manuscript anywhere', () => {
 
 // The browser's store, reduced to what the saving rules use. bin/browser runs the same rules in a real one.
 function shelfOf(...items) {
-  const all = new Map(items.map(b => [b.id, b]));
+  const all = new Map(items.map(b => [b.id, structuredClone(b)]));
   return { all, put: b => { all.set(b.id, structuredClone(b)); }, delete: id => { all.delete(id); }, get(id) { const ask = {}; queueMicrotask(() => { ask.result = structuredClone(all.get(id)); ask.onsuccess(); }); return ask; } };
 }
-const saveIn = async (books, tab, text, rev) => { const told = place(books, tab, { title: 'T', at: 5, book: text }, rev); await null; await null; placed(tab, told, rev); return told.clash; };
+const FIRST = 'It was a bright cold day in April.', bookOf = (...more) => { const b = create('T', [FIRST]); b.studio = { titles: ['One'], cast: [] }; for (const m of more) add(b, m); return b; };
+const add = (b, words) => authorEdit(b, 1, `${current(b).chapters[0]} ${words}`, 'The author');
+const start = () => ({ id: 'a', at: 1, title: 'T', book: bookOf() });
+const texts = books => [...books.all.values()].map(b => [current(b.book).chapters[0].replace(FIRST, '').trim(), !!b.copy]);
+const saveIn = async (books, tab, book, rev) => { const told = place(books, tab, { title: 'T', at: 5, book }, rev); for (let i = 0; i < 8; i++) await null; placed(tab, told, rev); return told.clash; };
+// Closing: the note is written, the database hears nothing.
+const closeTab = (tab, book, rev) => { const note = JSON.parse(JSON.stringify(closingNote(tab, { title: 'T', at: 6, book }, rev))); tab.notes.push(note.id); tab.seen.add(rev); return note; };
+const visit = (books, ...notes) => mend(books, [...books.all.values()].map(b => structuredClone(b)), notes);
+
 test('a tab never replaces a version it has not seen', async () => {
-  const books = shelfOf({ id: 'a', at: 1, book: 'start' }), one = hold(books.all.get('a')), two = hold(books.all.get('a')), first = two.id;
-  assert.equal(await saveIn(books, one, 'one', 'r1'), false);
-  assert.equal(await saveIn(books, two, 'two', 'r2'), true);
-  assert.deepEqual([...books.all.values()].map(b => [b.book, !!b.copy]), [['one', false], ['two', true]]);
-  assert.notEqual(two.id, first);
-  assert.equal(await saveIn(books, two, 'two, longer', 'r3'), false, 'The copy is saved as a book of its own from then on');
-  assert.equal(await saveIn(books, one, 'one, longer', 'r4'), false);
-  assert.deepEqual([...books.all.values()].map(b => b.book), ['one, longer', 'two, longer']);
+  const books = shelfOf(start()), one = hold(start()), two = hold(start()), mine = bookOf('one'), other = bookOf('two');
+  assert.equal(await saveIn(books, one, mine, 'r1'), false);
+  assert.equal(await saveIn(books, two, other, 'r2'), true);
+  assert.deepEqual(texts(books), [['one', false], ['two', true]]);
+  add(other, 'longer'); add(mine, 'longer');
+  assert.equal(await saveIn(books, two, other, 'r3'), false, 'The copy is a book of its own from then on');
+  assert.equal(await saveIn(books, one, mine, 'r4'), false);
+  assert.deepEqual(texts(books), [['one longer', false], ['two longer', true]]);
 });
 test('a tab still running the earlier studio, which writes no version, is noticed too', async () => {
-  const books = shelfOf({ id: 'a', at: 1, book: 'start' }), tab = hold(books.all.get('a'));
-  await saveIn(books, tab, 'mine', 'r1');
-  books.put({ id: 'a', at: 9, book: 'written by the earlier studio' });
-  assert.equal(await saveIn(books, tab, 'mine, longer', 'r2'), true);
-  assert.equal(books.all.size, 2);
+  const books = shelfOf(start()), tab = hold(start()), mine = bookOf('mine');
+  await saveIn(books, tab, mine, 'r1');
+  books.put({ ...start(), at: 9 });
+  assert.equal(await saveIn(books, tab, mine, 'r2'), true);
+  assert.deepEqual(texts(books), [['', false], ['mine', true]]);
 });
-test('the last words of a closed tab go into the book, or beside it when the book moved on', () => {
-  const start = { id: 'a', at: 1, book: 'start' }, books = shelfOf(start), tab = hold(start);
-  leave(books, tab, { title: 'T', at: 5, book: 'last words' }, 'r1');
-  assert.equal(books.all.get('a').book, 'start', 'Closing replaces nothing by itself');
-  assert.deepEqual(mend(books, [...books.all.values()]).map(b => [b.id, b.book]), [['a', 'last words']]);
+test('the last words of a closed tab go into the book, or beside it when the book moved on', async () => {
+  const books = shelfOf(start()), tab = hold(start()), mine = bookOf('last words');
+  mine.studio.titles = ['A new title'];
+  const note = closeTab(tab, mine, 'r1');
+  assert.equal(note.tail.events.length, 1); assert.deepEqual(Object.keys(note.tail.studio), ['titles'], 'Only what changed is written down');
+  assert.deepEqual(visit(books, note).done, [note.id]);
+  assert.deepEqual(texts(books), [['last words', false]]); assert.deepEqual(books.all.get('a').book.studio.titles, ['A new title']);
+  assert.deepEqual(visit(books, note).done, [note.id], 'Two tabs may find the same note');
   assert.equal(books.all.size, 1);
-  leave(books, tab, { title: 'T', at: 6, book: 'more last words' }, 'r2');
-  books.put({ id: 'a', at: 8, rev: 'other', book: 'another tab' });
-  mend(books, [...books.all.values()]);
-  assert.deepEqual([...books.all.values()].map(b => [b.book, !!b.copy, !!b.of]), [['another tab', false, false], ['more last words', true, false]]);
+
+  const late = hold(books.all.get('a')), text = structuredClone(books.all.get('a').book), faster = hold(books.all.get('a')), theirs = structuredClone(text);
+  add(text, 'and more'); const second = closeTab(late, text, 'r2');
+  add(theirs, 'other tab'); await saveIn(books, faster, theirs, 'r3');
+  visit(books, second); visit(books, second);
+  assert.deepEqual(texts(books), [['last words other tab', false], ['last words and more', true]]);
+});
+test('a closing note is skipped when a later save of that tab holds it', async () => {
+  const books = shelfOf(start()), tab = hold(start()), mine = bookOf('one'), note = closeTab(tab, mine, 'r1');
+  add(mine, 'two'); await saveIn(books, tab, mine, 'r2');
+  assert.deepEqual(visit(books, note).done, [note.id]);
+  assert.deepEqual(texts(books), [['one two', false]]);
+});
+test('a closing note that does not fit the stored book changes nothing and is kept', async () => {
+  const books = shelfOf(start()), tab = hold(start()), mine = bookOf('one');
+  await saveIn(books, tab, mine, 'r1'); add(mine, 'two'); const note = closeTab(tab, mine, 'r2');
+  books.put({ ...start(), at: 9 });
+  assert.deepEqual(visit(books, note).done, []); assert.deepEqual(texts(books), [['', false]]);
+});
+test('a recovered copy that somebody worked in is never replaced or removed by the tab it came from', async () => {
+  for (const gone of [false, true]) {
+    const books = shelfOf(start()), tab = hold(start()), mine = bookOf('mine'), note = closeTab(tab, mine, 'r1');
+    books.put({ id: 'a', at: 6, rev: 'other', title: 'T', book: bookOf('another tab') });
+    const copy = visit(books, note).list.find(b => b.copy);
+    books.put({ ...copy, rev: 'r9', book: bookOf('mine', 'worked on elsewhere') });
+    if (gone) books.delete('a');
+    add(mine, 'longer'); await saveIn(books, tab, mine, 'r2');
+    assert.deepEqual(texts(books).map(t => t[0]).sort(), gone ? ['mine longer', 'mine worked on elsewhere'] : ['another tab', 'mine longer', 'mine worked on elsewhere']);
+  }
+});
+test('saves that overlap in a tab that lost the race make one copy', async () => {
+  const books = shelfOf(start()), tab = hold(start()), mine = bookOf('mine');
+  books.put({ id: 'a', at: 6, rev: 'other', title: 'T', book: bookOf('another tab') });
+  const first = saveIn(books, tab, mine, 'r1'); add(mine, 'longer');
+  await Promise.all([first, saveIn(books, tab, mine, 'r2')]);
+  assert.deepEqual(texts(books), [['another tab', false], ['mine longer', true]]);
+  assert.equal(await saveIn(books, tab, mine, 'r3'), false);
 });

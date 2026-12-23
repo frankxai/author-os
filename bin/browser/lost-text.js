@@ -188,6 +188,21 @@ const tests = {
     for (const words of ['IN-LINKED-TAB', 'IN-OTHER-TAB', 'LATE-NOTE']) ok(has(books, words), `${words} is not on this device`);
     ok(books.length === 1, `One book became ${books.length}`);
   },
+  async 'last words survive when the database gets no chance to save them, in the book or beside it'() {
+    for (const changed of [false, true]) {
+      await raw(s => s.clear());
+      const a = await openTab(); await openSample(a);
+      const b = changed && await openTab(); if (b) { await openFirst(b); await settled(b); }
+      a.win.IDBDatabase.prototype.transaction = () => { throw Error('No time left'); };
+      if (b) { chapter(b, 2); write(b, 'OTHER-TAB'); await wait(1700); await settled(b); close(b); }
+      write(a, 'CLOSING-WORDS'); close(a);
+      const books = await shelf();
+      ok(has(books, 'CLOSING-WORDS') === 1, 'The last words are gone'); ok(books.length === (changed ? 2 : 1), `Found ${books.length} books`);
+      if (changed) ok(has(books, 'OTHER-TAB') === 1, 'The other tab was replaced');
+      ok(!Object.keys(localStorage).length, 'The closing note was not cleaned up');
+      const again = await openTab(); await openFirst(again); close(again); // Opens without a broken chain.
+    }
+  },
   async 'a book removed in one tab comes back when the other tab still writes in it'() {
     const a = await openTab(); await openSample(a);
     await raw(s => s.clear()); write(a, 'STILL-WRITING'); await wait(1700); await settled(a); close(a);
@@ -201,7 +216,7 @@ for (const [name, run] of Array(+asked.get('times') || 1).fill(Object.entries(te
   if (only && !name.includes(only)) continue;
   const line = document.createElement('li'); line.textContent = name; out.append(line);
   let error = null;
-  try { await fetch('/online'); await raw(s => s.clear()); await run(); } catch (e) { error = e.message; }
+  try { await fetch('/online'); await raw(s => s.clear()); localStorage.clear(); await run(); } catch (e) { error = e.message; }
   holder.replaceChildren(); await wait(200);
   results.push({ name, error }); line.textContent = `${error ? 'FAIL' : 'pass'}: ${name}${error ? `. ${error}` : ''}`;
 }

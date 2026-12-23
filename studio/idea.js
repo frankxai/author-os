@@ -40,8 +40,8 @@ export function ideaScreen(box, { say, copy, attempt, begin, home, copyKept }) {
     catch { held.failed = true; say('This device could not save your idea. Keep a copy of it somewhere safe.', true); return false; }
   };
   const pending = () => !box.hidden && p?.idea.trim() && unsaved(p.held);
-  const flush = () => { if (!pending() || p.held.left === p.held.edits) return; const rev = newId(); p.held.left = p.held.edits; keepClosing(p.held, stored(), rev).catch(() => {}); keep(rev); };
-  addEventListener('beforeunload', e => { flush(); if (pending() && p.held.failed) { e.preventDefault(); e.returnValue = true; } });
+  const flush = () => { if (!pending() || p.held.noted === p.held.edits) return; const rev = newId(); keepClosing(p.held, stored(), rev); keep(rev); };
+  addEventListener('beforeunload', e => { flush(); if (pending() && (p.held.failed || p.held.noted !== p.held.edits)) { e.preventDefault(); e.returnValue = true; } });
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
   function open(saved) {

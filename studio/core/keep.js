@@ -1,82 +1,115 @@
 // Keeping books on this device, also when one book is open in several tabs.
 // A tab may replace the stored book only when it knows what is stored there. If another tab changed it
 // in between, nothing is replaced: this tab's version is kept beside it as a second copy.
+import { current } from './book.js';
+
 export const newId = () => globalThis.crypto?.randomUUID?.() || String(Date.now() + Math.random());
 // Books saved before this check existed carry only a time.
 const stamp = item => item.rev || item.at;
 
-// What one tab knows about the book it has open. `edits` and `kept` tell whether everything is stored.
-export const hold = item => ({ id: item?.id || newId(), spare: newId(), seen: new Set(item ? [stamp(item)] : []), copy: !!item?.copy, edits: 0, kept: 0, left: 0, failed: false });
+// What was stored last, so a closing tab only has to write down what came after it.
+const mark = item => item?.book ? { events: item.book.history.length, parts: Object.fromEntries(Object.entries(item.book.studio || {}).map(([k, v]) => [k, JSON.stringify(v)])) } : null;
+
+// What one tab knows about the version it has open. A tab that loads another version starts a new one of these.
+// `edits` and `kept` tell whether everything is stored. `fork` is where a second copy would go.
+export const hold = item => ({ id: item?.id || newId(), fork: newId(), notes: [], seen: new Set(item ? [stamp(item)] : []), last: mark(item), copy: !!item?.copy, edits: 0, kept: 0, noted: 0, failed: false });
 export const unsaved = held => !!held && held.kept < held.edits;
 
-// The three steps below each run inside one transaction, so no other tab can come in between.
+// Runs inside one transaction, so no other tab can come in between.
 export function place(books, held, item, rev) {
-  const { id, spare, copy } = held, told = { id, spare, clash: false }, ask = books.get(id);
-  held.seen.add(rev);
+  const { id, fork, copy, seen } = held, told = { id, fork, notes: [...held.notes], clash: false }, ask = books.get(id);
+  seen.add(rev);
   ask.onsuccess = () => {
-    told.clash = !!ask.result && !held.seen.has(stamp(ask.result));
+    told.clash = !!ask.result && !seen.has(stamp(ask.result));
     const { copy: _, ...rest } = item;
-    books.put({ ...rest, id: told.clash ? spare : id, rev, ...(copy || told.clash ? { copy: true } : {}) });
-    if (!told.clash) books.delete(spare);
+    told.last = mark(item);
+    books.put({ ...rest, id: told.clash ? fork : id, rev, past: [...seen], ...(copy || told.clash ? { copy: true } : {}) });
   };
+  // This save holds everything the closing notes held. A copy made from one is dropped, unless somebody has worked in it since.
+  for (const note of told.notes) { const old = books.get(note); old.onsuccess = () => { if (old.result && seen.has(stamp(old.result))) books.delete(note); }; }
   return told;
 }
 export function placed(held, told, rev) {
   for (const old of held.seen) { if (old === rev) break; held.seen.delete(old); }
-  if (told.clash && held.id === told.id) { held.id = told.spare; held.spare = newId(); held.copy = true; }
+  held.notes = held.notes.filter(note => !told.notes.includes(note)); held.last = told.last;
+  if (told.clash && held.id === told.id) { held.id = told.fork; held.fork = newId(); held.copy = true; }
 }
-// A closing tab gets no time to look first. It leaves its text in a spare record, which replaces nothing.
-export function leave(books, held, item, rev) {
-  books.put({ ...item, id: held.spare, of: held.id, base: [...held.seen], rev, ...(held.copy ? { copy: true } : {}) });
-  held.seen.add(rev);
+// A closing tab can neither look first nor wait for the database. It writes down what is not stored yet.
+export function closingNote(held, { book, ...item }, rev) {
+  const note = { id: newId(), of: held.id, base: [...held.seen], item: { ...item, rev, ...(held.copy ? { copy: true } : {}) } }, last = held.last;
+  if (book && last) note.tail = { from: last.events, events: book.history.slice(last.events), head: book.head, format: book.format, studio: Object.fromEntries(Object.entries(book.studio).filter(([k, v]) => JSON.stringify(v) !== last.parts[k])) };
+  else if (book) note.item.book = book;
+  return note;
 }
-// Later, any tab puts such a record where it belongs. Returns the books as they then are.
-export function mend(books, all) {
-  const list = all.filter(b => !b.of);
-  for (const { of, base, ...rest } of all.filter(b => b.of)) {
-    const i = list.findIndex(b => b.id === of), main = list[i];
-    if (main && main.rev === rest.rev) { books.delete(rest.id); continue; }
-    if (!main || base.includes(stamp(main))) {
-      const next = { ...rest, id: of };
-      books.put(next); books.delete(rest.id);
-      if (main) list[i] = next; else list.push(next);
-    } else { const copy = { ...rest, copy: true }; books.put(copy); list.push(copy); }
+function rebuild(main, { from, events, head, format, studio }) {
+  const old = main?.book;
+  if (!old) return null;
+  const book = { ...old, history: [...old.history.slice(0, from), ...events], head, format, studio: { ...old.studio, ...studio } };
+  try { current(book); return book; } catch { return null; } // The chain shows whether the pieces belong together.
+}
+// Later, any tab puts such a note where it belongs. Returns the books as they then are, and the notes that are done.
+export function mend(books, all, notes) {
+  const list = [...all], done = [];
+  for (const note of notes) {
+    const { id, of, base, item, tail } = note, i = list.findIndex(b => b.id === of), main = list[i];
+    const stored = main && (main.rev === item.rev || main.past?.includes(item.rev)) || list.some(b => b.id === id);
+    const book = tail && !stored ? rebuild(main, tail) : null;
+    if (tail && !stored && !book) { if (!main) done.push(id); continue; }
+    done.push(id);
+    if (stored) continue;
+    const clash = main && !base.includes(stamp(main)), next = { ...item, ...(book ? { book } : {}), id: clash ? id : of, ...(clash ? { copy: true } : {}) };
+    books.put(next);
+    if (main && !clash) list[i] = next; else list.push(next);
   }
-  return list;
+  return { list, done };
 }
 
 // ── The browser's database ──────────────────────────────────────────
-// One open connection, so a save can still start while the page is closing.
-let base, live = null;
+let base;
 const db = () => base ||= new Promise((ok, no) => {
   const open = indexedDB.open('arcanea-author-studio', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('books', { keyPath: 'id' });
-  open.onsuccess = () => { live = open.result; live.onclose = live.onversionchange = () => { open.result.close(); base = live = null; }; ok(live); };
+  open.onsuccess = () => { open.result.onclose = open.result.onversionchange = () => { open.result.close(); base = null; }; ok(open.result); };
   open.onerror = () => { base = null; no(open.error); };
 });
-async function store(mode, run, closing) {
-  const open = live || await db(); // A closing page may not get past an `await`, so start at once when possible.
+async function store(mode, run) {
+  const open = await db();
   return new Promise((ok, no) => {
     const tx = open.transaction('books', mode), result = run(tx.objectStore('books'));
     tx.oncomplete = () => ok(result);
     tx.onerror = tx.onabort = () => no(tx.error || Error('This device refused to save.'));
-    if (closing) tx.commit?.(); // Do not wait for answers a closing page will never read.
   });
 }
 const others = globalThis.BroadcastChannel && globalThis.document ? new BroadcastChannel('arcanea-author-studio') : null;
 export const onOtherTab = fn => { if (others) others.onmessage = e => fn(e.data); };
 
+// Browsers do not promise to finish a database save while a page closes. This older storage writes at once.
+const NOTE = 'arcanea-author-studio:closing:';
+const drop = ids => { for (const id of ids) try { localStorage.removeItem(NOTE + id); } catch { /* It is skipped later, because the book holds it. */ } };
+export function keepClosing(held, item, rev) {
+  const note = closingNote(held, item, rev);
+  try { localStorage.setItem(NOTE + note.id, JSON.stringify(note)); } catch { return false; }
+  drop(held.notes); held.notes.push(note.id); held.seen.add(rev); held.noted = held.edits;
+  return true;
+}
+function readNotes() {
+  const found = [];
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith(NOTE)) found.push(JSON.parse(localStorage.getItem(key))); } catch { /* Storage is blocked. */ }
+  return found;
+}
+
 export async function keep(held, item, rev = newId()) {
   const told = await store('readwrite', books => place(books, held, item, rev));
-  placed(held, told, rev);
+  placed(held, told, rev); drop(told.notes);
   others?.postMessage(held.id);
   return told.clash;
 }
-export const keepClosing = (held, item, rev) => store('readwrite', books => leave(books, held, item, rev), true);
 export async function shelved() {
-  let list = [];
-  await store('readwrite', books => { const ask = books.getAll(); ask.onsuccess = () => { list = mend(books, ask.result); }; });
-  return list;
+  const notes = readNotes();
+  let out;
+  await store('readwrite', books => { const ask = books.getAll(); ask.onsuccess = () => { out = mend(books, ask.result, notes); }; });
+  drop(out.done);
+  return out.list;
 }
 export const fetchBook = async id => (await store('readonly', books => books.get(id))).result;
 export const removeBook = id => store('readwrite', books => books.delete(id));
