@@ -1,0 +1,24 @@
+
+## elf.txt: 35 chapters, 69743 words, 0 findings, 696 ms
+cast: Elfland*, Alveric, Orion, Erl*, Lirazel, Niv, Lurulu, Zend, Oth, Ziroonderel, Freer*, Narl, Threl, Elf*, Elfin Mountains*, Vand, Thyl, Castle of Erl*, Vale of Erl*, Guhic, Rannok, Evening Star
+
+## oz.txt: 25 chapters, 39680 words, 0 findings, 662 ms
+cast: Dorothy, Scarecrow, Woodman, Lion, Toto, Witch, Emerald City*, Kansas*, Monkeys*, Wizard, Winkies*, Cap*, Wicked Witch of the*, Throne Room*, Munchkins*, Glinda, Palace*, Henry, Munchkin*, Land of Oz*, Stork, Guardian of the Gates
+
+## phantastes.txt: 26 chapters, 69223 words, 1 findings, 453 ms
+cast: Cosmo, Ash*, Pocket, Aglovaile, Phantastes, Natur, Anodos, Galahad, John, Zusammenhang, Welt, Alder, Percivale, Pussy, Percival, Faerie, Steinwald, Lisa, George MacDonald, Arthur Hughes, Sinn, Märchen
+- [spelling/check] "Phantasie" may be a misspelling of Phantastes
+    ch1: B. eine musikalische Phantasie, die harmonischen Folgen einer Aeolsharfe, die Natur selbst...
+
+## wood.txt: 36 chapters, 49970 words, 0 findings, 348 ms
+cast: Walter, Maid*, Son, Squire, Bear*, Langton*, Bears*, Arnold, Katherine*, Bartholomew, Stark*, Adam*, Holm, Golden House*, Reddings*, Mote*, Wretch, Geoffrey, Otto, Gentiles, Alas, Children of the Bear
+
+## dracula.txt: 28 chapters, 161610 words, 1 findings, 1488 ms
+cast: Van Helsing, Lucy, Jonathan, Professor, Arthur, Harker, Seward, Mina, Madam, Godalming, Morris, John, London*, Quincey, Renfield, Whitby*, Journal, Un-Dead*, Westenra, Dracula, Hawkins, Carfax*
+- [spelling/check] "Poter" may be a misspelling of Peter
+    ch21: Mr. Smollet’s spelling misled me, as I asked for Poter’s Court instead of Potter’s Court.
+
+## crusoe.txt: 21 chapters, 121280 words, 1 findings, 892 ms
+cast: England*, Brazils*, Xury, Spaniard*, Lisbon*, Spaniards*, Portuguese*, Spanish*, London*, Africa*, European, Brazil*, Christian, Nov, Crusoe, Guinea*, Sallee*, America*, Scripture*, Moors*, Dec, Hull*
+- [spelling/check] "Ismael" may be a misspelling of Israel
+    ch3: Another trick I tried upon him, which he innocently came into also: his name was Ismael, which they call Muley, or Moely; so I called to him—“Moely,” said I, “our patron’

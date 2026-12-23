@@ -1,0 +1,24 @@
+{
+  "$schema": "https://frankx.ai/schemas/vis-provenance-sidecar.schema.json",
+  "image": "arcanea-emblem-crystal.webp",
+  "sha256": "b061ae0e099b55048a657855aa3ad1d7e53f9156f837bd08fc591c1b2f87e970",
+  "brand": "arcanea",
+  "prompt": null,
+  "prompt_status": "not supplied: founder provided the finished image, generated in the Gemini app",
+  "model": "unknown (Gemini app)",
+  "provider": "google",
+  "seed": null,
+  "derived_from": [
+    {
+      "file": "Gemini_Generated_Image_8d3330b6578e5da0 (1).jpeg",
+      "sha256": "fb08dd6042fc2113febe415388d5fda4f0ce2045b243df01c8511d036b816c24"
+    }
+  ],
+  "operation": "Emblem cut out of the source board; no new generation.",
+  "agent": {
+    "coding_agent": "claude-code",
+    "session_ref": "emblem-v2"
+  },
+  "rights_status": "generated-owned",
+  "created": "2026-12-22"
+}

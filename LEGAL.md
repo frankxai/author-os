@@ -14,13 +14,13 @@
 - Platform compliance (KDP, Apple Books, etc. have AI disclosure policies)
 
 ### AI Disclosure — Current Best Practice (2026)
-- Amazon KDP: Requires disclosure of AI-assisted content
+- Amazon KDP: Asks you to declare AI-generated text, images and translations. It does not ask about AI-assisted work, such as brainstorming, editing or error checking on text you wrote. ([Amazon's rule](https://kdp.amazon.com/en_US/help/topic/G200672390), checked 23 December 2026)
 - Apple Books: No current requirement
 - IngramSpark: No current requirement
 - Most publishers: Increasingly require disclosure
 
-Recommendation: Disclose AI assistance in your copyright page:
-"Created with AI writing assistance using AuthorOS"
+A copyright-page note is your choice. If you want one, say what AI actually did, for example:
+"AI tools were used to check this book for errors. The author wrote the text."
 
 ### What MIT License Means for You
 - You can use AuthorOS for any purpose (commercial or personal)

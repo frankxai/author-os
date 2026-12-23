@@ -1,14 +1,39 @@
-![AuthorOS. A book in many hands. One author at the desk. A proofreader asks who unlocked the door.](docs/press.svg)
+![Two passages from Sherlock Holmes side by side. In the first novel Watson is shot in the shoulder. In the second the wound is in his leg.](docs/author-studio.jpg)
 
-# AuthorOS
+# Arcanea Author Studio and AuthorOS
 
-Write a book with an AI editorial team. Keep the manuscript, the evidence and the final say.
+Find the contradictions in your series before your readers do. Open source, runs in your browser, and the manuscript stays on your computer.
 
-A good model can give you a terrific first draft. Three chapters later you change the ending. Which scenes now give too much away? Which beautiful sentence did the last rewrite quietly remove? AuthorOS gives each editor the same draft and lets you decide what survives.
+In *A Study in Scarlet* Watson is shot in the shoulder. In *The Sign of the Four* the wound is in his leg. The studio reads both novels, 86,333 words, and returns that one finding with both passages.
 
-[Run the desk](docs/ROOM.md) · [Meet the team](.codex/agents) · [Inspect the sample](templates/press) · [Prepare an edition](docs/PUBLICATION-PROGRAM.md)
+```sh
+git clone https://github.com/frankxai/author-os.git
+cd author-os
+npx serve studio
+```
 
-## See one edit earn its place
+Open the address it prints. Choose a Word, text or Markdown file, or press **Try Sherlock Holmes**.
+
+**What you get**
+
+- **A continuity check** for deaths, wounds, looks, lost places and misspelled names. [How we test it, including what it misses](evals/README.md).
+- **AI editors on your terms.** Copy a brief into Claude, ChatGPT, Gemini or a local model, then accept or decline each note. You choose whether AI may only ask questions, suggest small edits or offer drafts.
+- **A world page for readers.** One HTML file with a map of people and places. Readers set how far they have read, and facts you hold back are left out of the file.
+- **A record of the work.** Every edit and decision, plus plain guidance on what Amazon asks you to declare.
+
+**Start from an idea.** Choose **I have an idea**. You make six decisions about chapter one, in your own words or from three choices your AI offers for each. Then you write the chapter, or your AI drafts it from your decisions. A second reading finds the weak lines, and **Make the e-book** gives it a cover and saves an EPUB you can send to a friend. Your idea and your decisions stay in the book's record.
+
+**Connect Claude Code, Codex or another MCP client.** Press **Save a copy** in the studio, then add the server:
+
+```sh
+claude mcp add my-book -- node /path/to/author-os/bin/author.js mcp /path/to/my-book.book.json
+```
+
+The AI can read chapters, check continuity and leave notes. It has no tool that changes the manuscript or accepts a note. In Chrome or Edge, **Open a linked book file** shows those notes while you write.
+
+[Meet the editorial team](.codex/agents) · [Command-line desk](docs/ROOM.md) · [Prepare an edition](docs/PUBLICATION-PROGRAM.md)
+
+## Review one edit on the command line
 
 > At midnight the foreman would unlock the door. Until then she had the entire pavement to herself.
 

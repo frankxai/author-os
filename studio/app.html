@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- connect-src 'none' is the promise in code: this page cannot send a manuscript anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';worker-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data: blob:;connect-src 'none';form-action 'none';base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme:dark)"><meta name="theme-color" content="#f4ede3">
+<title>Arcanea Author Studio</title><link rel="icon" href="brand/arcanea-emblem-champagne.svg" type="image/svg+xml"><link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="app.css">
+</head><body>
+<div id="start" class="start">
+  <div class="start-in">
+    <a class="logo" href="./">Arcanea Author Studio</a>
+    <h1>Start with an idea, or open your book</h1>
+    <div class="doors"><button class="door" id="from-idea"><b>I have an idea</b><span>Make six decisions, get to a first chapter, and leave with an e-book you can send to a friend.</span></button>
+    <label class="door" id="drop"><input id="file" type="file" accept=".docx,.txt,.md,.markdown,.json" multiple><b>I have a manuscript</b><span>Word, text or Markdown. The studio shows where the story breaks its own facts.</span></label></div>
+    <div class="row"><button data-sample="holmes" class="quiet">Try Sherlock Holmes</button><button data-sample="oz" class="quiet">See the Oz world page</button><button id="blank" class="quiet">Start with an empty page</button><button id="link" class="quiet" hidden>Open a linked book file</button></div>
+    <div id="shelf" class="shelf" hidden><h2>Your books on this device</h2><ul></ul></div>
+    <p class="fine">Free and open source. No account. This page is blocked from sending data, so your book stays here.</p>
+  </div>
+  <img class="crystal" src="brand/arcanea-emblem-crystal.webp" alt="" width="640" height="640">
+</div>
+<div id="path" class="path" hidden></div>
+<div id="desk" class="desk" hidden>
+  <header class="bar"><button id="home" class="icon" aria-label="Back to your books">‹</button><input id="title" class="title" aria-label="Book title" spellcheck="false"><span id="saved" class="saved" role="status"></span>
+    <label class="mode"><span>AI may</span><select id="mode"></select></label>
+    <button id="keep" class="quiet">Save a copy</button><button id="open-world" class="quiet">World page</button><button id="open-make" class="solid">Make the e-book</button></header>
+  <div id="next" class="next" hidden></div>
+  <nav class="chapters" aria-label="Chapters"><ol id="chapters"></ol><button id="add" class="quiet">Add a chapter</button><p id="count" class="fine"></p></nav>
+  <main class="sheet"><h2 id="heading" contenteditable="plaintext-only" spellcheck="false" aria-label="Chapter title"></h2><div id="page" class="page" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Manuscript" spellcheck="true"></div></main>
+  <aside class="side"><div class="tabs" role="tablist"></div><div id="panel" class="panel" role="tabpanel" tabindex="-1"></div></aside>
+</div>
+<div id="world" class="world" hidden></div>
+<div id="make" class="make" hidden></div>
+<div id="note" class="note" role="alert" hidden></div>
+<noscript>This studio runs in your browser and needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body></html>
