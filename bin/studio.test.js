@@ -159,6 +159,15 @@ test('a closing note is skipped when a later save of that tab holds it', async (
   assert.deepEqual(visit(books, note).done, [note.id]);
   assert.deepEqual(texts(books), [['one two', false]]);
 });
+test('a save that waits in line does not claim words typed after it', async () => {
+  const idea = text => ({ title: 'T', at: 5, path: { idea: text } }), first = { id: 'a', ...idea('start') }, books = shelfOf(first), tab = hold(first);
+  const told = place(books, tab, idea('earlier'), 'r1'); // Still waiting for its turn.
+  const note = JSON.parse(JSON.stringify(closingNote(tab, idea('earlier and later'), 'r2'))); tab.seen.add('r2');
+  for (let i = 0; i < 8; i++) await null;
+  assert.equal(told.clash, false); assert.equal(books.all.get('a').path.idea, 'earlier');
+  assert.deepEqual(visit(books, note).done, [note.id]);
+  assert.deepEqual([...books.all.values()].map(b => b.path.idea), ['earlier and later']);
+});
 test('a closing note that does not fit the stored book changes nothing and is kept', async () => {
   const books = shelfOf(start()), tab = hold(start()), mine = bookOf('one');
   await saveIn(books, tab, mine, 'r1'); add(mine, 'two'); const note = closeTab(tab, mine, 'r2');

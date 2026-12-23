@@ -19,11 +19,13 @@ export const unsaved = held => !!held && held.kept < held.edits;
 export function place(books, held, item, rev) {
   const { id, fork, copy, seen } = held, told = { id, fork, notes: [...held.notes], clash: false }, ask = books.get(id);
   seen.add(rev);
+  // Listed now: while this save waits its turn, the tab may add versions this one does not hold.
+  const past = [...seen];
   ask.onsuccess = () => {
     told.clash = !!ask.result && !seen.has(stamp(ask.result));
     const { copy: _, ...rest } = item;
     told.last = mark(item);
-    books.put({ ...rest, id: told.clash ? fork : id, rev, past: [...seen], ...(copy || told.clash ? { copy: true } : {}) });
+    books.put({ ...rest, id: told.clash ? fork : id, rev, past, ...(copy || told.clash ? { copy: true } : {}) });
   };
   // This save holds everything the closing notes held. A copy made from one is dropped, unless somebody has worked in it since.
   for (const note of told.notes) { const old = books.get(note); old.onsuccess = () => { if (old.result && seen.has(stamp(old.result))) books.delete(note); }; }
