@@ -3,6 +3,7 @@ import { DECISIONS, MAX_ANSWER, MAX_IDEA, choicesBrief, mergeChoices, parseChoic
 import { create, current, decide, countWords } from './core/book.js';
 import { cleanOrigin } from './core/clean.js';
 import { escapeHtml as h } from './core/world.js';
+import { hold, keep as store, keepClosing, newId, unsaved } from './core/keep.js';
 
 export const STEPS = ['Idea', 'Six decisions', 'First chapter', 'Your edit', 'E-book'];
 export const steps = now => `<ol class="steps">${STEPS.map((s, i) => `<li${i + 1 === now ? ' aria-current="step"' : ''} class="${i + 1 < now ? 'done' : ''}">${s}</li>`).join('')}</ol>`;
@@ -27,16 +28,25 @@ export async function pasteInto(area, say) {
   catch { area.focus(); say('Your browser did not share the clipboard. Hold or right-click in the box and choose Paste.'); return false; }
 }
 
-export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
+export function ideaScreen(box, { say, copy, attempt, begin, home, copyKept }) {
   let p, timer;
-  const save = () => { clearTimeout(timer); timer = setTimeout(keep, 400); };
-  const keep = async () => { clearTimeout(timer); timer = null; if (!p?.idea.trim()) return; try { await store('readwrite', s => s.put({ id: p.id, title: p.title.trim() || p.idea.trim().slice(0, 60), words: countWords(p.idea), at: Date.now(), path: p })); } catch (error) { say(`${error.message} Keep a copy of your idea somewhere safe.`); } };
-  const flush = () => { if (timer) keep(); };
+  const save = () => { p.held.edits++; clearTimeout(timer); timer = setTimeout(keep, 400); };
+  const stored = () => ({ title: p.title.trim() || p.idea.trim().slice(0, 60), words: countWords(p.idea), at: Date.now(), path: (({ held: _, ...rest }) => rest)(p) });
+  // Resolves to false when the idea could not be kept.
+  const keep = async rev => {
+    clearTimeout(timer); timer = null; if (!p?.idea.trim()) return true;
+    const { held } = p, edits = held.edits;
+    try { if (await store(held, stored(), rev)) say(copyKept, true); held.kept = Math.max(held.kept, edits); held.failed = false; return true; }
+    catch { held.failed = true; say('This device could not save your idea. Keep a copy of it somewhere safe.', true); return false; }
+  };
+  const pending = () => !box.hidden && p?.idea.trim() && unsaved(p.held);
+  const flush = () => { if (!pending() || p.held.noted === p.held.edits) return; const rev = newId(); keepClosing(p.held, stored(), rev); keep(rev); };
+  addEventListener('beforeunload', e => { flush(); if (pending() && (p.held.failed || p.held.noted !== p.held.edits)) { e.preventDefault(); e.returnValue = true; } });
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
   function open(saved) {
     const o = cleanOrigin(saved?.path) || {};
-    p = { id: saved?.id || crypto.randomUUID?.() || String(Date.now() + Math.random()), idea: o.idea || '', title: String(saved?.path?.title || '').slice(0, 120), voice: String(saved?.path?.voice || '').slice(0, 60000), answers: o.answers || {}, offered: o.offered || {}, step: [1, 2, 3].includes(saved?.path?.step) ? saved.path.step : 1 };
+    p = { held: hold(saved), idea: o.idea || '', title: String(saved?.path?.title || '').slice(0, 120), voice: String(saved?.path?.voice || '').slice(0, 60000), answers: o.answers || {}, offered: o.offered || {}, step: [1, 2, 3].includes(saved?.path?.step) ? saved.path.step : 1 };
     box.hidden = false; draw();
   }
   function go(step) { p.step = step; save(); draw(); scrollTo(0, 0); box.querySelector('h1').focus({ preventScroll: true }); }
@@ -61,7 +71,7 @@ export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
     follow(box);
   }
   const origin = drafted => ({ idea: p.idea.trim(), answers: p.answers, offered: p.offered, drafted, at: new Date().toISOString() });
-  function finish(book, studio) { clearTimeout(timer); timer = null; book.studio = studio; close(); begin(book, p.id); }
+  function finish(book, studio) { clearTimeout(timer); timer = null; book.studio = studio; close(); begin(book, { mine: p.held }); }
   // The workspace has fields with the same names, so nothing may stay behind here.
   function close() { box.hidden = true; box.textContent = ''; }
   const request = () => p.step === 2 ? choicesBrief({ idea: p.idea, title: p.title, mine: p.answers }) : chapterBrief(p);
@@ -75,7 +85,7 @@ export function ideaScreen(box, { say, copy, attempt, store, begin, home }) {
   box.addEventListener('click', attempt(async e => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.back !== undefined) { if (p.step > 1) return go(p.step - 1); await keep(); close(); return home(); }
+    if (d.back !== undefined) { if (p.step > 1) return go(p.step - 1); if (!await keep() && !b.dataset.sure) { b.dataset.sure = 1; return say('Your idea is not saved. Copy it somewhere safe, or press back again to leave without it.', true); } close(); return home(); }
     if (d.go === '2') { if (countWords(p.idea) < 3) { box.querySelector('#idea').focus(); throw Error('Write a few words about your story first.'); } return go(2); }
     if (d.go === '3') { const need = DECISIONS.filter(x => ['want', 'turn'].includes(x.key) && !p.answers[x.key]?.trim()); if (need.length) { box.querySelector(`[data-key=${need[0].key}] textarea`).focus(); throw Error(`One more answer first: ${need[0].ask}`); } return go(3); }
     if (d.pick) {

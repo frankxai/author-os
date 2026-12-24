@@ -22,6 +22,44 @@ jobs:
       - run: npm test
       - run: node scripts/build-plugin.mjs --check
 
+  # Two tabs, closing, reloading, a full device, no connection and going back to an earlier studio, in real browsers.
+  lost-text:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, os: ubuntu-latest }
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: webkit, os: macos-latest }
+          - { browser: safari, os: macos-latest }
+          - { browser: ipad, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      EARLIER_DIR: /tmp/earlier/studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: git fetch -q --depth 1 origin 422d35b254237267133fe677ce1bfab9d09fd375 && mkdir /tmp/earlier && git archive FETCH_HEAD studio | tar -x -C /tmp/earlier
+      - if: matrix.browser == 'chrome'
+        run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
+      - if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
+        run: npm install --no-save --no-package-lock --silent playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.browser }} && PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs
+      - if: matrix.browser == 'safari'
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          sleep 3
+          WEBDRIVER=http://localhost:4444 node bin/browser/run.mjs
+      - if: matrix.browser == 'ipad'
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][]|select(.name|startswith("iPad"))]|last|.udid')
+          xcrun simctl list devices available | grep "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          OPEN_WITH='xcrun simctl openurl booted' node bin/browser/run.mjs
+
   # The official checker reads the e-book the studio makes.
   ebook:
     runs-on: ubuntu-latest
