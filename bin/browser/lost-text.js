@@ -41,7 +41,10 @@ async function raw(run) { const base = await connect(); try { return await new P
 // What a writer finds later: open the studio again and read every book on the shelf.
 async function shelf() {
   const tab = await openTab(); await wait(500);
-  const count = tab.doc.querySelectorAll('[data-open]').length; close(tab); await wait(100);
+  // The shelf is drawn when the database answers, which a busy machine can delay. One that stays wrong still fails below.
+  const shown = () => tab.doc.querySelectorAll('[data-open]').length;
+  await until('the shelf', async () => shown() === (await raw(s => s.getAll())).length, 10000).catch(() => {});
+  const count = shown(); close(tab); await wait(100);
   const all = await raw(s => s.getAll());
   ok(all.length === count, `The shelf shows ${count} books and the device holds ${all.length}`);
   return all.map(b => ({ ...b, text: JSON.stringify(b.book || b.path) }));
