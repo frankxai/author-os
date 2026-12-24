@@ -39,14 +39,11 @@ async function openFirst(tab) {
 const connect = () => new Promise((yes, no) => { const r = indexedDB.open('arcanea-author-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('books', { keyPath: 'id' }); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
 async function raw(run) { const base = await connect(); try { return await new Promise((yes, no) => { const tx = base.transaction('books', 'readwrite'), r = run(tx.objectStore('books')); tx.oncomplete = () => yes(r?.result); tx.onabort = () => no(tx.error); }); } finally { base.close(); } }
 // What a writer finds later: open the studio again and read every book on the shelf.
-let slowest = 0;
 async function shelf() {
   const tab = await openTab(); await wait(500);
   // The shelf is drawn when the database answers, which a busy machine can delay. One that stays wrong still fails below.
-  const from = performance.now();
   const shown = () => tab.doc.querySelectorAll('[data-open]').length;
   await until('the shelf', async () => shown() === (await raw(s => s.getAll())).length, 10000).catch(() => {});
-  slowest = Math.max(slowest, Math.round(performance.now() - from));
   const count = shown(); close(tab); await wait(100);
   const all = await raw(s => s.getAll());
   ok(all.length === count, `The shelf shows ${count} books and the device holds ${all.length}`);
@@ -224,6 +221,17 @@ const tests = {
     const text = JSON.stringify(await raw(s => s.getAll()));
     ok(text.includes('FLOW-5.'), 'Nothing was saved in ten seconds of writing'); close(a);
   },
+  async 'a full device still shows and opens the books, and says that some text waits'() {
+    const a = await openTab(); await openSample(a);
+    const b = await openTab(); await until('the shelf', () => b.doc.querySelector('[data-open]'));
+    b.win.IDBObjectStore.prototype.put = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+    a.win.IDBDatabase.prototype.transaction = () => { throw Error('No time left'); }; write(a, 'WAITING'); close(a);
+    await openFirst(b); b.$('home').click(); await until('the start page', () => !b.$('start').hidden); await wait(500);
+    ok(b.doc.querySelectorAll('[data-open]').length === 1 && !b.$('shelf').hidden, 'The shelf is empty although the book is on the device');
+    ok(!b.$('note').hidden && /last visit/.test(b.$('note').textContent), 'The writer is not told that some text waits');
+    close(b);
+    ok(has(await shelf(), 'WAITING') === 1, 'The waiting text did not come back once there was room');
+  },
   async 'a browser that clears unvisited sites after a week says so, others do not'() {
     const a = await openTab(); await openSample(a); write(a, 'FIRST-WORDS'); await wait(1700); await settled(a);
     const apple = 'GestureEvent' in self, told = !a.$('note').hidden && /for a week/.test(a.$('note').textContent); close(a);
@@ -271,5 +279,4 @@ for (const [name, run] of Array(+asked.get('times') || 1).fill(Object.entries(te
   results.push({ name, error, skipped }); line.textContent = `${error ? 'FAIL' : skipped ? 'skip' : 'pass'}: ${name}${error || skipped ? `. ${error || skipped}` : ''}`;
 }
 document.title = `${results.filter(r => !r.error && !r.skipped).length} of ${results.filter(r => !r.skipped).length} pass`;
-results.push({ name: `(measured) the slowest shelf took ${slowest} ms after the first 650`, error: null, skipped: null });
 await fetch('/result', { method: 'POST', body: JSON.stringify(results) });
