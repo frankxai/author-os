@@ -39,11 +39,14 @@ async function openFirst(tab) {
 const connect = () => new Promise((yes, no) => { const r = indexedDB.open('arcanea-author-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('books', { keyPath: 'id' }); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
 async function raw(run) { const base = await connect(); try { return await new Promise((yes, no) => { const tx = base.transaction('books', 'readwrite'), r = run(tx.objectStore('books')); tx.oncomplete = () => yes(r?.result); tx.onabort = () => no(tx.error); }); } finally { base.close(); } }
 // What a writer finds later: open the studio again and read every book on the shelf.
+let slowest = 0;
 async function shelf() {
   const tab = await openTab(); await wait(500);
   // The shelf is drawn when the database answers, which a busy machine can delay. One that stays wrong still fails below.
+  const from = performance.now();
   const shown = () => tab.doc.querySelectorAll('[data-open]').length;
   await until('the shelf', async () => shown() === (await raw(s => s.getAll())).length, 10000).catch(() => {});
+  slowest = Math.max(slowest, Math.round(performance.now() - from));
   const count = shown(); close(tab); await wait(100);
   const all = await raw(s => s.getAll());
   ok(all.length === count, `The shelf shows ${count} books and the device holds ${all.length}`);
@@ -268,4 +271,5 @@ for (const [name, run] of Array(+asked.get('times') || 1).fill(Object.entries(te
   results.push({ name, error, skipped }); line.textContent = `${error ? 'FAIL' : skipped ? 'skip' : 'pass'}: ${name}${error || skipped ? `. ${error || skipped}` : ''}`;
 }
 document.title = `${results.filter(r => !r.error && !r.skipped).length} of ${results.filter(r => !r.skipped).length} pass`;
+results.push({ name: `(measured) the slowest shelf took ${slowest} ms after the first 650`, error: null, skipped: null });
 await fetch('/result', { method: 'POST', body: JSON.stringify(results) });

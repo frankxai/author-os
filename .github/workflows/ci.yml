@@ -47,6 +47,8 @@ jobs:
         run: BROWSER_BIN=google-chrome node bin/browser/run.mjs
       - if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
         run: npm install --no-save --no-package-lock --silent playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.browser }} && PLAYWRIGHT=${{ matrix.browser }} node bin/browser/run.mjs
+      - if: matrix.browser == 'firefox'
+        run: PLAYWRIGHT=firefox TEST_QUERY='?only=same%20moment&times=40' node bin/browser/run.mjs
       - if: matrix.browser == 'safari'
         run: |
           sudo safaridriver --enable
