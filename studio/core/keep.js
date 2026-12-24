@@ -24,13 +24,16 @@ export function claim(held, rev) {
 export function place(books, held, item, rev, told = claim(held, rev)) {
   const { id, fork, copy, past } = told, { seen } = held, ask = books.get(id);
   ask.onsuccess = () => {
-    told.clash = !!ask.result && !seen.has(stamp(ask.result));
+    const there = ask.result, known = !there || past.includes(stamp(there));
+    // A later version of this very tab is stored already, from its closing note. This older save has nothing to add.
+    if (!known && seen.has(stamp(there))) { told.last = mark(there); return; }
+    told.clash = !known;
     const { copy: _, ...rest } = item;
     told.last = mark(item);
     books.put({ ...rest, id: told.clash ? fork : id, rev, past, ...(copy || told.clash ? { copy: true } : {}) });
   };
   // This save holds everything the closing notes held. A copy made from one is dropped, unless somebody has worked in it since.
-  for (const note of told.notes) { const old = books.get(note); old.onsuccess = () => { if (old.result && seen.has(stamp(old.result))) books.delete(note); }; }
+  for (const note of told.notes) { const old = books.get(note); old.onsuccess = () => { if (old.result && past.includes(stamp(old.result))) books.delete(note); }; }
   return told;
 }
 export function placed(held, told, rev) {
@@ -113,9 +116,13 @@ export async function keep(held, item, rev = newId()) {
 export async function shelved() {
   const notes = readNotes();
   let out;
-  await store('readwrite', books => { const ask = books.getAll(); ask.onsuccess = () => { out = mend(books, ask.result, notes); }; });
+  try {
+    await store('readwrite', books => { const ask = books.getAll(); ask.onsuccess = () => { out = mend(books, ask.result, notes); }; });
+  } catch { // A full device refuses the writing. The books can still be read, and the notes stay for a later visit.
+    return { list: (await store('readonly', books => books.getAll())).result, waiting: notes.length > 0 };
+  }
   drop(out.done);
-  return out.list;
+  return { list: out.list, waiting: false };
 }
 export const fetchBook = async id => (await store('readonly', books => books.get(id))).result;
 export const removeBook = id => store('readwrite', books => books.delete(id));

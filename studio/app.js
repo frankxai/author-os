@@ -169,7 +169,10 @@ setInterval(async () => {
 // ── Opening ─────────────────────────────────────────────────────────
 async function shelf() {
   let list = [];
-  try { list = await shelved(); } catch { /* Private windows may block storage. */ }
+  try {
+    const found = await shelved(); list = found.list;
+    if (found.waiting) say('Some text from your last visit is kept, but could not be put back into your book yet. Your device may be full. Make some room, then reload this page.', true);
+  } catch { say('This browser did not let the studio read its books just now. Reload this page to try again. In a private window, books may not be kept.', true); }
   list.sort((a, b) => b.at - a.at);
   $('shelf').hidden = !list.length;
   $('shelf').querySelector('ul').innerHTML = list.map(b => `<li><button data-open="${h(b.id)}">${h(b.title)}<span>${b.copy ? 'Second copy, ' : ''}${b.path ? 'An idea in progress' : plural(b.words, 'word')}, ${new Date(b.at).toLocaleDateString()}</span></button><button class="icon" data-drop="${h(b.id)}" aria-label="Remove ${h(b.title)} from this device">×</button></li>`).join('');

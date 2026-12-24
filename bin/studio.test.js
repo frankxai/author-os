@@ -179,6 +179,20 @@ test('a save that waits for the database to open does not claim a note written m
   visit(books, note);
   assert.deepEqual([...books.all.values()].map(b => b.path.idea), ['earlier and later']);
 });
+test('a save that waited does not replace later words another tab has already put back', async () => {
+  const idea = text => ({ title: 'T', at: 5, path: { idea: text } }), first = { id: 'a', ...idea('start') }, books = shelfOf(first), tab = hold(first);
+  const mine = claim(tab, 'r1');
+  const note = JSON.parse(JSON.stringify(closingNote(tab, idea('earlier and later'), 'r2'))); tab.notes.push(note.id); tab.seen.add('r2');
+  visit(books, note); // Another tab opens the shelf first.
+  const told = place(books, tab, idea('earlier'), 'r1', mine);
+  for (let i = 0; i < 8; i++) await null;
+  placed(tab, told, 'r1');
+  assert.equal(told.clash, false);
+  assert.deepEqual([...books.all.values()].map(b => b.path.idea), ['earlier and later']);
+  place(books, tab, idea('earlier and later still'), 'r3');
+  for (let i = 0; i < 8; i++) await null;
+  assert.deepEqual([...books.all.values()].map(b => b.path.idea), ['earlier and later still'], 'The tab goes on in the same book');
+});
 test('a closing note that does not fit the stored book changes nothing and is kept', async () => {
   const books = shelfOf(start()), tab = hold(start()), mine = bookOf('one');
   await saveIn(books, tab, mine, 'r1'); add(mine, 'two'); const note = closeTab(tab, mine, 'r2');
