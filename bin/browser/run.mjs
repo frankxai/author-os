@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const roots = { studio: path.resolve(process.env.STUDIO_DIR || path.join(here, '../../studio')), browser: here, ...(process.env.EARLIER_DIR && { earlier: path.resolve(process.env.EARLIER_DIR) }) };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
-let offline = false, stop;
+let offline = false, shown = false, stop;
 
 const server = http.createServer((req, res) => {
   const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -33,6 +33,11 @@ const server = http.createServer((req, res) => {
       if (stop) finish(bad.length || !results.length ? 1 : 0);
     });
     return;
+  }
+  if (name === '/browser/lost-text.html') {
+    // A slow simulator can open the address of an earlier try as well. Two runs would share one storage.
+    if (shown && process.env.OPEN_WITH) return res.end('The tests are already running.');
+    shown = true;
   }
   const [, top, ...rest] = name.split('/'), root = Object.hasOwn(roots, top) && roots[top], file = root && path.join(root, ...rest);
   if (!file || !file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.statusCode = 404; return res.end(); }
@@ -54,7 +59,10 @@ async function start(url) {
   } else if (process.env.OPEN_WITH) {
     const [command, ...args] = process.env.OPEN_WITH.split(' ');
     stop = () => {};
-    spawn(command, [...args, url], { stdio: 'inherit' }).on('error', e => { console.error(e.message); finish(1); });
+    // A simulator that has just started sometimes gives up on the address, so try again until the page is asked for.
+    const open = left => spawn(command, [...args, url], { stdio: 'inherit' }).on('error', e => { console.error(e.message); finish(1); })
+      .on('close', code => { if (code) setTimeout(() => { if (shown) return; if (left) open(left - 1); else { console.error('The page was never opened.'); finish(1); } }, 15000); });
+    open(5);
   } else {
     const { sessionId, capabilities } = await ask('/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
     stop = () => ask(`/session/${sessionId}`, null, 'DELETE'); console.log(capabilities.browserName, capabilities.browserVersion);
