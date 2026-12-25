@@ -5,7 +5,7 @@ const HEADING = new RegExp(`^\\s*(?:#{1,3}\\s+\\S.*|(?:chapter|part|book)\\s+${C
 // A plain-text book is often cut at a fixed width, so one paragraph fills many lines. Here every line is a
 // paragraph, so those lines are joined again. A line is joined only when the next word had no room on it,
 // which leaves verse, lists, addresses and headings as they are.
-export function joinLines(raw) {
+export function joinLines(raw, markdown = false) {
   const lines = raw.replace(/\r\n?/g, '\n').split('\n'), sizes = lines.map(l => l.trimEnd().length).filter(Boolean).sort((a, b) => a - b);
   const width = sizes[Math.floor((sizes.length - 1) * .98)] || 0;
   if (width < 55 || width > 100) return raw;
@@ -19,9 +19,9 @@ export function joinLines(raw) {
   }
   // "Chapter II" right under a full line is still a heading, but "chapter two" there is part of the sentence.
   const opens = l => HEADING.test(l) && !/^\s*\p{Ll}/u.test(l);
-  // Lines between ``` marks in a Markdown file are code, and code is never prose.
+  // Lines between ``` marks, or set in by four spaces in a Markdown file, are code, and code is never prose.
   let fence = '';
-  const code = lines.map(l => { const mark = /^\s*(```|~~~)/.exec(l)?.[1]; if (!mark || fence && mark !== fence) return !!fence; fence = fence ? '' : mark; return true; });
+  const code = lines.map(l => { const mark = /^\s*(```|~~~)/.exec(l)?.[1]; if (!mark || fence && mark !== fence) return !!fence || markdown && /^(?: {4}|\t)/.test(l); fence = fence ? '' : mark; return true; });
   const pair = i => !code[i] && !code[i + 1] && lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]) && !opens(lines[i + 1]);
   // In real books prose ends up to 6 characters short of the margin, and verse at least 8.
   const full = i => lines[i].trimEnd().length + 1 + /\S+/.exec(lines[i + 1])[0].length >= width - 6;
@@ -171,7 +171,7 @@ export function titlePage(xml) {
 export async function readFile(name, buffer) {
   if (/\.docx$/i.test(name)) return titlePage(await unzipEntry(buffer, 'word/document.xml'));
   if (/\.(txt|md|markdown|text)$/i.test(name)) {
-    const raw = new TextDecoder().decode(buffer), text = joinLines(raw), chapters = splitChapters(underscores(text));
+    const raw = new TextDecoder().decode(buffer), text = joinLines(raw, /\.(?:md|markdown)$/i.test(name)), chapters = splitChapters(underscores(text));
     chapters.joined = text !== raw;
     return chapters;
   }

@@ -108,7 +108,7 @@ test('a book cut at a fixed width comes in as whole paragraphs, and goes through
   const word = docx({ title: 'T', author: 'A', chapters: parts });
   assert.deepEqual((await readFile('book.docx', word.buffer)).map(p => p.text), parts.map(p => p.text));
 });
-test('only lines cut at a fixed width are joined', () => {
+test('only lines cut at a fixed width are joined', async () => {
   const line = 'She walked along the river until the lamps of the town were far behind', filler = Array(12).fill(`${line}\nand gone.`).join('\n\n'), after = text => joinLines(`${filler}\n\n${text}`).split('\n\n').slice(12).join('\n\n');
   assert.ok(!joinLines(filler).split('\n\n')[0].includes('\n'));
   const contents = `CHAPTER XXIV. Dr. Seward’s Phonograph Diary, spoken by Van Helsing\nCHAPTER XXV. Dr. Seward’s Diary`;
@@ -121,6 +121,10 @@ test('only lines cut at a fixed width are joined', () => {
   assert.equal(after(`${line} —\nand on`), `${line} — and on`);
   for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['ten-\nto twenty-minute', 'ten- to twenty-minute'], ['hand-\nto-hand', 'hand-to-hand'], ['how-\nto guide', 'how-to guide'], ['drive-\nthrough window', 'drive-through window']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
   for (const mark of ['***', '* * *', '---', '—', '•', '#', '_____', '~']) for (const same of [`${line}\n${mark}\nShe ran.`, `${line}\n${mark}\n${line}`]) assert.equal(after(same), same);
+  // Set in by four spaces, a line is part of a letter in plain text and code in Markdown.
+  const deep = `${filler}\n\n    ${line}\n    ${line}\n    and gone.`, open = async name => (await readFile(name, new TextEncoder().encode(deep).buffer))[0].text.split('\n\n').at(-1);
+  assert.equal(await open('book.txt'), `${line} ${line} and gone.`.replace(/^/, '    '));
+  assert.equal(await open('book.md'), `    ${line}\n    ${line}\n    and gone.`);
   for (const fence of ['```', '~~~']) { const code = `${fence}\n${line}\nand gone.\n${line}\nand gone.\n${fence}`; assert.equal(after(code), code); assert.equal(after(`${line}\n${fence}js\n${line}\n${fence}`), `${line}\n${fence}js\n${line}\n${fence}`); }
   // One paragraph on each line, also when all are about as long, short dialogue, and verse are the author's own lines.
   const even = ['She closed the heavy door and waited for the last of them to leave.', '“Nobody ever told me the river could rise that far in one night,” he said.', 'Tobin counted the coins twice and put them back where they had been.'];
