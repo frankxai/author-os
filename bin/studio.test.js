@@ -119,7 +119,8 @@ test('only lines cut at a fixed width are joined', () => {
   assert.equal(after(`    ${line}\n    ${line}\n    and gone.\n    Yours,\n    Ann`), `    ${line} ${line} and gone.\n    Yours,\n    Ann`);
   assert.equal(after(`${line}--\nand on`), `${line}--and on`);
   assert.equal(after(`${line} —\nand on`), `${line} — and on`);
-  assert.equal(after(`${line} well-\nknown`), `${line} well-known`);
+  for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['hand-\nto-hand', 'hand-to-hand']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
+  for (const mark of ['***', '* * *', '---', '—', '•', '#', '_____', '~']) for (const same of [`${line}\n${mark}\nShe ran.`, `${line}\n${mark}\n${line}`]) assert.equal(after(same), same);
   // One paragraph on each line, short dialogue, and verse are the author's own lines.
   for (const own of [Array(20).fill('He ran. '.repeat(40).trim()).join('\n'), Array(20).fill('“No,” she said.\n“Then stay.”').join('\n'), Array.from({ length: 40 }, (_, i) => 'word '.repeat(6 + i % 7).trim()).join('\n')]) assert.equal(joinLines(own), own);
 });
