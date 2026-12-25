@@ -119,8 +119,9 @@ test('only lines cut at a fixed width are joined', () => {
   assert.equal(after(`    ${line}\n    ${line}\n    and gone.\n    Yours,\n    Ann`), `    ${line} ${line} and gone.\n    Yours,\n    Ann`);
   assert.equal(after(`${line}--\nand on`), `${line}--and on`);
   assert.equal(after(`${line} —\nand on`), `${line} — and on`);
-  for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['hand-\nto-hand', 'hand-to-hand']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
+  for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['ten-\nto twenty-minute', 'ten- to twenty-minute'], ['hand-\nto-hand', 'hand-to-hand'], ['how-\nto guide', 'how-to guide'], ['drive-\nthrough window', 'drive-through window']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
   for (const mark of ['***', '* * *', '---', '—', '•', '#', '_____', '~']) for (const same of [`${line}\n${mark}\nShe ran.`, `${line}\n${mark}\n${line}`]) assert.equal(after(same), same);
+  for (const fence of ['```', '~~~']) { const code = `${fence}\n${line}\nand gone.\n${line}\nand gone.\n${fence}`; assert.equal(after(code), code); assert.equal(after(`${line}\n${fence}js\n${line}\n${fence}`), `${line}\n${fence}js\n${line}\n${fence}`); }
   // One paragraph on each line, also when all are about as long, short dialogue, and verse are the author's own lines.
   const even = ['She closed the heavy door and waited for the last of them to leave.', '“Nobody ever told me the river could rise that far in one night,” he said.', 'Tobin counted the coins twice and put them back where they had been.'];
   for (const own of [Array.from({ length: 24 }, (_, i) => even[i % 3]).join('\n'), Array(20).fill('He ran. '.repeat(40).trim()).join('\n'), Array(20).fill('“No,” she said.\n“Then stay.”').join('\n'), Array.from({ length: 40 }, (_, i) => 'word '.repeat(6 + i % 7).trim()).join('\n')]) assert.equal(joinLines(own), own);

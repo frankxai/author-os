@@ -19,7 +19,10 @@ export function joinLines(raw) {
   }
   // "Chapter II" right under a full line is still a heading, but "chapter two" there is part of the sentence.
   const opens = l => HEADING.test(l) && !/^\s*\p{Ll}/u.test(l);
-  const pair = i => lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]) && !opens(lines[i + 1]);
+  // Lines between ``` marks in a Markdown file are code, and code is never prose.
+  let fence = '';
+  const code = lines.map(l => { const mark = /^\s*(```|~~~)/.exec(l)?.[1]; if (!mark || fence && mark !== fence) return !!fence; fence = fence ? '' : mark; return true; });
+  const pair = i => !code[i] && !code[i + 1] && lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]) && !opens(lines[i + 1]);
   // In real books prose ends up to 6 characters short of the margin, and verse at least 8.
   const full = i => lines[i].trimEnd().length + 1 + /\S+/.exec(lines[i + 1])[0].length >= width - 6;
   // Whole paragraphs of about the same length also look full, but a fixed width cuts in the middle of a sentence:
@@ -33,9 +36,9 @@ export function joinLines(raw) {
     const heading = !joined && opens(whole);
     if (!pair(i) || !full(i) || heading || / {2}$/.test(line)) { joined = false; out += line + (i < lines.length - 1 ? '\n' : ''); return; }
     // A dash or hyphen at the cut belongs to both words, unless the author put a space beside it.
-    // In "short- and long-term" the hyphen waits for a later word, so there the space stays.
+    // In "short- and long-term" or "ten- to twenty-minute" the hyphen waits for a later word, so there the space stays.
     const tight = /(?:\S--|\S—|[\p{L}\p{N}]-)$/u.test(line.trimEnd()) || /^\s*(?:--|—)\S/.test(lines[i + 1]);
-    const waits = /[\p{L}\p{N}]-$/u.test(line.trimEnd()) && /^\s*(?:and|or|nor|to|but|through|versus)(?=[\s,]|$)/i.test(lines[i + 1]);
+    const waits = /[\p{L}\p{N}]-$/u.test(line.trimEnd()) && /^\s*(?:(?:and|or|nor)(?=[\s,]|$)|to\s+[\p{L}\p{N}]+-)/iu.test(lines[i + 1]);
     out += line.trimEnd() + (tight && !waits ? '' : ' ');
     joined = true;
   });
