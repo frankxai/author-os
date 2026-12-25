@@ -235,6 +235,9 @@ test('a long title is kept whole, typed or imported', async () => {
   fields.title.oninput(); fields.heading.input();
   assert.equal(s.cover.title, long);
   assert.equal(s.titles[0], long);
+  const opened = cleanStudio(s, 1); // Every book passes through here when it opens again.
+  assert.equal(opened.cover.title, long);
+  assert.equal(opened.titles[0], long);
   assert.ok(name().length <= 80, 'a file name must stay short enough to save');
   assert.doesNotMatch(line("  const parts = await readFile(file.name") || source.find(l => l.includes('await readFile(file.name')), /\.slice\(0, 60\);/);
 });
