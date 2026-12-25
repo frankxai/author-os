@@ -217,10 +217,10 @@ async function openFiles(files, handle = null) {
   for (const file of list) {
     if (file.size > 60e6) throw Error(`${file.name} is too large to open here.`);
     const parts = await readFile(file.name, await file.arrayBuffer()), book = (parts.book || file.name.replace(/\.\w+$/, '').replace(/_+/g, ' ')).slice(0, 60);
-    named ||= parts.book; author ||= parts.author; joined ||= parts.joined;
+    named ||= parts.book; author ||= parts.author;
     // Several files are the books of a series, or one chapter each when they have no headings.
     if (list.length > 1) for (const p of parts) p.title = parts.length === 1 ? book : `${book}: ${p.title}`;
-    chapters.push(...parts);
+    chapters.push(...parts); joined ||= parts.joined;
   }
   if (!chapters.length) throw Error('No text found in that file.');
   const next = create(list.length === 1 ? named || list[0].name.replace(/\.\w+$/, '') : 'Untitled series', chapters.map(c => c.text));
