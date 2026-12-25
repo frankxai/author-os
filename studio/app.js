@@ -309,7 +309,8 @@ function commit() {
   if (!text.trim()) { say('A chapter needs at least one word. Your last saved text is kept.'); return false; }
   view = authorEdit(book, at, text, AUTHOR, view);
   save();
-  if (forgets && held.fresh) { held.fresh = false; say(KEEP_A_COPY, true); }
+  // A save that fails now matters more than what may happen in a week, so its warning is not replaced.
+  if (forgets && held.fresh && !held.failed) { held.fresh = false; say(KEEP_A_COPY, true); }
   return true;
 }
 // The key every writer knows. It puts the marks around the selection, or takes them away.
