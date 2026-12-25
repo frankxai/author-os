@@ -16,7 +16,9 @@ export function joinLines(raw) {
     if (i > from && lines.slice(from, i).every(l => indent(l) === indent(lines[from]))) setIn.fill(true, from, i);
     from = i + 1;
   }
-  const pair = i => lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]);
+  // "Chapter II" right under a full line is still a heading, but "chapter two" there is part of the sentence.
+  const opens = l => HEADING.test(l) && !/^\s*\p{Ll}/u.test(l);
+  const pair = i => lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]) && !opens(lines[i + 1]);
   // In real books prose ends up to 6 characters short of the margin, and verse at least 8.
   const full = i => lines[i].trimEnd().length + 1 + /\S+/.exec(lines[i + 1])[0].length >= width - 6;
   const pairs = lines.map((_, i) => i).filter(pair);
@@ -24,7 +26,7 @@ export function joinLines(raw) {
   let out = '', joined = false;
   lines.forEach((whole, i) => {
     const line = joined ? whole.trimStart() : whole;
-    const heading = HEADING.test(whole) && (!lines[i - 1]?.trim() || HEADING.test(lines[i + 1] || ''));
+    const heading = !joined && opens(whole);
     if (!pair(i) || !full(i) || heading || / {2}$/.test(line)) { joined = false; out += line + (i < lines.length - 1 ? '\n' : ''); return; }
     // A dash or hyphen at the cut belongs to both words, unless the author put a space beside it.
     const tight = /(?:\S--|\S—|[\p{L}\p{N}]-)$/u.test(line.trimEnd()) || /^\s*(?:--|—)\S/.test(lines[i + 1]);

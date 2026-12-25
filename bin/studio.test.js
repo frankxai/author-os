@@ -112,6 +112,9 @@ test('only lines cut at a fixed width are joined', () => {
   const line = 'She walked along the river until the lamps of the town were far behind', filler = Array(12).fill(`${line}\n${line}`).join('\n\n'), after = text => joinLines(`${filler}\n\n${text}`).split('\n\n').slice(12).join('\n\n');
   assert.ok(!joinLines(filler).split('\n\n')[0].includes('\n'));
   const contents = `CHAPTER XXIV. Dr. Seward’s Phonograph Diary, spoken by Van Helsing\nCHAPTER XXV. Dr. Seward’s Diary`;
+  // A heading right under a full line still opens a chapter. The same words inside a sentence do not.
+  assert.equal(after(`${line}\nchapter two of the book she kept`), `${line} chapter two of the book she kept`);
+  assert.deepEqual(splitChapters(joinLines(`${filler}\nChapter II\n\nHe hid.\n\n${line}\nCHAPTER III. THE DOOR\nShe ran.`)).map(p => p.title), ['Opening', 'Chapter II', 'The Door']);
   for (const same of [contents, `Chapter One\n${line}`, `- ${line}\n- ${line}`, `${line}\n    ${line}`, `${line}  \n${line}`, 'Ann Lee\n4 Mill Lane\nOxford']) assert.equal(after(same), same);
   assert.equal(after(`    ${line}\n    ${line}\n    and gone.\n    Yours,\n    Ann`), `    ${line} ${line} and gone.\n    Yours,\n    Ann`);
   assert.equal(after(`${line}--\nand on`), `${line}--and on`);
