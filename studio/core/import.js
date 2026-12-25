@@ -9,8 +9,9 @@ export function joinLines(raw, markdown = false) {
   const lines = raw.replace(/\r\n?/g, '\n').split('\n'), sizes = lines.map(l => l.trimEnd().length).filter(Boolean).sort((a, b) => a - b);
   const width = sizes[Math.floor((sizes.length - 1) * .98)] || 0;
   if (width < 55 || width > 100) return raw;
-  // Signs that stand on a line of their own, a scene break above all, and the items of a list.
-  const apart = /^\s*(?:[^\p{L}\p{N}]+$|[#>|]|[-*+•]\s|\d{1,2}[.)]\s)/u, indent = l => /^\s*/.exec(l)[0].length;
+  // Signs that stand on a line of their own, a scene break above all, and the items of a list, notes, tags and tables.
+  // When in doubt a line stays apart: that keeps a line break, and joining would lose one.
+  const apart = /^\s*(?:[^\p{L}\p{N}]+$|[#>|]|[-*+•]\s|\(?(?:\d{1,3}[.)]|(?:[a-z]|[ivx]+)\))\s|\[[^\]]+\]:|<|[^|]*\s\|\s)/u, indent = l => /^\s*/.exec(l)[0].length;
   // A letter is often set in as a whole. In any other place an indented line opens a new paragraph.
   const setIn = lines.map(() => false);
   for (let from = 0, i = 0; i <= lines.length; i++) if (!lines[i]?.trim()) {
@@ -34,7 +35,7 @@ export function joinLines(raw, markdown = false) {
   lines.forEach((whole, i) => {
     const line = joined ? whole.trimStart() : whole;
     const heading = !joined && opens(whole);
-    if (!pair(i) || !full(i) || heading || / {2}$/.test(line)) { joined = false; out += line + (i < lines.length - 1 ? '\n' : ''); return; }
+    if (!pair(i) || !full(i) || heading || /(?: {2}|\\)$/.test(line)) { joined = false; out += line + (i < lines.length - 1 ? '\n' : ''); return; }
     // A dash or hyphen at the cut belongs to both words, unless the author put a space beside it.
     // In "short- and long-term" or "ten- to twenty-minute" the hyphen waits for a later word, so there the space stays.
     const tight = /(?:\S--|\S—|[\p{L}\p{N}]-)$/u.test(line.trimEnd()) || /^\s*(?:--|—)\S/.test(lines[i + 1]);

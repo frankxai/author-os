@@ -119,8 +119,10 @@ test('only lines cut at a fixed width are joined', async () => {
   assert.equal(after(`    ${line}\n    ${line}\n    and gone.\n    Yours,\n    Ann`), `    ${line} ${line} and gone.\n    Yours,\n    Ann`);
   assert.equal(after(`${line}--\nand on`), `${line}--and on`);
   assert.equal(after(`${line} —\nand on`), `${line} — and on`);
-  for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['ten-\nto twenty-minute', 'ten- to twenty-minute'], ['hand-\nto-hand', 'hand-to-hand'], ['how-\nto guide', 'how-to guide'], ['drive-\nthrough window', 'drive-through window']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
+  for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['ten-\nto twenty-minute', 'ten- to twenty-minute'], ['hand-\nto-hand', 'hand-to-hand'], ['how-\nto guide', 'how-to guide'], ['that l an\ne. Men of character', 'that l an e. Men of character'], ['drive-\nthrough window', 'drive-through window']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
   for (const mark of ['***', '* * *', '---', '—', '•', '#', '_____', '~']) for (const same of [`${line}\n${mark}\nShe ran.`, `${line}\n${mark}\n${line}`]) assert.equal(after(same), same);
+  for (const [a, b] of [['100.', '101.'], ['12)', '13)'], ['(1)', '(2)'], ['a)', 'b)'], ['iii)', 'iv)'], ['[^1]:', '[^2]:'], ['<p>', '<p>'], ['Mara |', 'Tobin |']]) assert.equal(after(`${a} ${line}\n${b} ${line}`), `${a} ${line}\n${b} ${line}`);
+  assert.equal(after(`${line}\\\nand gone.`), `${line}\\\nand gone.`);
   // Set in by four spaces, a line is part of a letter in plain text and code in Markdown.
   const deep = `${filler}\n\n    ${line}\n    ${line}\n    and gone.`, open = async name => (await readFile(name, new TextEncoder().encode(deep).buffer))[0].text.split('\n\n').at(-1);
   assert.equal(await open('book.txt'), `${line} ${line} and gone.`.replace(/^/, '    '));
