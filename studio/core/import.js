@@ -27,7 +27,7 @@ export function splitChapters(raw) {
 function tidy(title) {
   let t = title.replace(/^(?:chapter|part)\s+(?:[ivxlcdm]+|\d+|\p{L}+)\s*[.:\-–—]*\s+(?=\S)/iu, '').replace(/\.$/, '').trim();
   if (t.length > 3 && t === t.toUpperCase()) t = t.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, c => c.toUpperCase()).replace(/\b(A|An|And|At|By|For|From|In|Of|On|Or|The|To|With|His|Has|Had)\b/g, (w, _, at) => at ? w.toLowerCase() : w).replace(/\bM\.d\b/g, 'M.D').replace(/^(Chapter|Part|Book) ([ivxlcdm]+)\b/i, (_, word, n) => `${word} ${n.toUpperCase()}`);
-  return t.slice(0, 120);
+  return t;
 }
 
 // The size written in the file can lie, so count what really comes out.
@@ -108,7 +108,7 @@ export function wordXmlToText(xml) {
 export function titlePage(xml) {
   const [first = '', second = ''] = (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).filter(p => /<w:t[ >]/.test(p)), chapters = splitChapters(wordXmlToText(xml));
   if (!/<w:pStyle w:val="(?:Title|Titel)"/.test(first)) return chapters;
-  const title = wordXmlToText(first).replace(/^#\s*/, '').trim().slice(0, 120), top = chapters[0], under = top?.text || '';
+  const title = wordXmlToText(first).replace(/^#\s*/, '').trim(), top = chapters[0], under = top?.text || '';
   const named = /<w:pStyle w:val="Author"/.test(second) || /^\*?by\s+\p{Lu}/iu.test(under);
   if (named && chapters.length > 1 && top.title === tidy(title) && !under.includes('\n') && under.split(/\s+/).length <= 8) { chapters.shift(); chapters.author = under.replace(/\*/g, '').replace(/^by\s+/i, ''); }
   chapters.book = title;
