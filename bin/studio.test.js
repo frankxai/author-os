@@ -109,7 +109,7 @@ test('a book cut at a fixed width comes in as whole paragraphs, and goes through
   assert.deepEqual((await readFile('book.docx', word.buffer)).map(p => p.text), parts.map(p => p.text));
 });
 test('only lines cut at a fixed width are joined', () => {
-  const line = 'She walked along the river until the lamps of the town were far behind', filler = Array(12).fill(`${line}\n${line}`).join('\n\n'), after = text => joinLines(`${filler}\n\n${text}`).split('\n\n').slice(12).join('\n\n');
+  const line = 'She walked along the river until the lamps of the town were far behind', filler = Array(12).fill(`${line}\nand gone.`).join('\n\n'), after = text => joinLines(`${filler}\n\n${text}`).split('\n\n').slice(12).join('\n\n');
   assert.ok(!joinLines(filler).split('\n\n')[0].includes('\n'));
   const contents = `CHAPTER XXIV. Dr. Seward’s Phonograph Diary, spoken by Van Helsing\nCHAPTER XXV. Dr. Seward’s Diary`;
   // A heading right under a full line still opens a chapter. The same words inside a sentence do not.
@@ -121,8 +121,9 @@ test('only lines cut at a fixed width are joined', () => {
   assert.equal(after(`${line} —\nand on`), `${line} — and on`);
   for (const [cut, whole] of [['well-\nknown', 'well-known'], ['short-\nand long-term', 'short- and long-term'], ['ten-\nor twenty-minute', 'ten- or twenty-minute'], ['hand-\nto-hand', 'hand-to-hand']]) assert.equal(after(`${line} ${cut}`), `${line} ${whole}`);
   for (const mark of ['***', '* * *', '---', '—', '•', '#', '_____', '~']) for (const same of [`${line}\n${mark}\nShe ran.`, `${line}\n${mark}\n${line}`]) assert.equal(after(same), same);
-  // One paragraph on each line, short dialogue, and verse are the author's own lines.
-  for (const own of [Array(20).fill('He ran. '.repeat(40).trim()).join('\n'), Array(20).fill('“No,” she said.\n“Then stay.”').join('\n'), Array.from({ length: 40 }, (_, i) => 'word '.repeat(6 + i % 7).trim()).join('\n')]) assert.equal(joinLines(own), own);
+  // One paragraph on each line, also when all are about as long, short dialogue, and verse are the author's own lines.
+  const even = ['She closed the heavy door and waited for the last of them to leave.', '“Nobody ever told me the river could rise that far in one night,” he said.', 'Tobin counted the coins twice and put them back where they had been.'];
+  for (const own of [Array.from({ length: 24 }, (_, i) => even[i % 3]).join('\n'), Array(20).fill('He ran. '.repeat(40).trim()).join('\n'), Array(20).fill('“No,” she said.\n“Then stay.”').join('\n'), Array.from({ length: 40 }, (_, i) => 'word '.repeat(6 + i % 7).trim()).join('\n')]) assert.equal(joinLines(own), own);
 });
 test('a Word file that unpacks far beyond its stated size is stopped', async t => {
   try { new DecompressionStream('deflate-raw'); } catch { return t.skip('This Node version cannot unpack Word files; browsers can.'); }

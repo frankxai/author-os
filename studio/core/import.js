@@ -22,8 +22,11 @@ export function joinLines(raw) {
   const pair = i => lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]) && !opens(lines[i + 1]);
   // In real books prose ends up to 6 characters short of the margin, and verse at least 8.
   const full = i => lines[i].trimEnd().length + 1 + /\S+/.exec(lines[i + 1])[0].length >= width - 6;
-  const pairs = lines.map((_, i) => i).filter(pair);
-  if (pairs.length < 10 || pairs.filter(full).length < pairs.length * .8) return raw;
+  // Whole paragraphs of about the same length also look full, but a fixed width cuts in the middle of a sentence:
+  // 9 of 10 times in real books, and never between paragraphs.
+  const inside = i => !/[.!?…。？！؟][*_"”’»')\]]*$/u.test(lines[i].trimEnd()) && !/^[\s*_"“‘«'(\[]*\p{Lu}/u.test(lines[i + 1]);
+  const pairs = lines.map((_, i) => i).filter(pair), wrapped = pairs.filter(full);
+  if (pairs.length < 10 || wrapped.length < pairs.length * .8 || wrapped.filter(inside).length < wrapped.length / 2) return raw;
   let out = '', joined = false;
   lines.forEach((whole, i) => {
     const line = joined ? whole.trimStart() : whole;
