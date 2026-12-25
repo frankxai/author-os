@@ -69,7 +69,7 @@ test('a Word file carries italics, headings and one comment for each passage', (
   assert.equal(part(docx({ title: 'T', chapters: [{ title: 'One', text: 'Text.' }] }), 'word/comments.xml'), null);
 });
 test('a book that leaves as Word comes back the same', () => {
-  const text = 'She said *no* and *then left*.\n\n* * *\n\n“*Now*,” he said. 5 < 6 & 7 > 6.\n\nThe last *line*';
+  const text = 'She said *no* and *then left*.\n\nThe road goes on,\n*the road* goes by.\n\n* * *\n\n“*Now*,” he said. 5 < 6 & 7 > 6.\n\nThe last *line*';
   const comments = [{ chapter: 1, from: text.indexOf('*no*'), to: text.indexOf('left') + 5, lines: ['Across marks.'] }, { chapter: 1, from: 0, to: 8, lines: ['At the start.'] }];
   for (const list of [[], comments]) {
     const file = docx({ title: 'T', chapters: [{ title: 'The door', text }, { title: 'After', text: 'End.' }], comments: list });

@@ -1,5 +1,38 @@
 // Turn an author's file into chapters. Everything happens on this computer.
-const HEADING = /^\s*(?:#{1,3}\s+\S.*|(?:chapter|part|book)\s+(?:[ivxlcdm]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty(?:[- ]\w+)?)\b.{0,80}|prologue|epilogue|interlude)\s*$/i;
+const COUNT = '(?:[ivxlcdm]+|\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ]\\w+)?)';
+const HEADING = new RegExp(`^\\s*(?:#{1,3}\\s+\\S.*|(?:chapter|part|book)\\s+${COUNT}\\b.{0,80}|prologue|epilogue|interlude)\\s*$`, 'i');
+
+// A plain-text book is often cut at a fixed width, so one paragraph fills many lines. Here every line is a
+// paragraph, so those lines are joined again. A line is joined only when the next word had no room on it,
+// which leaves verse, lists, addresses and headings as they are.
+export function joinLines(raw) {
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n'), sizes = lines.map(l => l.trimEnd().length).filter(Boolean).sort((a, b) => a - b);
+  const width = sizes[Math.floor((sizes.length - 1) * .98)] || 0;
+  if (width < 55 || width > 100) return raw;
+  const apart = /^\s*(?:[#>|]|[-*+•]\s|\d{1,2}[.)]\s)/, indent = l => /^\s*/.exec(l)[0].length;
+  // A letter is often set in as a whole. In any other place an indented line opens a new paragraph.
+  const setIn = lines.map(() => false);
+  for (let from = 0, i = 0; i <= lines.length; i++) if (!lines[i]?.trim()) {
+    if (i > from && lines.slice(from, i).every(l => indent(l) === indent(lines[from]))) setIn.fill(true, from, i);
+    from = i + 1;
+  }
+  const pair = i => lines[i].trim() && lines[i + 1]?.trim() && !apart.test(lines[i + 1]) && (!indent(lines[i + 1]) || setIn[i]);
+  // In real books prose ends up to 6 characters short of the margin, and verse at least 8.
+  const full = i => lines[i].trimEnd().length + 1 + /\S+/.exec(lines[i + 1])[0].length >= width - 6;
+  const pairs = lines.map((_, i) => i).filter(pair);
+  if (pairs.length < 10 || pairs.filter(full).length < pairs.length * .8) return raw;
+  let out = '', joined = false;
+  lines.forEach((whole, i) => {
+    const line = joined ? whole.trimStart() : whole;
+    const heading = HEADING.test(whole) && (!lines[i - 1]?.trim() || HEADING.test(lines[i + 1] || ''));
+    if (!pair(i) || !full(i) || heading || / {2}$/.test(line)) { joined = false; out += line + (i < lines.length - 1 ? '\n' : ''); return; }
+    // A dash or hyphen at the cut belongs to both words, unless the author put a space beside it.
+    const tight = /(?:\S--|\S—|[\p{L}\p{N}]-)$/u.test(line.trimEnd()) || /^\s*(?:--|—)\S/.test(lines[i + 1]);
+    out += line.trimEnd() + (tight ? '' : ' ');
+    joined = true;
+  });
+  return out;
+}
 
 export function splitChapters(raw) {
   const text = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -15,17 +48,25 @@ export function splitChapters(raw) {
     if (!/^(?:chapter|part|book)\s+\S+\.?$/i.test(p.title)) continue;
     const k = p.body.findIndex(line => line.trim());
     const line = p.body[k]?.trim();
-    if (k !== -1 && k < 3 && line.length < 70 && /^[*_“"‘']*[\p{L}\p{N}]/u.test(line) && !/[.!?,;:"”’'…—–\]][*_]*$/.test(line) && !p.body[k + 1]?.trim()) { p.title = line; p.body.splice(k, 1); }
+    if (k !== -1 && k < 3 && line.length < 70 && /^[*_“"‘']*[\p{L}\p{N}]/u.test(line) && !/[.!?,;:"”’'…—–\]][*_]*$/.test(line) && !p.body[k + 1]?.trim()) { p.number = p.title; p.title = line; p.body.splice(k, 1); }
   }
-  const chapters = parts.map(p => ({ title: p.title.replace(/\*/g, ''), text: p.body.join('\n').replace(/\n{3,}/g, '\n\n').trim() })).filter(p => p.text);
+  const chapters = parts.map(p => ({ title: p.title.replace(/\*/g, ''), number: p.number || NUMBER.exec(p.title)?.[1], text: p.body.join('\n').replace(/\n{3,}/g, '\n\n').trim() })).filter(p => p.text);
   // A table of contents repeats headings with nothing below them; those are already dropped.
   // Text above the first heading may be a title page or the story itself. Only the author can tell, so it stays.
-  return chapters.map((c, i) => ({ title: tidy(c.title) || (chapters.length > 1 ? 'Opening' : 'Chapter 1'), text: c.text, ...(!c.title && chapters.length > 1 && { early: true }) }));
+  // Chapters named after a speaker or a diary repeat their titles. Then the number is what tells them apart.
+  // The last line of a table of contents has the same number as its chapter, so it does not count as a repeat.
+  const named = [...new Set(chapters.filter(c => c.number).map(c => `${label(c.number)}\n${tidy(c.title)}`.toLowerCase()))].map(x => x.split('\n')[1]), repeated = new Set(named).size < named.length;
+  const title = c => repeated && c.number ? `${label(c.number)}: ${tidy(c.title)}` : tidy(c.title);
+  return chapters.map((c, i) => ({ title: title(c) || (chapters.length > 1 ? 'Opening' : 'Chapter 1'), text: c.text, ...(!c.title && chapters.length > 1 && { early: true }) }));
 }
 
+// The number in "Chapter IV. The Door", which is there only when a title follows it.
+// Only a hyphen joins two number words here, or "Chapter Twenty The Door" would lose its "The".
+const NUMBER = new RegExp(`^((?:chapter|part)\\s+${COUNT.replace('- ', '-')})\\s*[.:\\-–—]*\\s+(?=\\S)`, 'iu');
+const label = number => tidy(number.replace(/[\s.:\-–—]+$/, ''));
 // "CHAPTER IV. WHAT JOHN RANCE HAD TO TELL." becomes "What John Rance Had to Tell".
 function tidy(title) {
-  let t = title.replace(/^(?:chapter|part)\s+(?:[ivxlcdm]+|\d+|\p{L}+)\s*[.:\-–—]*\s+(?=\S)/iu, '').replace(/\.$/, '').trim();
+  let t = title.replace(NUMBER, '').replace(/\.$/, '').trim();
   if (t.length > 3 && t === t.toUpperCase()) t = t.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, c => c.toUpperCase()).replace(/\b(A|An|And|At|By|For|From|In|Of|On|Or|The|To|With|His|Has|Had)\b/g, (w, _, at) => at ? w.toLowerCase() : w).replace(/\bM\.d\b/g, 'M.D').replace(/^(Chapter|Part|Book) ([ivxlcdm]+)\b/i, (_, word, n) => `${word} ${n.toUpperCase()}`);
   return t.slice(0, 120);
 }
@@ -84,6 +125,8 @@ export function wordXmlToText(xml) {
   const out = [];
   xml = xml.replace(/<w:(pPrChange|rPrChange)\b[\s\S]*?<\/w:\1>/g, '');
   for (const p of xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []) {
+    // The studio marks a line that follows the one above without a blank line between them.
+    const gap = !out.length ? '' : /<w:pStyle w:val="NextLine"/.test(p) ? '\n' : '\n\n';
     const heading = /<w:pStyle w:val="(?:Heading[1-3]|Title|berschrift[1-3])"/i.test(p);
     const clean = p.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/g, '').replace(/<w:del [\s\S]*?<\/w:del>/g, '').replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '');
     const parts = [];
@@ -98,10 +141,10 @@ export function wordXmlToText(xml) {
       }
     }
     const text = parts.map(x => x.text).join('');
-    if (heading && text.trim()) out.push(`# ${text.trim()}`);
-    else out.push(HEADING.test(text) ? text : parts.map((x, i) => x.slant ? slanted(x.text, parts[i - 1]?.text, parts[i + 1]?.text) : x.text).join(''));
+    if (heading && text.trim()) out.push(`${gap}# ${text.trim()}`);
+    else out.push(gap + (HEADING.test(text) ? text : parts.map((x, i) => x.slant ? slanted(x.text, parts[i - 1]?.text, parts[i + 1]?.text) : x.text).join('')));
   }
-  return out.join('\n\n');
+  return out.join('');
 }
 // A title page names the book, and its author when a line says so: "by Ann Lee", or the Author style the
 // studio itself writes. Anything else under the title may be a dedication or the first line, so it stays.
@@ -116,6 +159,10 @@ export function titlePage(xml) {
 }
 export async function readFile(name, buffer) {
   if (/\.docx$/i.test(name)) return titlePage(await unzipEntry(buffer, 'word/document.xml'));
-  if (/\.(txt|md|markdown|text)$/i.test(name)) return splitChapters(underscores(new TextDecoder().decode(buffer)));
+  if (/\.(txt|md|markdown|text)$/i.test(name)) {
+    const raw = new TextDecoder().decode(buffer), text = joinLines(raw), chapters = splitChapters(underscores(text));
+    chapters.joined = text !== raw;
+    return chapters;
+  }
   throw Error('Open a .docx, .txt or .md file.');
 }

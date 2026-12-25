@@ -5,11 +5,12 @@ import { addChapter, authorEdit, continues, create, current, decide, rebase } fr
 import { examine, scan } from '../studio/core/continuity.js';
 import { cleanStudio } from '../studio/core/clean.js';
 import { deflateRawSync } from 'node:zlib';
-import { inflate, splitChapters } from '../studio/core/import.js';
+import { inflate, joinLines, readFile, splitChapters } from '../studio/core/import.js';
 import { amazon, summary } from '../studio/core/record.js';
 import { readTheme, safeUrl, worldPage } from '../studio/core/world.js';
 import { parseReply } from '../studio/core/briefs.js';
 import { claim, closingNote, hold, mend, place, placed } from '../studio/core/keep.js';
+import { docx } from '../studio/core/word.js';
 import holmes from '../studio/samples/holmes.js';
 import oz from '../studio/samples/oz.js';
 import ozMap from '../studio/samples/oz-map.js';
@@ -83,6 +84,41 @@ test('chapter headings split and tidy', () => {
   // A short opening above the first heading is the author's text, so it is never dropped.
   assert.deepEqual(splitChapters('She ran.\n\nChapter 2\n\nHe hid.').map(p => [p.title, p.text]), [['Opening', 'She ran.'], ['Chapter 2', 'He hid.']]);
   assert.equal(splitChapters('Only text.')[0].title, 'Chapter 1');
+});
+test('repeated chapter titles keep their numbers, and other titles stay short', () => {
+  const titles = text => splitChapters(text).map(p => p.title);
+  assert.deepEqual(titles('CHAPTER I\n\nJONATHAN HARKER’S JOURNAL\n\nOne.\n\nCHAPTER II\n\nJONATHAN HARKER’S JOURNAL\n\nTwo.\n\nChapter III. The Ship\n\nThree.\n\nCHAPTER IV\n\nFour.'),
+    ['Chapter I: Jonathan Harker’s Journal', 'Chapter II: Jonathan Harker’s Journal', 'Chapter III: The Ship', 'Chapter IV']);
+  // Opened again from a Word file, the same names come back.
+  assert.deepEqual(titles('# Chapter 1: Mara\n\nOne.\n\n# Chapter 2: Mara\n\nTwo.'), ['Chapter 1: Mara', 'Chapter 2: Mara']);
+  assert.deepEqual(titles('Chapter 1: Mara\n\nOne.\n\nChapter 2: Tobin\n\nTwo.\n\nInterlude\n\nX.\n\nInterlude\n\nY.'), ['Mara', 'Tobin', 'Interlude', 'Interlude']);
+  // The last entry of a table of contents names its own chapter again, which is not a repeat.
+  assert.deepEqual(titles('Chapter I. The Cyclone\nChapter II. Home Again\n\nA note.\n\nChapter I\n\nThe Cyclone\n\nOne.\n\nChapter II\n\nHome Again\n\nTwo.'), ['Home Again', 'The Cyclone', 'Home Again']);
+  assert.deepEqual(titles('# Chapter House Secrets\n\nOne.\n\n# Part of the Crew\n\nTwo.\n\n# Chapter Twenty-One: The Door\n\nThree.\n\nChapter Forty: The Key\n\nFour.\n\nChapter Thirty The Lock\n\nFive.'), ['Chapter House Secrets', 'Part of the Crew', 'The Door', 'The Key', 'The Lock']);
+});
+// Cuts a paragraph the way a plain-text book does.
+const cut = (text, width = 72) => text.split(' ').reduce((lines, word) => { const last = lines.at(-1); if (last && (last + ' ' + word).length <= width) lines[lines.length - 1] += ' ' + word; else lines.push(word); return lines; }, []).join('\n');
+test('a book cut at a fixed width comes in as whole paragraphs, and goes through Word unchanged', async () => {
+  const prose = oz.chapters.slice(0, 3).map(c => c.split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').replace(/ {2,}/g, ' ').trim()).filter(Boolean));
+  const verse = 'The road goes on,\nThe road goes by,\nAnd none of us shall see it dry.';
+  const file = prose.map((c, i) => `Chapter ${i + 1}\n\n${c.map(p => cut(p)).join('\n\n')}\n\n${verse}`).join('\n\n');
+  const parts = await readFile('book.txt', new TextEncoder().encode(file.replace(/\n/g, '\r\n')).buffer);
+  assert.equal(parts.joined, true);
+  assert.deepEqual(parts.map(p => p.text), prose.map(c => `${c.join('\n\n')}\n\n${verse}`));
+  const word = docx({ title: 'T', author: 'A', chapters: parts });
+  assert.deepEqual((await readFile('book.docx', word.buffer)).map(p => p.text), parts.map(p => p.text));
+});
+test('only lines cut at a fixed width are joined', () => {
+  const line = 'She walked along the river until the lamps of the town were far behind', filler = Array(12).fill(`${line}\n${line}`).join('\n\n'), after = text => joinLines(`${filler}\n\n${text}`).split('\n\n').slice(12).join('\n\n');
+  assert.ok(!joinLines(filler).split('\n\n')[0].includes('\n'));
+  const contents = `CHAPTER XXIV. Dr. Seward’s Phonograph Diary, spoken by Van Helsing\nCHAPTER XXV. Dr. Seward’s Diary`;
+  for (const same of [contents, `Chapter One\n${line}`, `- ${line}\n- ${line}`, `${line}\n    ${line}`, `${line}  \n${line}`, 'Ann Lee\n4 Mill Lane\nOxford']) assert.equal(after(same), same);
+  assert.equal(after(`    ${line}\n    ${line}\n    and gone.\n    Yours,\n    Ann`), `    ${line} ${line} and gone.\n    Yours,\n    Ann`);
+  assert.equal(after(`${line}--\nand on`), `${line}--and on`);
+  assert.equal(after(`${line} —\nand on`), `${line} — and on`);
+  assert.equal(after(`${line} well-\nknown`), `${line} well-known`);
+  // One paragraph on each line, short dialogue, and verse are the author's own lines.
+  for (const own of [Array(20).fill('He ran. '.repeat(40).trim()).join('\n'), Array(20).fill('“No,” she said.\n“Then stay.”').join('\n'), Array.from({ length: 40 }, (_, i) => 'word '.repeat(6 + i % 7).trim()).join('\n')]) assert.equal(joinLines(own), own);
 });
 test('a Word file that unpacks far beyond its stated size is stopped', async t => {
   try { new DecompressionStream('deflate-raw'); } catch { return t.skip('This Node version cannot unpack Word files; browsers can.'); }
