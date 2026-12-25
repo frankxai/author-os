@@ -115,6 +115,15 @@ const tests = {
     store.put = real; await saved(a); close(a);
     ok(has(await shelf(), 'NO-ROOM'), 'The text is gone');
   },
+  async 'when nothing can be saved from the first moment, that warning stays while the writer types'() {
+    const a = await openTab(), store = a.win.IDBObjectStore.prototype, real = store.put;
+    store.put = () => { throw new a.win.DOMException('No room', 'QuotaExceededError'); };
+    a.doc.querySelector('[data-sample=holmes]').click(); await until('the failed save', () => a.$('saved').textContent === 'Not saved');
+    write(a, 'FIRST-WORDS'); await wait(1700);
+    ok(!a.$('note').hidden && /could not save/.test(a.$('note').textContent), `The writer reads something else: ${a.$('note').textContent}`);
+    store.put = real; await saved(a); close(a);
+    ok(has(await shelf(), 'FIRST-WORDS'), 'The text is gone');
+  },
   async 'an idea still open in a second tab does not replace the finished book'() {
     const a = await openTab(); a.$('from-idea').click();
     put(a, a.$('idea'), 'A clerk is asked to copy an encyclopaedia by hand'); await wait(700);
