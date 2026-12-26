@@ -15,7 +15,8 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const roots = { studio: path.resolve(process.env.STUDIO_DIR || path.join(here, '../../studio')), browser: here, ...(process.env.EARLIER_DIR && { earlier: path.resolve(process.env.EARLIER_DIR) }) };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
-let offline = false, stop;
+let offline = false, stop, limit;
+const asked = new Set();
 
 const server = http.createServer((req, res) => {
   const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -33,6 +34,12 @@ const server = http.createServer((req, res) => {
       if (stop) finish(bad.length || !results.length ? 1 : 0);
     });
     return;
+  }
+  if (name === '/ready') { asked.add(name); return res.end('Ready.'); }
+  if (name === '/browser/lost-text.html') {
+    // Two runs at once would share one storage.
+    if (asked.has(name) && process.env.OPEN_WITH) return res.end('The tests are already running.');
+    asked.add(name); limit?.refresh();
   }
   const [, top, ...rest] = name.split('/'), root = Object.hasOwn(roots, top) && roots[top], file = root && path.join(root, ...rest);
   if (!file || !file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.statusCode = 404; return res.end(); }
@@ -54,7 +61,18 @@ async function start(url) {
   } else if (process.env.OPEN_WITH) {
     const [command, ...args] = process.env.OPEN_WITH.split(' ');
     stop = () => {};
-    spawn(command, [...args, url], { stdio: 'inherit' }).on('error', e => { console.error(e.message); finish(1); });
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const open = async (name, address) => {
+      for (let n = 0; n < 8; n++) {
+        await new Promise((done, fail) => spawn(command, [...args, address], { stdio: 'inherit' }).on('error', fail).on('close', done));
+        for (let s = 0; s < 20; s++) { if (asked.has(name)) return console.log(`${name} opened at try ${n + 1}`); await wait(1000); }
+      }
+      throw Error(`${name} was never opened.`);
+    };
+    // A simulator that has just started gives up on an address, or opens it much later. A second try would then push
+    // the running tests to the background, where an iPad stops them. So wake it with a small page first.
+    await open('/ready', new URL('/ready', url).href); await wait(20000); limit?.refresh();
+    await open('/browser/lost-text.html', url);
   } else {
     const { sessionId, capabilities } = await ask('/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
     stop = () => ask(`/session/${sessionId}`, null, 'DELETE'); console.log(capabilities.browserName, capabilities.browserVersion);
@@ -67,5 +85,5 @@ server.listen(+process.env.PORT || 0, '127.0.0.1', () => {
   console.log(url);
   if (!['BROWSER_BIN', 'PLAYWRIGHT', 'WEBDRIVER', 'OPEN_WITH'].some(name => process.env[name])) return;
   start(url).catch(e => { console.error(e.message); finish(1); });
-  setTimeout(() => { console.error('The tests did not finish in eight minutes.'); finish(1); }, 480000).unref();
+  limit = setTimeout(() => { console.error('The tests did not finish in eight minutes.'); finish(1); }, 480000); limit.unref();
 });

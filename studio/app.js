@@ -214,20 +214,20 @@ async function openFiles(files, handle = null) {
   }
   list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const chapters = [];
-  let named = '', author = '';
+  let named = '', author = '', joined = false;
   for (const file of list) {
     if (file.size > 60e6) throw Error(`${file.name} is too large to open here.`);
     const parts = await readFile(file.name, await file.arrayBuffer()), book = (parts.book || file.name.replace(/\.\w+$/, '').replace(/_+/g, ' '));
     named ||= parts.book; author ||= parts.author;
     // Several files are the books of a series, or one chapter each when they have no headings.
     if (list.length > 1) for (const p of parts) p.title = parts.length === 1 ? book : `${book}: ${p.title}`;
-    chapters.push(...parts);
+    chapters.push(...parts); joined ||= parts.joined;
   }
   if (!chapters.length) throw Error('No text found in that file.');
   const next = create(list.length === 1 ? named || list[0].name.replace(/\.\w+$/, '') : 'Untitled series', chapters.map(c => c.text));
   next.studio = { titles: chapters.map(c => c.title), world: { author } };
   begin(next);
-  const told = [chapters.some(c => c.early) && 'The text above your first heading is kept as a chapter called "Opening".', chapters.some(c => hasItalics(c.text)) && 'Italics show as *asterisks* here and turn back into italics when you save.'].filter(Boolean);
+  const told = [chapters.some(c => c.early) && 'The text above your first heading is kept as a chapter called "Opening".', joined && 'Lines cut at a fixed width are joined into whole paragraphs.', chapters.some(c => hasItalics(c.text)) && 'Italics show as *asterisks* here and turn back into italics when you save.'].filter(Boolean);
   if (told.length) say(told.join(' '));
 }
 $('file').addEventListener('change', attempt(async e => { await openFiles(e.target.files); e.target.value = ''; }));
@@ -310,7 +310,8 @@ function commit() {
   if (!text.trim()) { say('A chapter needs at least one word. Your last saved text is kept.'); return false; }
   view = authorEdit(book, at, text, AUTHOR, view);
   save();
-  if (forgets && held.fresh) { held.fresh = false; say(KEEP_A_COPY, true); }
+  // A save that fails now matters more than what may happen in a week, so its warning is not replaced.
+  if (forgets && held.fresh && !held.failed) { held.fresh = false; say(KEEP_A_COPY, true); }
   return true;
 }
 // The key every writer knows. It puts the marks around the selection, or takes them away.

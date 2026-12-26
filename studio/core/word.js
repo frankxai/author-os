@@ -22,7 +22,7 @@ export function notes(findings, chapters, titles) {
   return out;
 }
 
-function paragraph(text, from, to, before, marks, comments) {
+function paragraph(text, from, to, before, marks, comments, next) {
   const inside = p => p > from && p < to, cuts = new Set([from, to]), stars = new Set();
   const slants = marks.filter(m => m.from > from && m.to < to);
   for (const m of slants) { stars.add(m.from - 1); stars.add(m.to); for (const p of [m.from - 1, m.from, m.to, m.to + 1]) if (inside(p)) cuts.add(p); }
@@ -40,7 +40,8 @@ function paragraph(text, from, to, before, marks, comments) {
     if (next !== undefined && !(stars.has(p) && next === p + 1)) out += run(text.slice(p, next), slants.some(m => p >= m.from && p < m.to));
   });
   const pause = /^[*#\s·•–—-]{1,9}$/.test(text.slice(from, to));
-  return `<w:p>${pause ? '<w:pPr><w:pStyle w:val="Pause"/></w:pPr>' : ''}${out}</w:p>`;
+  const style = pause ? 'Pause' : next ? 'NextLine' : '';
+  return `<w:p>${style && `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`}${out}</w:p>`;
 }
 function chapterBody(text, comments) {
   const marks = italics(text);
@@ -48,7 +49,9 @@ function chapterBody(text, comments) {
   for (const line of text.matchAll(/[^\n]+/g)) {
     const from = line.index + line[0].length - line[0].trimStart().length, to = line.index + line[0].trimEnd().length;
     if (from >= to) continue;
-    out += paragraph(text, from, to, before, marks, comments);
+    // Every line is a paragraph in Word. The style looks the same and only remembers that no blank line stood above,
+    // so verse and addresses come back as they were.
+    out += paragraph(text, from, to, before, marks, comments, before && !/\n\s*\n/.test(text.slice(before, from)));
     before = to;
   }
   return out;
@@ -61,6 +64,7 @@ const STYLES = `${HEAD}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rF
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="Author"><w:name w:val="Author"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:pageBreakBefore/><w:spacing w:before="1440" w:after="480" w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:sz w:val="28"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="Pause"><w:name w:val="Scene break"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:customStyle="1" w:styleId="NextLine"><w:name w:val="Next line"/><w:basedOn w:val="Normal"/></w:style>
 <w:style w:type="character" w:styleId="CommentReference"><w:name w:val="annotation reference"/><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="CommentText"><w:name w:val="annotation text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style></w:styles>`;
 
