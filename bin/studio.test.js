@@ -224,3 +224,20 @@ test('saves that overlap in a tab that lost the race make one copy', async () =>
   assert.deepEqual(texts(books), [['another tab', false], ['mine longer', true]]);
   assert.equal(await saveIn(books, tab, mine, 'r3'), false);
 });
+test('a long title is kept whole, typed or imported', async () => {
+  const long = 'Left Munich at 8:35 P.M., on 1st May, arriving at Vienna early next morning; should have arrived at 6:46, but train was an hour late. Buda-Pesth seems a wonderful place, from the glimpse which I got of it from the train.';
+  assert.equal(splitChapters(`# ${long}\n\nThe text.\n\n# Two\n\nMore.`)[0].title, long.slice(0, -1));
+  // The page itself needs a browser, so its own lines run here against stand-in fields.
+  const source = fs.readFileSync(new URL('../studio/app.js', import.meta.url), 'utf8').split('\n'), line = start => source.find(l => l.startsWith(start));
+  const fields = { title: { value: long }, heading: { textContent: long, addEventListener(kind, act) { this[kind] = act; } } }, s = { cover: {}, titles: ['One'] };
+  const name = new Function('$', 'studio', 'book', 'document', 'save', 'at', `${line('const bookTitle')}\n${line('const fileName')}\n${line("$('title').oninput")}\n${line("$('heading').addEventListener('input'")}\nreturn fileName;`)(
+    id => fields[id], () => s, { title: 'Old', studio: s }, {}, () => {}, 1);
+  fields.title.oninput(); fields.heading.input();
+  assert.equal(s.cover.title, long);
+  assert.equal(s.titles[0], long);
+  const opened = cleanStudio(s, 1); // Every book passes through here when it opens again.
+  assert.equal(opened.cover.title, long);
+  assert.equal(opened.titles[0], long);
+  assert.ok(name().length <= 80, 'a file name must stay short enough to save');
+  assert.doesNotMatch(line("  const parts = await readFile(file.name") || source.find(l => l.includes('await readFile(file.name')), /\.slice\(0, 60\);/);
+});

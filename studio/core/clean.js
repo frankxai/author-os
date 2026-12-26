@@ -20,7 +20,7 @@ export function cleanStudio(raw, chapters) {
   const w = s.world && typeof s.world === 'object' ? s.world : {};
   const out = {
     mode: Object.hasOwn(MODES, s.mode) ? s.mode : 'own',
-    titles: list(s.titles, 2000).map(t => text(t, 120)),
+    titles: list(s.titles, 2000).map(t => text(t, MAX_PASSAGE)), // The title fields have no limit, so only an absurd one is cut.
     hushed: list(s.hushed, 5000).map(t => text(t, 64)).filter(Boolean),
     settled: list(s.settled, 5000).map(t => text(t, 64)).filter(Boolean),
     voice: text(s.voice, 60000),
@@ -33,7 +33,7 @@ export function cleanStudio(raw, chapters) {
     }
   };
   const c = s.cover && typeof s.cover === 'object' ? s.cover : {};
-  out.cover = { look: Object.hasOwn(LOOKS, c.look) ? c.look : 'night', scene: Object.hasOwn(SCENES, c.scene) ? c.scene : 'ridge', ownArt: c.ownArt === true, note: c.note !== false, title: text(c.title, 120) };
+  out.cover = { look: Object.hasOwn(LOOKS, c.look) ? c.look : 'night', scene: Object.hasOwn(SCENES, c.scene) ? c.scene : 'ridge', ownArt: c.ownArt === true, note: c.note !== false, title: text(c.title, MAX_PASSAGE) };
   const skip = [...new Set(list(s.skip, 2000).filter(n => chapterNumber(n) && +n <= chapters).map(Number))]; if (skip.length && skip.length < chapters) out.skip = skip;
   const origin = cleanOrigin(s.origin); if (origin) out.origin = origin;
   if (chapterNumber(w.through)) out.world.through = Math.min(+w.through, chapters);

@@ -97,6 +97,16 @@ const tests = {
     put(a, a.$('heading'), 'NEW-HEADING'); close(a);
     ok(has(await shelf(), 'NEW-HEADING'), 'The new chapter title is gone');
   },
+  async 'a very long book title and chapter title come back whole'() {
+    const long = 'a title that goes on past any limit '.repeat(6);
+    let a = await openTab(); await openSample(a);
+    put(a, a.$('title'), `Book ${long}END`); a.$('title').dispatchEvent(new a.win.Event('change', { bubbles: true }));
+    ok(a.$('title').value === `Book ${long}END`, 'Leaving the field shortened the book title');
+    put(a, a.$('heading'), `Chapter ${long}END`); await settled(a); close(a); await wait(300);
+    a = await openTab(); await openFirst(a);
+    ok(a.$('title').value === `Book ${long}END`, 'The book title came back shorter');
+    ok(a.$('heading').textContent === `Chapter ${long}END`, 'The chapter title came back shorter'); close(a);
+  },
   async 'a note about a character typed just before closing survives'() {
     const a = await openTab(); await openSample(a);
     a.doc.querySelector('[data-tab=cast]').click();

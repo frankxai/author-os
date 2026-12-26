@@ -47,7 +47,8 @@ function download(name, text, type) {
 }
 // The sealed record keeps the first title. The author can still rename the book.
 const bookTitle = () => book.studio.cover.title || book.title;
-const fileName = () => bookTitle().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'book';
+// Only the file name is shortened. A long title itself is the author's text, so it is never cut.
+const fileName = () => bookTitle().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 80).replace(/^-|-$/g, '') || 'book';
 
 // ── Storage on this device ──────────────────────────────────────────
 // core/keep.js decides what may be replaced, so two tabs on one book never erase each other.
@@ -216,7 +217,7 @@ async function openFiles(files, handle = null) {
   let named = '', author = '';
   for (const file of list) {
     if (file.size > 60e6) throw Error(`${file.name} is too large to open here.`);
-    const parts = await readFile(file.name, await file.arrayBuffer()), book = (parts.book || file.name.replace(/\.\w+$/, '').replace(/_+/g, ' ')).slice(0, 60);
+    const parts = await readFile(file.name, await file.arrayBuffer()), book = (parts.book || file.name.replace(/\.\w+$/, '').replace(/_+/g, ' '));
     named ||= parts.book; author ||= parts.author;
     // Several files are the books of a series, or one chapter each when they have no headings.
     if (list.length > 1) for (const p of parts) p.title = parts.length === 1 ? book : `${book}: ${p.title}`;
@@ -277,7 +278,7 @@ $('home').onclick = async () => {
 $('mode').innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${{ own: 'only ask questions', edit: 'suggest small edits', draft: 'draft passages' }[k]}</option>`).join('');
 $('mode').onchange = () => { studio().mode = $('mode').value; save(); draw(); say(MODES[studio().mode].label + '. AI suggestions outside this rule are refused.'); };
 // Titles are kept while typing, because a closing tab never tells a field that it was left.
-$('title').oninput = () => { studio().cover.title = $('title').value.trim().slice(0, 120); document.title = `${bookTitle()}, Author Studio`; save(); };
+$('title').oninput = () => { studio().cover.title = $('title').value.trim(); document.title = `${bookTitle()}, Author Studio`; save(); };
 $('title').onchange = () => { $('title').value = bookTitle(); };
 const keepCopy = () => { commit(); download(`${fileName()}.book.json`, JSON.stringify(book, null, 2) + '\n', 'application/json'); };
 const saveWord = (withNotes = true) => {
@@ -333,7 +334,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
 // Two windows side by side: save at once when the author turns to the other one.
 addEventListener('blur', attempt(() => { commit(); if (unsaved(held)) persist(); }));
-$('heading').addEventListener('input', () => { studio().titles[at - 1] = $('heading').textContent.trim().slice(0, 120) || `Chapter ${at}`; save(); });
+$('heading').addEventListener('input', () => { studio().titles[at - 1] = $('heading').textContent.trim() || `Chapter ${at}`; save(); });
 $('heading').addEventListener('blur', drawChapters);
 $('heading').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); page.focus(); } });
 function goTo(chapter, quote, place) {
