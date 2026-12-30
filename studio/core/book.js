@@ -28,8 +28,18 @@ export function added(before, after) {
   return n;
 }
 
-export function create(title, original) {
-  const book = { format: 1, title, original: [...original], history: [], head: hash([title, original]) };
+// Who may write this book. A lane is chosen before drafting and is part of the first hash, so it can never be switched.
+export const LANES = {
+  author: { label: 'Author lane', rule: 'The author writes every sentence. AI asks, checks and marks; it never supplies wording.' },
+  house: { label: 'House lane', rule: 'AI may draft and edit. Every claim is checked, the AI text is declared and the author approves each release.' }
+};
+const LANE_REFUSAL = 'This book is in the author lane. Only the author\'s own words can enter it.';
+const root = book => hash(book.lane === undefined ? [book.title, book.original] : [book.title, book.original, book.lane]);
+export const ruleOf = book => book.lane === 'author' ? 'own' : Object.hasOwn(MODES, book.studio?.mode ?? '') ? book.studio.mode : undefined;
+
+export function create(title, original, lane) {
+  const book = { format: lane ? 3 : 1, title, ...(lane ? { lane } : {}), original: [...original], history: [] };
+  book.head = root(book);
   current(book);
   return book;
 }
@@ -51,6 +61,7 @@ export function inspect(chapters, edit) {
 function step(view, event) {
   const { edit, decision } = event;
   check(edit && edit.base === view.revision && ['accept', 'reject', 'add'].includes(decision), 'Broken revision chain');
+  check(view.lane !== 'author' || decision === 'reject' || edit.agent === 'author', LANE_REFUSAL);
   const chapters = [...view.chapters];
   if (decision === 'add') {
     check(edit.chapter === chapters.length + 1 && string(edit.after), 'A new chapter goes at the end');
@@ -63,9 +74,10 @@ function step(view, event) {
 }
 // Replay decisions from the original text. Rejected edits remain visible in history.
 export function current(book) {
-  check(book && [1, 2].includes(book.format) && string(book.title) && Array.isArray(book.original) &&
+  check(book && [1, 2, 3].includes(book.format) && (book.format === 3) === (book.lane !== undefined) &&
+    (book.lane === undefined || Object.hasOwn(LANES, book.lane)) && string(book.title) && Array.isArray(book.original) &&
     book.original.length && book.original.every(string) && Array.isArray(book.history), 'Invalid book');
-  let view = { title: book.title, revision: hash([book.title, book.original]), chapters: [...book.original] };
+  let view = { title: book.title, ...(book.lane ? { lane: book.lane } : {}), revision: root(book), chapters: [...book.original] };
   for (const event of book.history) view = step(view, event);
   check(book.head === view.revision, 'Book changed outside the desk. Restore a known copy.');
   return view;
@@ -83,7 +95,7 @@ export function decide(book, { edit, decision, editor, why, at }, view = current
   const next = step(view, event);
   book.history.push(event);
   book.head = next.revision;
-  if (decision === 'add') book.format = 2;
+  if (decision === 'add' && !book.lane) book.format = 2;
   return next;
 }
 
@@ -131,7 +143,7 @@ export function rebase(view, proposal) {
 // True when `older` is an earlier state of the same book, so saving `newer` over it loses no decision.
 export function continues(newer, older) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  return newer.title === older.title && same(newer.original, older.original) && Array.isArray(older.history) &&
+  return newer.title === older.title && newer.lane === older.lane && same(newer.original, older.original) && Array.isArray(older.history) &&
     older.history.length <= newer.history.length && older.history.every((event, i) => same(event, newer.history[i]));
 }
 export const MAX_PASSAGE = 20000; // characters in one quote or replacement

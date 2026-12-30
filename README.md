@@ -2,7 +2,7 @@
 
 # Arcanea Author Studio and AuthorOS
 
-Find the contradictions in your series before your readers do. Open source, runs in your browser, and the manuscript stays on your computer.
+Write the book somebody presses on a friend. This is the room it gets made in: a continuity check that catches what tired eyes miss, editors who argue with the draft, and a record of the lines your readers carry away. Open source, runs in your browser, and the manuscript stays on your computer.
 
 In *A Study in Scarlet* Watson is shot in the shoulder. In *The Sign of the Four* the wound is in his leg. The studio reads both novels, 86,333 words, and returns that one finding with both passages.
 
@@ -20,11 +20,11 @@ npx serve studio
 
 - **A continuity check** for deaths, wounds, looks, lost places and misspelled names. [How we test it, including what it misses](evals/README.md).
 - **Word in, Word out.** Open one file or a whole series, one file per book. **Save as Word** returns a manuscript with a comment on every passage a finding points at. Chapters and italics come along. Bold, footnotes and other formatting stay in your original.
-- **AI editors on your terms.** Copy a brief into Claude, ChatGPT, Gemini or a local model, then accept or decline each note. You choose whether AI may only ask questions, suggest small edits or offer drafts.
+- **Editors on your terms.** Call in a cold reader, a continuity editor or a line editor and accept or decline each note. You choose whether they may only ask, suggest small edits or offer drafts. The reading is done by an AI you already use: Claude, ChatGPT, Gemini or a local model.
 - **A world page for readers.** One HTML file with a map of people and places. Readers set how far they have read, and facts you hold back are left out of the file.
 - **A record of the work.** Every edit and decision, plus plain guidance on what Amazon asks you to declare.
 
-**Start from an idea.** Choose **I have an idea**. You make six decisions about chapter one, in your own words or from three choices your AI offers for each. Then you write the chapter, or your AI drafts it from your decisions. A second reading finds the weak lines, and **Make the e-book** gives it a cover and saves an EPUB you can send to a friend. Your idea and your decisions stay in the book's record.
+**Start from an idea.** Choose **I have an idea**. You make six decisions about chapter one, in your own words or from three choices offered for each. Then you write the chapter, or your AI drafts it from your decisions. A second reading finds the weak lines, and **Make the e-book** gives it a cover and saves an EPUB you can send to a friend. Your idea and your decisions stay in the book's record.
 
 **Connect Claude Code, Codex or another MCP client.** Press **Record**, then **Save the book file** in the studio, and add the server:
 
@@ -35,6 +35,31 @@ claude mcp add my-book -- node /path/to/author-os/bin/author.js mcp /path/to/my-
 The AI can read chapters, check continuity and leave notes. It has no tool that changes the manuscript or accepts a note. In Chrome or Edge, **Open a linked book file** shows those notes while you write.
 
 [Meet the editorial team](.codex/agents) · [Command-line desk](docs/ROOM.md) · [Prepare an edition](docs/PUBLICATION-PROGRAM.md)
+
+## Run a whole book
+
+From the first conversation to the readers who pass it on. `book next` always gives one next step.
+
+Decide who writes it before anyone writes. In the **house lane** you set the brief, direct the drafts and approve the exact version that ships. AI drafts and edits, and you declare that to Amazon. In the **author lane** you write every sentence, and AI may only ask, attack, mark and check. The choice is part of the book's first hash, so it cannot be switched later.
+
+```bash
+node bin/author.js book start private-books/bread --title "Bread" --lane house --editor "Ana"
+node bin/author.js book next private-books/bread     # where it is, what blocks it, the one next step
+node bin/author.js book claims private-books/bread --open
+node bin/author.js book lines private-books/bread    # marks and questions on the prose, never words
+node bin/author.js book sources private-books/bread  # what each source carries, measured or estimated, and who profits
+node bin/author.js book build private-books/bread bread.epub
+node bin/author.js book loved private-books/bread "Rosa" "The bread was still warm when they came back."
+node bin/author.js book readers private-books/bread  # where they stop, what they carry away, who passes it on
+```
+
+`book next` reads the text and the record; nobody types a status. A line that announces its insight ("This changes everything") keeps the edit open until it is rewritten or you keep it with a reason. A release needs every number, study, quotation, citation, private scene and licence question settled, a note of how the cover, pictures and translation were made, and your sign-off on that exact version. In the author lane it also needs twelve outside readers. [How to run a book](skills/run-book.md) has both paths. In Claude Code a guard refuses AI edits to an author-lane manuscript and asks you before a decision is recorded in your name. It checks file edits exactly and shell commands by reading them, so it stops the usual routes, not a determined one.
+
+For a novel add `--fiction`: dialogue and invented facts need no source, but epigraphs, notes and permissions do, and continuity is checked again after every change.
+
+The claim scan finds what needs a source. It cannot say what is true, and it misses history, biography and arithmetic between sentences.
+
+The finished EPUB is built for screen readers too: ordered headings, linked notes, real tables and described pictures.
 
 ## Review one edit on the command line
 
@@ -77,6 +102,8 @@ Codex has project agent definitions. In Antigravity use the role text in separat
 | Role | Assignment | What comes back |
 |---|---|---|
 | [Architect](.codex/agents/architect.toml) | Remove a scene in thought | The later payoff that breaks |
+| [Interviewer](.codex/agents/interviewer.toml) | Ask, never write | The author's own words and what is still unanswered |
+| [Skeptic](.codex/agents/skeptic.toml) | Attack the argument | The objection the book never answers |
 | [Drafter](.codex/agents/drafter.toml) | Write toward one irreversible choice | A scene and one line to defend |
 | [Voice editor](.codex/agents/voice.toml) | Compare against the author's own samples | A change that preserves an individual voice |
 | [Continuity editor](.codex/agents/continuity.toml) | Reconstruct who knows what when | Two passages in tension |
@@ -100,6 +127,6 @@ Use [publication programs](docs/PUBLICATION-PROGRAM.md) for task budgets, select
 
 The [optional semantic index](memory/memsearch-sqlite.py) uses Gemini embeddings. Keep private work local unless permission covers that service. Start with literal search.
 
-Claude Code and Codex plugin manifests are generated from [plugin metadata](plugin/plugin.source.json) and skills/*.md. The two project skills and seven agent definitions above use the full checkout. Run `npm run build:plugin` after changing plugin sources, then `npm test` and `node scripts/build-plugin.mjs --check`.
+Claude Code and Codex plugin manifests are generated from [plugin metadata](plugin/plugin.source.json) and skills/*.md. The nine agent definitions above are also generated as read-only Claude Code agents in `.claude/agents` and the plugin. The two project skills use the full checkout. Run `npm run build:plugin` after changing plugin sources or .codex/agents, then `npm test` and `node scripts/build-plugin.mjs --check`.
 
 [Architecture](docs/ARCHITECTURE.md) · [Ecosystem](docs/ECOSYSTEM.md) · [Arcanean AuthorOS](https://github.com/frankxai/arcanea-author) · [MIT license](LICENSE)

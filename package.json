@@ -1,14 +1,14 @@
 {
   "name": "author-os-cli",
-  "version": "0.3.0",
-  "description": "AuthorOS — AI-native author operating system CLI",
+  "version": "0.4.0",
+  "description": "AuthorOS: run a book from first note to the readers who press it on their friends",
   "type": "module",
   "bin": {
     "author-os": "bin/author.js"
   },
   "scripts": {
     "start": "node bin/author.js",
-    "test": "node bin/quality-check.js --self-test && node --test bin/desk.test.js bin/mcp.test.js bin/path.test.js bin/studio.test.js bin/word.test.js bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs",
+    "test": "node bin/quality-check.js --self-test && node --test bin/book.test.js bin/desk.test.js bin/mcp.test.js bin/path.test.js bin/studio.test.js bin/word.test.js bin/publication-program.test.js bin/search.test.js bin/quality-check.test.js scripts/build-plugin.test.mjs",
     "build:plugin": "node scripts/build-plugin.mjs"
   },
   "keywords": [
@@ -39,6 +39,7 @@
     "docs/",
     ".agents/skills/",
     ".codex/agents/",
+    ".claude/agents/",
     "AGENTS.md",
     "README.md"
   ]

@@ -1,0 +1,11 @@
+{
+  "description": "Keeps AI out of the manuscript of a book the author writes alone, and asks before a decision is recorded in the author's name.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.mjs\"", "timeout": 10 }]
+      }
+    ]
+  }
+}

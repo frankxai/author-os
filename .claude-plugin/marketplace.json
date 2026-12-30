@@ -1,6 +1,6 @@
 {
   "name": "author-os",
-  "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
+  "description": "Take a book from first note to devoted readers: an editorial room, claim checks, story structure, line editing, reader reports and publishing preparation.",
   "owner": {
     "name": "FrankX",
     "url": "https://frankx.ai"
@@ -9,8 +9,8 @@
     {
       "name": "author-os",
       "source": "./plugin",
-      "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
-      "version": "0.3.0"
+      "description": "Take a book from first note to devoted readers: an editorial room, claim checks, story structure, line editing, reader reports and publishing preparation.",
+      "version": "0.4.0"
     }
   ]
 }

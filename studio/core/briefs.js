@@ -44,7 +44,7 @@ export function brief({ role, mode, view, chapter, cast = [], voice = '', reques
   const example = mode === 'own'
     ? '[{"kind":"question","quote":"exact words from the chapter","note":"your question or problem","why":"why a reader would care"}]'
     : '[{"kind":"edit","quote":"exact words to replace","after":"your suggested words","why":"the reason"},{"kind":"question","quote":"exact words","note":"what the author must decide","why":"why it matters"}]';
-  return `You are the ${ROLES[role].as || ROLES[role].name.toLowerCase()} for a novel called "${view.title}". The author owns every decision.
+  return `You are the ${ROLES[role].as || ROLES[role].name.toLowerCase()} for a book called "${view.title}". The author owns every decision.
 
 Your job
 ${ROLES[role].task}

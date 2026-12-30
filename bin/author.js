@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main as publicationProgram } from './publication-program.js';
+import { book } from './book.js';
 import { desk } from './desk.js';
 import { serve } from './mcp.js';
 import { literalSearch, semanticSearch } from './search.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const BRAND = 'AuthorOS';
 
 const args = process.argv.slice(2);
@@ -343,6 +344,7 @@ ${bold(BRAND)} v${VERSION} — AI-native author operating system
     quality <file.md>   Check prose quality (AI tics, passive voice)
     publish [epub|pdf]  Convert chapters to publishable format
     agents              Show agent registry
+    book <action>       Run one book from first note to release: lane, claims, readers, sign-offs, e-book
     desk <action>       Review exact edits and produce a reading proof (init, show, check, accept, reject, export, proof)
     mcp BOOK.json       Let an AI tool read a studio book, check it and leave suggestions
     program <action>    Coordinate private book tasks and compile scoped HTML proofs
@@ -364,6 +366,9 @@ ${bold(BRAND)} v${VERSION} — AI-native author operating system
 // ── Dispatch ─────────────────────────────────────────────────────────
 
 switch (command) {
+  case 'book':
+    try { log(book(args.slice(1))); } catch (error) { err(error.message); process.exitCode = 1; }
+    break;
   case 'desk':
   case 'program':
     try { log(JSON.stringify((command === 'desk' ? desk : publicationProgram)(args.slice(1)), null, 2)); }

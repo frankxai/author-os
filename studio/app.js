@@ -1,4 +1,4 @@
-import { MODES, allowed, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
+import { LANES, ruleOf, MODES, allowed, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
 import { scan, examine, namesOf } from './core/continuity.js';
 import { readFile } from './core/import.js';
 import { ROLES, brief, parseReply } from './core/briefs.js';
@@ -189,11 +189,11 @@ $('shelf').addEventListener('click', attempt(async e => {
 }));
 function load(next) {
   view = current(next);
-  book = next; book.studio = cleanStudio(next.studio, view.chapters.length);
+  book = next; book.studio = cleanStudio(next.studio, view.chapters.length); book.studio.mode = ruleOf(book) || book.studio.mode;
   job++; clearTimeout(examineTimer); guessing = false; // A scan of the previous book must not answer for this one.
   const s = studio();
   while (s.titles.length < view.chapters.length) s.titles.push(`Chapter ${s.titles.length + 1}`);
-  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode; document.title = `${bookTitle()}, Author Studio`;
+  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode; $('mode').disabled = book.lane === 'author'; $('mode').title = book.lane ? LANES[book.lane].rule : ''; document.title = `${bookTitle()}, Author Studio`;
 }
 // `fresh` is false for a book that is already on this device: only looking at it must not count as a change.
 function begin(next, { mine = hold(), file = null, fresh = true } = {}) {
@@ -423,7 +423,7 @@ function checkPanel() {
 function editorsPanel() {
   const s = studio(), rule = MODES[s.mode];
   const cards = s.proposals.map((p, i) => `<article class="card"><h3>${h(ROLES[p.agent]?.name || p.agent)}</h3><blockquote><small>${h(s.titles[p.chapter - 1] || `Chapter ${p.chapter}`)}</small>${p.kind === 'edit' ? `<del>${h(p.before)}</del> <ins>${h(p.after) || '(cut)'}</ins>` : h(p.before)}</blockquote>${p.note ? `<p class="ask">${h(p.note)}</p>` : ''}${p.reason && p.reason !== p.note ? `<p class="fine" style="margin-top:6px">${h(p.reason)}</p>` : ''}<div class="row">${p.kind === 'edit' ? `<button class="solid small" data-accept="${i}">Accept</button><button class="quiet small" data-decline="${i}">Decline</button>` : `<button class="solid small" data-look="${i}">Show me</button><button class="quiet small" data-done="${i}">Done</button>`}</div></article>`).join('');
-  return `<h2>Bring your own AI editor</h2><p class="fine">Copy a brief into Claude, ChatGPT, Gemini or a local model. Paste the answer back. Current rule: ${h(rule.label.toLowerCase())}.</p>
+  return `<h2>Call in an editor</h2><p class="fine">Copy a brief into the AI you use: Claude, ChatGPT, Gemini or a local model. Paste the answer back. Current rule: ${h(rule.label.toLowerCase())}.</p>
 ${cards ? `<h3 style="margin-top:20px">Waiting for you</h3>${cards}` : ''}
 <div class="roles" role="group" aria-label="Choose an editor">${Object.entries(ROLES).map(([k, r]) => `<button data-role="${k}" aria-pressed="${role === k}"><b>${r.name}</b><span>${r.job}</span></button>`).join('')}</div>
 <label for="ask-it">What should it look at? (optional)</label><textarea id="ask-it" placeholder="The argument in the middle feels slow to me."></textarea>

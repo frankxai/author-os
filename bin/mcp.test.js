@@ -24,7 +24,7 @@ test('no tool can accept a suggestion or change the manuscript', async t => {
   const { file, call, read } = setup(t, 'draft');
   const before = current(read()).chapters;
   const { result } = await answer(file, { id: 1, method: 'tools/list' });
-  assert.deepEqual(result.tools.map(x => x.name), ['get_book', 'read_chapter', 'series_facts', 'check_continuity', 'suggest']);
+  assert.deepEqual(result.tools.map(x => x.name), ['get_book', 'read_chapter', 'series_facts', 'check_continuity', 'check_claims', 'suggest']);
   assert.equal((await call('suggest', edit)).isError, undefined);
   assert.deepEqual(current(read()).chapters, before);
   assert.equal(read().studio.proposals.length, 1);

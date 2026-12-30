@@ -12,6 +12,7 @@ function fixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'author-os-plugin-'));
   fs.mkdirSync(path.join(dir, 'plugin'));
   fs.cpSync(path.join(ROOT, 'skills'), path.join(dir, 'skills'), { recursive: true });
+  fs.cpSync(path.join(ROOT, '.codex/agents'), path.join(dir, '.codex/agents'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(dir, 'package.json'));
   fs.copyFileSync(path.join(ROOT, 'plugin/plugin.source.json'), path.join(dir, 'plugin/plugin.source.json'));
   return dir;
@@ -69,4 +70,18 @@ test('a removed skill leaves a stale generated directory that is reported', () =
   write(dir);
   fs.mkdirSync(path.join(dir, 'plugin/skills/gone'));
   assert.deepEqual(staleFiles(dir), ['plugin/skills/gone']);
+});
+
+test('every editor becomes a read-only Claude agent, and an edited source is stale', () => {
+  const files = buildFiles(ROOT), agents = Object.keys(files).filter((f) => f.startsWith('plugin/agents/'));
+  assert.equal(agents.length, fs.readdirSync(path.join(ROOT, '.codex/agents')).length);
+  for (const f of agents) {
+    assert.doesNotMatch(files[f].match(/^tools: (.*)$/m)[1], /Write|Edit|Bash/);
+    assert.doesNotMatch(files[f], /skills\/[a-z-]+\.md/);
+  }
+  const dir = fixture();
+  write(dir);
+  fs.appendFileSync(path.join(dir, 'plugin/agents/book-reader.md'), 'x');
+  fs.writeFileSync(path.join(dir, '.claude/agents/gone.md'), 'x');
+  assert.deepEqual(staleFiles(dir), ['plugin/agents/book-reader.md', '.claude/agents/gone.md']);
 });

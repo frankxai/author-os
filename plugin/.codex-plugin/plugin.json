@@ -1,7 +1,7 @@
 {
   "name": "author-os",
-  "version": "0.3.0",
-  "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
+  "version": "0.4.0",
+  "description": "Take a book from first note to devoted readers: an editorial room, claim checks, story structure, line editing, reader reports and publishing preparation.",
   "author": {
     "name": "FrankX",
     "url": "https://frankx.ai"
@@ -22,8 +22,8 @@
     "developerName": "FrankX",
     "category": "Productivity",
     "websiteURL": "https://github.com/frankxai/author-os",
-    "shortDescription": "Structure, revise and prepare a book",
-    "longDescription": "Five skills from the AuthorOS repository: outline a story and its scenes, build characters from motivation and voice, line-edit prose and remove generated-text patterns, prepare a manuscript for epub, PDF and web, and coordinate production tasks and budgets with the author-os program command. The skills are instructions only and publish nothing; the author approves every change.",
+    "shortDescription": "Write a book readers pass on",
+    "longDescription": "Skills, nine read-only editors and a guard from the AuthorOS repository. Choose who writes the book before drafting, then follow one next step at a time to a checked e-book. Also outline a story and its scenes, build characters from motivation and voice, line-edit prose and remove generated-text patterns, prepare a manuscript for epub, PDF and web, and coordinate production tasks and budgets with the author-os program command. Nothing is published; the author approves every change. In Claude Code the guard stops AI from writing into a book the author writes alone.",
     "capabilities": [
       "Story structure",
       "Character development",
