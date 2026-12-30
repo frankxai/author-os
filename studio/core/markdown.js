@@ -4,6 +4,11 @@ import { escapeHtml as h } from './world.js';
 // A fenced example. One that is never closed is not a fence: its text is prose, and is read and checked as prose.
 export const FENCE = /^ {0,3}(`{3,}|~{3,})[^\n`]*\n((?:.*\n)*?) {0,3}\1[`~]*[ \t]*$/gm;
 
+// Working comments are never printed. One shown inside inline code is an example, so it stays.
+const COMMENT = /(?<![`\\])(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)|<!--([\s\S]*?)-->/g;
+export const comments = text => [...text.matchAll(COMMENT)].filter(m => !m[1]).map(m => m[2]);
+export const uncomment = text => text.replace(COMMENT, (all, code) => code ? all : '');
+
 // Marks can overlap (***both***, **one *two***), but an e-book refuses crossed tags, so each is closed in order.
 const nest = html => {
   const open = [];
@@ -51,7 +56,7 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
     const again = order.includes(name); if (!again) order.push(name);
     return `<sup><a epub:type="noteref" role="doc-noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;
   }).replace(/\ue004(\d+)\ue005/g, (_, i) => literal[i]);
-  let text = markdown.replace(/\r/g, '').replace(/[\ue000-\ue005]/g, '').replace(FENCE, (_, mark, code) => `\n\n\ue003${codes.push(code) - 1}\n\n`).replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
+  let text = uncomment(markdown.replace(/\r/g, '').replace(/[\ue000-\ue005]/g, '').replace(FENCE, (_, mark, code) => `\n\n\ue003${codes.push(code) - 1}\n\n`)).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
   text = text.replace(/^\[\^([^\]]+)\]:[ \t]*(.*(?:\n(?:[ \t]*\n)*[ \t]{2,}\S.*)*)/gm, (_, name, body) => { notes.set(name, body); return ''; });
   const out = [];
   let first = true;
@@ -61,7 +66,29 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
     if (/^\s*(?:>|[-*+]\s|\d+[.)]\s|\|)/.test(lines[0])) return [block];
     const at = lines.findIndex((l, i) => i && /^\s*(?:>|[-*+]\s|1[.)]\s)/.test(l));
     return at < 0 ? [block] : [lines.slice(0, at).join('\n'), lines.slice(at).join('\n')];
-  });
+  }).reduce((all, block) => {
+    // An indented block under a list still belongs to its last item.
+    if (all.length && item.test(all.at(-1)) && /^(?: {2,}|\t)\s*\S/.test(block)) all[all.length - 1] += `\n\n${block}`; else all.push(block);
+    return all;
+  }, []);
+  const item = /^\s*(?:[-*+]|\d+[.)])\s+/, deep = line => line.match(/^ */)[0].length;
+  // Steps and their substeps: a deeper marker opens a list inside the item above it, and each level keeps its own kind and numbers.
+  const list = block => {
+    const lines = block.split('\n').map(l => l.replace(/^[ \t]+/, s => s.replace(/\t/g, '    '))), base = deep(lines[0]), lists = [];
+    for (const line of lines) {
+      if (item.test(line) && deep(line) < base + 2) {
+        const from = line.match(/^\s*(\d+)/)?.[1], tag = from ? 'ol' : 'ul';
+        if (lists.at(-1)?.tag !== tag) lists.push({ tag, from, items: [] });
+        lists.at(-1).items.push([line.replace(item, '')]);
+      } else lists.at(-1).items.at(-1).push(line);
+    }
+    return lists.map(({ tag, from, items }) => `<${tag}${from && +from !== 1 ? ` start="${+from}"` : ''}>${items.map(all => {
+      const at = all.findIndex((l, i) => i && (!l.trim() || item.test(l))), rest = at < 0 ? [] : all.slice(at), inner = [], edge = Math.min(...rest.filter(l => l.trim()).map(deep));
+      const words = inline((at < 0 ? all : all.slice(0, at)).join('\n'));
+      if (rest.some(l => l.trim())) render(rest.map(l => l.slice(edge)).join('\n'), inner);
+      return `<li>${words}${inner.join('')}</li>`;
+    }).join('')}</${tag}>`).join('');
+  };
   const render = (source, into) => {
     for (const raw of apart(source)) {
       const block = raw.replace(/^\n+|\s+$/g, '');
@@ -85,12 +112,7 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
         const [top, , ...rest] = rows, names = cells(top);
         into.push(`<table><thead><tr>${names.map(c => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rest.map(r => { const c = cells(r); return `<tr>${names.map((_, i) => i ? `<td>${inline(c[i] || '')}</td>` : `<th scope="row">${inline(c[0])}</th>`).join('')}</tr>`; }).join('')}</tbody></table>`); first = true; continue;
       }
-      const item = /^\s*(?:[-*+]|\d+[.)])\s+/;
-      if (item.test(block)) {
-        const from = block.match(/^\s*(\d+)/)?.[1], tag = from ? 'ol' : 'ul', items = [];
-        for (const line of block.split('\n')) if (item.test(line)) items.push(line.replace(item, '')); else items[items.length - 1] += `\n${line}`;
-        into.push(`<${tag}${from && +from !== 1 ? ` start="${+from}"` : ''}>${items.map(i => `<li>${inline(i)}</li>`).join('')}</${tag}>`); first = true; continue;
-      }
+      if (item.test(block)) { into.push(list(block)); first = true; continue; }
       into.push(`<p${first ? ' class="first"' : ''}>${inline(block)}</p>`); first = false;
     }
   };

@@ -113,8 +113,9 @@ function compare({ f, events, book, view }) {
 export function state(dir, opened = open(dir)) {
   const { f, events, lane, title, editor, form, book, view } = opened, chapters = view?.chapters || [];
   const verdicts = new Map(events.filter(e => e.type === 'claim').map(e => [e.id, e]));
-  // What a reviewer found by reading, beyond what patterns can see. It stands for as long as the words do.
-  const flagged = events.filter(e => e.type === 'flag' && chapters[e.chapter - 1]?.includes(e.quote)).map(e => ({ id: claimId(`flag ${e.quote}`), chapter: e.chapter, kinds: ['flag'], text: e.quote, why: e.why, by: e.by, sourced: false, blocking: true }));
+  // What a reviewer found by reading, beyond what patterns can see. It stands for as long as the words do, in whichever chapter they now are.
+  const flat = s => s.replace(/\s+/g, ' ').trim(), pages = chapters.map(flat), where = e => pages[e.chapter - 1]?.includes(flat(e.quote)) ? e.chapter : pages.findIndex(p => p.includes(flat(e.quote))) + 1;
+  const flagged = events.filter(e => e.type === 'flag' && where(e)).map(e => ({ id: claimId(`flag ${e.quote}`), chapter: where(e), kinds: ['flag'], text: e.quote, why: e.why, by: e.by, sourced: false, blocking: true }));
   const claims = [...scanClaims(chapters, { lived: lane === 'house', fiction: form === 'fiction' }), ...flagged].map(c => {
     const v = verdicts.get(c.id), verdict = v?.verdict || 'open';
     // A licence question is settled only by "cleared", and an unfinished mark only by finishing the sentence.

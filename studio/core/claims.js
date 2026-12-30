@@ -2,7 +2,7 @@
 // scenes, unfinished marks and text that needs a licence. It reads patterns. It never says a claim is true.
 import { sha256 } from './sha256.js';
 import { announces } from './habits.js';
-import { FENCE } from './markdown.js';
+import { FENCE, comments, uncomment } from './markdown.js';
 
 const NUM = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion)(?:-\\w+)?';
 const UNIT = '(?:%|percent|per cent|x\\b|×|times\\b|million|billion|trillion|thousand|hours?|minutes?|seconds?|milliseconds?|ms\\b|days?|weeks?|months?|years?|decades?|centuries|watts?|kw|mw|tokens?|neurons?|people|subjects?|participants?|users|dollars|euros|to one\\b|degrees?|points?|studies|countries)';
@@ -67,8 +67,8 @@ function inChapter(text, chapter, { lived }) {
   text = text.replace(/\r/g, '').replace(FENCE, '\n\n'); // printed code is an example, not a statement
   if (WORKING.test(text)) add(['working'], text.match(WORKING)[0]);
   // Marks hide in comments, so they are read before comments are dropped.
-  for (const m of text.matchAll(/<!--([\s\S]*?)-->/g)) if (MARK.test(m[1])) add([unfinished(m[1]) && 'mark', LICENCE.test(m[1]) && 'licence'].filter(Boolean), m[1]);
-  const parts = blocks(text.replace(/<!--[\s\S]*?-->/g, '')), refs = new Set(), notes = new Map();
+  for (const c of comments(text)) if (MARK.test(c)) add([unfinished(c) && 'mark', LICENCE.test(c) && 'licence'].filter(Boolean), c);
+  const parts = blocks(uncomment(text)), refs = new Set(), notes = new Map();
   for (const [i, b] of parts.entries()) {
     if (b.type === 'note') {
       if (notes.has(b.name)) add(['note'], `[^${b.name}] is defined twice`);
@@ -84,8 +84,10 @@ function inChapter(text, chapter, { lived }) {
     }
     if (b.type === 'note') { add([...(unfinished(b.text) ? ['mark'] : []), 'citation', ...(LICENCE.test(bare(b.text)) ? ['licence'] : [])], b.text, { note: b.name, sourced: true }); continue; }
     if (lived && LIVED.test(b.text)) add(['lived'], b.text, { id: claimId(`scene ${b.text}`) }) /* its own id: a source for the figure in it must not settle the memory */;
+    // Lyrics and translations quoted in a sentence need the same permission. The word counts around the quotation, not in it.
+    const borrowed = LICENCE.test(bare(b.text).replace(/“[^”]*”|"[^"]*"/g, ' '));
     for (const s of sentences(b.text)) {
-      const kinds = [unfinished(s) && 'mark', /TK-PERMISSION/.test(bare(s)) && 'licence', NUMBER.test(s) && 'number', (STUDY.test(s) || SCIENCE.test(s)) && 'study', (quoted(s) || SAID.test(s)) && 'quote', OVER.test(s) && 'overclaim'].filter(Boolean);
+      const quote = quoted(s) || SAID.test(s), kinds = [unfinished(s) && 'mark', (/TK-PERMISSION/.test(bare(s)) || (quote && borrowed)) && 'licence', NUMBER.test(s) && 'number', (STUDY.test(s) || SCIENCE.test(s)) && 'study', quote && 'quote', OVER.test(s) && 'overclaim'].filter(Boolean);
       if (announces(s)) add(['announced'], s, { id: claimId(`announced ${s}`) }) /* its own id: checking a figure does not earn the line */;
       add(kinds, s, { sourced: /\[\^|\]\(https?:/.test(s) || /\[\^/.test(b.text) });
     }
@@ -99,7 +101,7 @@ function inChapter(text, chapter, { lived }) {
 export function repeats(chapters, size = 8) {
   const seen = new Map(), out = [];
   chapters.forEach((text, c) => {
-    const words = blocks(text.replace(/<!--[\s\S]*?-->/g, '')).filter(b => b.type === 'text').map(b => b.text).join(' \u0000 ').replace(/\[\^[^\]]+\]/g, '').split(/\s+/).filter(Boolean), key = words.map(w => w.toLowerCase().replace(/[^\p{L}\p{N}\u0000]/gu, ''));
+    const words = blocks(uncomment(text)).filter(b => b.type === 'text').map(b => b.text).join(' \u0000 ').replace(/\[\^[^\]]+\]/g, '').split(/\s+/).filter(Boolean), key = words.map(w => w.toLowerCase().replace(/[^\p{L}\p{N}\u0000]/gu, ''));
     for (let i = 0; i + size <= key.length; i++) {
       const k = key.slice(i, i + size).join(' ');
       if (k.includes('\u0000')) continue;

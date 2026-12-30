@@ -103,6 +103,10 @@ test('a claim is settled by a source, reopens when the sentence changes, and pri
   assert.ok(open_().some(c => c.text.includes('60 percent') && c.kinds.includes('number')));
   run('flag', dir, '2', 'when they came back', '--why', 'Who are they?', '--by', 'reader');
   assert.equal(open_().filter(c => c.kinds[0] === 'flag').length, 1);
+  const two = fs.readFileSync(file(2), 'utf8'), one = fs.readFileSync(file(1), 'utf8');
+  fs.writeFileSync(file(2), two.replace('when they came back', 'later')); fs.writeFileSync(file(1), `${one}\n\nIt was dark when they\ncame back.\n`); run('sync', dir, '--by', 'line');
+  assert.deepEqual(open_().filter(c => c.kinds[0] === 'flag').map(c => c.chapter), [1]); // moved and rewrapped, still open
+  fs.writeFileSync(file(2), two); fs.writeFileSync(file(1), one); run('sync', dir, '--by', 'line');
   assert.throws(() => run('flag', dir, '2', 'not there', '--why', 'x', '--by', 'reader'), /exact words/);
 });
 
@@ -412,4 +416,23 @@ test('lists keep their numbers, escaped notes are text, and an epigraph is found
   const story = s => scanClaims([s], { fiction: true }).filter(c => c.blocking).length;
   for (const s of ['> A borrowed line. — Some Author', '> A borrowed line\n> — Some Author', '> A borrowed line. —J. R. Writer, *Book*']) assert.equal(story(s), 1, s);
   assert.equal(story('> I waited for you — all night, and then I left.'), 0);
+});
+
+test('substeps stay inside their step, and inline code may show a comment', () => {
+  const html = s => chapterHtml(s).html.replace(/\n/g, '');
+  assert.equal(html('1. Turn.\n   - Left.\n   - Right.\n2. Open.'), '<ol><li>Turn.<ul><li>Left.</li><li>Right.</li></ul></li><li>Open.</li></ol>');
+  assert.equal(html('- One\n\t3. Three\n\t\t- Deep\n- Two\n  goes on'), '<ul><li>One<ol start="3"><li>Three<ul><li>Deep</li></ul></li></ol></li><li>Two goes on</li></ul>');
+  assert.equal(html('1. Turn.\n\n   Slowly.\n\n   - Left.\n\n2. Open.'), '<ol><li>Turn.<p class="first">Slowly.</p><ul><li>Left.</li></ul></li></ol><ol start="2"><li>Open.</li></ol>');
+  assert.equal(html('- a\n1. b'), '<ul><li>a</li></ul><ol><li>b</li></ol>');
+  assert.equal(html('Use `<!-- TODO -->` here.<!-- `gone` -->'), '<p class="first">Use <code>&lt;!-- TODO --&gt;</code> here.</p>');
+  assert.deepEqual(scanClaims(['Use `<!-- TODO -->` here.']), []);
+  assert.deepEqual(scanClaims(['Text.<!-- TODO -->'])[0].kinds, ['mark']);
+});
+
+test('quoted lyrics need permission inside a paragraph too', () => {
+  const kinds = (s, o) => scanClaims([s], o).flatMap(c => c.kinds);
+  const song = 'He knew the lyrics by heart. “The river takes the road away tonight,” it began.';
+  assert.deepEqual(kinds(song), ['licence', 'quote']);
+  assert.deepEqual(kinds(song, { fiction: true }), ['licence']);
+  assert.deepEqual(kinds('“I never read the lyrics to that song,” she said.', { fiction: true }), []);
 });
