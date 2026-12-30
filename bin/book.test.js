@@ -260,6 +260,7 @@ test('the line reader marks and asks, and never offers words', t => {
   assert.deepEqual(lines.map(l => l.kind), ['rhythm', 'crutch']);
   for (const l of lines) { assert.ok(flat.includes(l.quote) || l.quote.startsWith('Moreover')); assert.match(l.ask, /\?|Read it aloud/); assert.ok(!('after' in l)); }
   assert.match(book(['lines', dir]), /The author finds the words/);
+  const small = setup(t, 'house', ['# A\n\n## A room at 2 AM\n\nI made tea.\n']); assert.deepEqual(small.run('lines', small.dir).lines.map(l => l.kind), ['clock']);
   const long = 'She walked along the river until the lamps went out behind her and the town was only a sound. '.repeat(30), short = 'She ran. He fell. It rained. '.repeat(90);
   const b = setup(t, 'house', [`# A\n\n${long}`, `# B\n\n${short}`]); assert.deepEqual(b.run('lines', b.dir).drift.map(d => d.chapter), [1, 2]);
 });

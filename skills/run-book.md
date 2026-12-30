@@ -44,7 +44,7 @@ The lane is part of the book's first hash and cannot be switched. A house draft 
 
 Two kinds of line lose a reader faster than a dull one: the insight that announces itself ("This changes everything") and the epiphany with a clock on it ("At 2 AM, everything shifted"). `book claims` lists them, and Edit or Revise stays open until each is gone. Do not swap in a quieter phrase. Ask what happened on the page that lets the reader get there alone, and if nothing did, send the passage back to the architect. The editor may keep one with `kept` and a reason, because a character can say it, or mean it as a joke. The scan knows the common shapes. The architect catches the rest.
 
-`author-os book lines DIR` marks stock phrases, props such as "Moreover", runs of same-length sentences, repeated openings and chapters that sound unlike the rest, or unlike `--voice FILE`. It quotes and asks. It never offers words, in either lane.
+`author-os book lines DIR` marks stock phrases, props such as "Moreover", runs of same-length sentences, repeated openings, turning points at 2 AM and chapters that sound unlike the rest, or unlike `--voice FILE`. It quotes and asks. It never offers words, in either lane.
 
 ## Make readers carry it
 

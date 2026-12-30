@@ -4,6 +4,8 @@ import { habits } from './habits.js';
 import { blocks, sentences } from './claims.js';
 
 const CRUTCH = /(?:^|(?<=[.!?]["”’)]*\s))(?:Moreover|Furthermore|Additionally|In addition|Importantly|Notably|Ultimately|In essence|In conclusion|In summary|To put it simply|Simply put|That said|With that in mind|At its core|At the end of the day|In today['’]s|In a world where|It(?:['’]s| is) (?:important|worth|crucial|essential) (?:to )?(?:note|noting|remember|remembering|mention|mentioning))\b[^.!?\n]*/g;
+// The small-hours turning point, which one sentence rarely gives away. A line to look at, not a fault.
+const CLOCK = /\b(?:[1-4]|one|two|three|four)(?::\d\d)? ?(?:a\.m\.|am\b|in the morning\b)/i;
 const length = s => (s.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 const text = markdown => blocks(markdown.replace(/<!--[\s\S]*?-->/g, '')).filter(b => b.type === 'text' && !/^\s*\|/.test(b.text)).map(b => b.text.replace(/\[\^[^\]]+\]/g, ''));
 const clip = s => s.replace(/\s+/g, ' ').trim();
@@ -28,6 +30,8 @@ export function readLines(markdown, chapter = 1) {
     }
     list.forEach((s, i) => { if (size[i] > 70) add('long', `A sentence of ${size[i]} words`, 'Where would a listener need to breathe?', s); });
   }
+  const hour = blocks(markdown).filter(b => b.type !== 'note' && CLOCK.test(b.text));
+  if (hour.length) add('clock', 'A turn in the small hours', 'Does the hour do any work, or is it borrowed drama?', sentences(hour[0].text).find(s => CLOCK.test(s)) || hour[0].text);
   const first = parts.map(p => (p.match(/^[^\p{L}"“]*([\p{L}'’]+)/u) || [])[1]?.toLowerCase());
   for (let i = 0; i < first.length;) {
     let j = i; while (first[i] && first[j + 1] === first[i]) j++;
