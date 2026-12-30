@@ -15,9 +15,9 @@ function stored(value) {
 export function desk([action, file, ...args]) {
   check(string(file), 'desk init|show|check|accept|reject|export|proof BOOK ...');
   if (action === 'init') {
-    const [title, ...paths] = args;
+    const lane = args.find(a => a.startsWith('--lane='))?.slice(7), [title, ...paths] = args.filter(a => !a.startsWith('--lane='));
     const original = paths.map(p => fs.readFileSync(p, 'utf8'));
-    const book = create(title, original);
+    const book = create(title, original, lane);
     save(file, stored(book));
     return { title, revision: book.head, chapters: original.length };
   }

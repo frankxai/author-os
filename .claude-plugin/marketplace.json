@@ -1,6 +1,6 @@
 {
   "name": "author-os",
-  "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
+  "description": "Run a book with AI from first note to release: author and house lanes, read-only editors, claim checks, story structure, line editing and publishing preparation.",
   "owner": {
     "name": "FrankX",
     "url": "https://frankx.ai"
@@ -9,8 +9,8 @@
     {
       "name": "author-os",
       "source": "./plugin",
-      "description": "Book-writing skills for coding agents: story structure, character work, line editing, publishing preparation and task coordination.",
-      "version": "0.3.0"
+      "description": "Run a book with AI from first note to release: author and house lanes, read-only editors, claim checks, story structure, line editing and publishing preparation.",
+      "version": "0.4.0"
     }
   ]
 }

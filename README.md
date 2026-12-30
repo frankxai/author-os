@@ -72,11 +72,30 @@ Codex has project agent definitions. In Antigravity use the role text in separat
 
 > Use author-room to turn [notes] into a short book for [one reader]. Give me two openings with different stakes, an ending worth earning and a chapter map. Mark what needs an interview or a source. Let me choose the opening before drafting chapter one. Save private work under private-books/.
 
+## Run a whole book
+
+Decide who writes it before anyone writes. In the **author lane** you write every sentence and AI may only ask, attack, mark and check. In the **house lane** AI drafts and edits, and the book carries that declaration. The choice is part of the book's first hash, so it cannot be switched later.
+
+```bash
+node bin/author.js book start private-books/bread --title "Bread" --lane author --editor "Ana"
+node bin/author.js book next private-books/bread     # where it is, what blocks it, the one next step
+node bin/author.js book claims private-books/bread --open
+node bin/author.js book build private-books/bread bread.epub
+```
+
+`book next` reads the text and the record; nobody types a status. A release needs every number, study, quotation, citation, private scene and licence question settled, and your sign-off on that exact version. In the author lane it also needs twelve outside readers. [How to run a book](skills/run-book.md) has both paths. In Claude Code a guard refuses AI edits to an author-lane manuscript and asks you before a decision is recorded in your name. It checks file edits exactly and shell commands by reading them, so it stops the usual routes, not a determined one.
+
+For a novel add `--fiction`: dialogue and invented facts need no source, but epigraphs, notes and permissions do, and continuity is checked again after every change.
+
+The claim scan finds what needs a source. It cannot say what is true, and it misses history, biography and arithmetic between sentences.
+
 ## Choose the smallest team that helps
 
 | Role | Assignment | What comes back |
 |---|---|---|
 | [Architect](.codex/agents/architect.toml) | Remove a scene in thought | The later payoff that breaks |
+| [Interviewer](.codex/agents/interviewer.toml) | Ask, never write | The author's own words and what is still unanswered |
+| [Skeptic](.codex/agents/skeptic.toml) | Attack the argument | The objection the book never answers |
 | [Drafter](.codex/agents/drafter.toml) | Write toward one irreversible choice | A scene and one line to defend |
 | [Voice editor](.codex/agents/voice.toml) | Compare against the author's own samples | A change that preserves an individual voice |
 | [Continuity editor](.codex/agents/continuity.toml) | Reconstruct who knows what when | Two passages in tension |
@@ -100,6 +119,6 @@ Use [publication programs](docs/PUBLICATION-PROGRAM.md) for task budgets, select
 
 The [optional semantic index](memory/memsearch-sqlite.py) uses Gemini embeddings. Keep private work local unless permission covers that service. Start with literal search.
 
-Claude Code and Codex plugin manifests are generated from [plugin metadata](plugin/plugin.source.json) and skills/*.md. The two project skills and seven agent definitions above use the full checkout. Run `npm run build:plugin` after changing plugin sources, then `npm test` and `node scripts/build-plugin.mjs --check`.
+Claude Code and Codex plugin manifests are generated from [plugin metadata](plugin/plugin.source.json) and skills/*.md. The nine agent definitions above are also generated as read-only Claude Code agents in `.claude/agents` and the plugin. The two project skills use the full checkout. Run `npm run build:plugin` after changing plugin sources or .codex/agents, then `npm test` and `node scripts/build-plugin.mjs --check`.
 
 [Architecture](docs/ARCHITECTURE.md) · [Ecosystem](docs/ECOSYSTEM.md) · [Arcanean AuthorOS](https://github.com/frankxai/arcanea-author) · [MIT license](LICENSE)

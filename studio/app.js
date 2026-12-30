@@ -1,4 +1,4 @@
-import { MODES, allowed, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
+import { LANES, ruleOf, MODES, allowed, create, current, decide, authorEdit, addChapter, rebase, continues, hash, countWords } from './core/book.js';
 import { scan, examine, namesOf } from './core/continuity.js';
 import { readFile } from './core/import.js';
 import { ROLES, brief, parseReply } from './core/briefs.js';
@@ -189,11 +189,11 @@ $('shelf').addEventListener('click', attempt(async e => {
 }));
 function load(next) {
   view = current(next);
-  book = next; book.studio = cleanStudio(next.studio, view.chapters.length);
+  book = next; book.studio = cleanStudio(next.studio, view.chapters.length); book.studio.mode = ruleOf(book) || book.studio.mode;
   job++; clearTimeout(examineTimer); guessing = false; // A scan of the previous book must not answer for this one.
   const s = studio();
   while (s.titles.length < view.chapters.length) s.titles.push(`Chapter ${s.titles.length + 1}`);
-  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode; document.title = `${bookTitle()}, Author Studio`;
+  $('title').value = bookTitle(); drawNext(); $('mode').value = s.mode; $('mode').disabled = book.lane === 'author'; $('mode').title = book.lane ? LANES[book.lane].rule : ''; document.title = `${bookTitle()}, Author Studio`;
 }
 // `fresh` is false for a book that is already on this device: only looking at it must not count as a change.
 function begin(next, { mine = hold(), file = null, fresh = true } = {}) {

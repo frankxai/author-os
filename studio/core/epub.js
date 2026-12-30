@@ -26,12 +26,12 @@ export function zip(files) {
 const clean = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 const paragraphs = text => clean(text).replace(/\r/g, '').split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean);
 const body = text => { let first = true; return paragraphs(text).map(p => { if (/^[*#\s·•–—-]{1,9}$/.test(p)) { first = true; return '<hr/>'; } const c = first ? ' class="first"' : ''; first = false; return `<p${c}>${emphasise(h(p))}</p>`; }).join('\n'); };
-const CSS = `body{font-family:serif;line-height:1.5;margin:5%}p{margin:0;text-indent:1.4em}p.first{text-indent:0}h1,h2{font-weight:normal;text-align:center;line-height:1.2;margin:18% 0 12%}hr{border:0;margin:1.6em auto;width:30%;border-top:1px solid}.by,.note p{text-align:center;text-indent:0}.note{margin-top:20%;font-size:.95em}.cover{margin:0;text-align:center}.cover img{max-width:100%;height:auto}`;
+const CSS = `body{font-family:serif;line-height:1.5;margin:5%}p{margin:0;text-indent:1.4em}p.first{text-indent:0}h1,h2{font-weight:normal;text-align:center;line-height:1.2;margin:18% 0 12%}hr{border:0;margin:1.6em auto;width:30%;border-top:1px solid}.by,.note p{text-align:center;text-indent:0}.note{margin-top:20%;font-size:.95em}blockquote{margin:1.2em 1.5em}blockquote p{text-indent:0}h3,h4,h5,h6{font-weight:normal;font-style:italic;line-height:1.3;margin:1.8em 0 .7em}sup{font-size:.7em;line-height:0}.notes{margin-top:3em;font-size:.85em}.notes aside{margin:0 0 .6em}.cover{margin:0;text-align:center}.cover img{max-width:100%;height:auto}`;
 
 export function epub({ title, author = '', chapters, cover, id, lang = 'en', note = '', modified = new Date().toISOString() }) {
   const t = h(clean(title)), by = h(clean(author)), uid = `urn:uuid:${h(id)}`, stamp = modified.slice(0, 19) + 'Z';
   const page = (name, inner, type = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${h(lang)}" xml:lang="${h(lang)}"><head><title>${name}</title><link rel="stylesheet" type="text/css" href="book.css"/></head><body${type ? ` epub:type="${type}"` : ''}>${inner}</body></html>`;
-  const items = chapters.map((c, i) => ({ file: `chapter-${i + 1}.xhtml`, id: `c${i + 1}`, name: h(clean(c.title || `Chapter ${i + 1}`)), text: c.text }));
+  const items = chapters.map((c, i) => ({ file: `chapter-${i + 1}.xhtml`, id: `c${i + 1}`, name: h(clean(c.title || `Chapter ${i + 1}`)), text: c.text, html: c.html }));
   const jpeg = cover && cover[0] === 0xff, art = cover ? `cover.${jpeg ? 'jpg' : 'png'}` : '';
   const files = [['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'],
@@ -39,7 +39,7 @@ export function epub({ title, author = '', chapters, cover, id, lang = 'en', not
     ['book/nav.xhtml', page('Contents', `<nav epub:type="toc" id="toc"><h2>Contents</h2><ol>${items.map(c => `<li><a href="${c.file}">${c.name}</a></li>`).join('')}</ol></nav>`)],
     ['book/book.css', CSS],
     ['book/title.xhtml', page(t, `<h1>${t}</h1>${by ? `<p class="by">${by}</p>` : ''}`, 'frontmatter')],
-    ...items.map(c => [`book/${c.file}`, page(c.name, `<h2>${c.name}</h2>\n${body(c.text)}`, 'bodymatter')])];
+    ...items.map(c => [`book/${c.file}`, page(c.name, `<h2>${c.name}</h2>\n${c.html ?? body(c.text)}`, 'bodymatter')])];
   if (art) files.push([`book/${art}`, cover], ['book/cover.xhtml', page('Cover', `<div class="cover"><img src="${art}" alt="Cover of ${t}${by ? ` by ${by}` : ''}"/></div>`, 'cover')]);
   if (note) files.push(['book/made.xhtml', page('How this was made', `<div class="note"><p>${h(clean(note))}</p></div>`, 'backmatter')]);
   return zip(files);
