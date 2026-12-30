@@ -66,8 +66,9 @@ function append(file, events, event) {
   events.push(full);
   return full;
 }
+// The same lock the desk and the connected editors take, so none of them can overwrite another's change.
 function locked(f, run) {
-  const lock = path.join(f.dir, '.lock');
+  const lock = `${fs.existsSync(f.book) ? fs.realpathSync(f.book) : f.book}.lock`;
   try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? Error(`Another command is using this book. If none is, remove ${lock}`) : e; }
   try { return run(); } finally { fs.rmSync(lock, { force: true }); }
 }
@@ -75,7 +76,14 @@ function saveBook(file, book) {
   const temp = `${file}.${randomUUID()}`;
   try { fs.writeFileSync(temp, JSON.stringify(book, null, 2) + '\n', { mode: 0o600, flag: 'wx' }); fs.renameSync(temp, file); } finally { fs.rmSync(temp, { force: true }); }
 }
-const chapterFiles = f => fs.existsSync(f.text) ? fs.readdirSync(f.text).filter(n => n.endsWith('.md')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
+const byName = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+const chapterFiles = f => fs.existsSync(f.text) ? fs.readdirSync(f.text).filter(n => n.endsWith('.md')).sort(byName) : [];
+// A chapter added in the studio needs a file that sorts after the last one, whatever the author calls the files.
+function nextFile(names, n) {
+  const last = names.at(-1), plain = `${String(n).padStart(2, '0')}-chapter.md`;
+  const bumped = last?.replace(/^(\D*)(\d+).*$/, (_, word, digits) => `${word}${String(+digits + 1).padStart(digits.length, '0')}.md`);
+  return !last ? plain : [plain, bumped].find(name => byName(last, name) < 0) || `${last.slice(0, -3)}z-${plain}`;
+}
 
 export function open(dir) {
   const f = files(path.resolve(dir));
@@ -216,7 +224,7 @@ const ACTIONS = {
     if (old && !changed.length && !pulled.length) return { changed: [], revision: view.revision };
     if (!old) changed.unshift(1);
     if (changed.length) saveBook(f.book, book);
-    for (const n of pulled) fs.writeFileSync(path.join(f.text, names[n - 1] || `${String(n).padStart(2, '0')}-chapter.md`), texts[n - 1]);
+    for (const n of pulled) fs.writeFileSync(path.join(f.text, names[n - 1] ||= nextFile(names, n)), texts[n - 1]);
     append(f.record, events, { type: 'sync', by: o.by, revision: view.revision, chapters: changed, files: texts.map(hash), ...(pulled.length ? { fromStudio: pulled } : {}) });
     return { changed, ...(pulled.length ? { fromStudio: pulled } : {}), revision: view.revision };
   }),

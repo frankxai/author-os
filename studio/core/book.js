@@ -35,7 +35,7 @@ export const LANES = {
 };
 const LANE_REFUSAL = 'This book is in the author lane. Only the author\'s own words can enter it.';
 const root = book => hash(book.lane === undefined ? [book.title, book.original] : [book.title, book.original, book.lane]);
-export const ruleOf = book => book.lane === 'author' ? 'own' : book.studio?.mode;
+export const ruleOf = book => book.lane === 'author' ? 'own' : Object.hasOwn(MODES, book.studio?.mode ?? '') ? book.studio.mode : undefined;
 
 export function create(title, original, lane) {
   const book = { format: lane ? 3 : 1, title, ...(lane ? { lane } : {}), original: [...original], history: [] };

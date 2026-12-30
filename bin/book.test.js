@@ -309,3 +309,40 @@ test('overlapping emphasis nests, and a note keeps all its paragraphs', () => {
   const { html } = chapterHtml('Text.[^1]\n\n[^1]: First.\n\n    Second *part*.\n\nAfter.');
   assert.match(html, /First\.<\/p><p>Second <em>part<\/em>\.<\/p><\/aside>/); assert.ok(html.indexOf('After.') < html.indexOf('First.'));
 });
+
+test('an unfinished heading blocks a release, and an ordinary heading claims nothing', () => {
+  const kinds = s => scanClaims([`${s}\n\nA quiet room.\n`]).map(c => [c.kinds.join(), c.blocking]);
+  assert.deepEqual(kinds('# TK'), [['mark', true]]);
+  assert.deepEqual(kinds('# One\n\n## Song TK-PERMISSION'), [['licence', true]]);
+  assert.deepEqual(kinds('# 40 percent lost in translation'), []);
+  assert.deepEqual(kinds('# Bread[^1]\n\n[^1]: Ward log, p. 2.').map(k => k[0]), ['citation']);
+});
+
+test('a chapter added in the studio stays last, whatever the files are called', t => {
+  for (const [names, want] of [[['chapter1.md', 'chapter2.md'], 'chapter3.md'], [['01.md', '02.md'], '03-chapter.md'], [['a.md', 'epilogue.md'], 'epiloguez-03-chapter.md']]) {
+    const { dir, run } = setup(t, 'author'), text = path.join(dir, 'manuscript'), ledger = path.join(dir, 'book.json');
+    names.forEach((n, i) => fs.renameSync(path.join(text, `0${i + 1}.md`), path.join(text, n)));
+    const b = JSON.parse(fs.readFileSync(ledger, 'utf8')); addChapter(b, '# Three\n\nRain.\n', 'Ana'); addChapter(b, '# Four\n\nSun.\n', 'Ana'); fs.writeFileSync(ledger, JSON.stringify(b));
+    run('sync', dir, '--by', 'Ana');
+    assert.match(fs.readFileSync(path.join(text, want), 'utf8'), /Three/);
+    assert.equal(state(dir).synced, true, names.join());
+    assert.deepEqual(open(dir).view.chapters.map(c => c.split('\n')[0]), ['# One', '# Two', '# Three', '# Four']);
+  }
+});
+
+test('the book commands, the desk and connected editors wait for one lock', async t => {
+  const { dir, run } = setup(t, 'house'), file = path.join(dir, 'book.json'), lock = `${fs.realpathSync(file)}.lock`;
+  fs.writeFileSync(lock, 'busy');
+  assert.throws(() => run('sync', dir, '--by', 'Ana'), /Another command/);
+  const save = answer(file, { id: 1, method: 'tools/call', params: { name: 'suggest', arguments: { chapter: 2, kind: 'question', quote: 'still warm', why: 'How long?' } } });
+  setTimeout(() => fs.rmSync(lock), 100);
+  assert.equal((await save).result.isError, undefined);
+  assert.equal(fs.existsSync(lock), false);
+});
+
+test('a mode nobody knows falls back to the strictest rule', async t => {
+  const { dir } = setup(t, 'house'), file = path.join(dir, 'book.json'), b = JSON.parse(fs.readFileSync(file, 'utf8'));
+  b.studio = { mode: 'unknown' }; fs.writeFileSync(file, JSON.stringify(b));
+  const { result } = await answer(file, { id: 1, method: 'tools/call', params: { name: 'get_book', arguments: {} } });
+  assert.equal(result.isError, undefined);
+});

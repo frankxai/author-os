@@ -37,7 +37,7 @@ function load(file) {
 }
 const pause = ms => new Promise(done => setTimeout(done, ms));
 async function locked(file, run) {
-  const lock = file + '.lock';
+  const lock = fs.realpathSync(file) + '.lock';
   for (let tries = 0; ; tries++) {
     try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx', mode: 0o600 }); break; } catch (error) {
       if (error.code !== 'EEXIST' || tries > 40) throw Error('The book file is busy. Try again in a moment.');

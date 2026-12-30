@@ -66,11 +66,12 @@ function inChapter(text, chapter, { lived }) {
   for (const m of text.matchAll(/<!--([\s\S]*?)-->/g)) if (MARK.test(m[1])) add([LICENCE.test(m[1]) ? 'licence' : 'mark'], m[1]);
   const parts = blocks(text.replace(/<!--[\s\S]*?-->/g, '')), refs = new Set(), notes = new Map();
   for (const [i, b] of parts.entries()) {
-    if (b.type === 'heading') continue;
     if (b.type === 'note') {
       if (notes.has(b.name)) add(['note'], `[^${b.name}] is defined twice`);
       notes.set(b.name, b.text);
     } else for (const m of b.text.matchAll(/\[\^([^\]]+)\]/g)) refs.add(m[1]);
+    // A heading is printed too, so it can be unfinished, but its numbers and names are not claims.
+    if (b.type === 'heading') { add([MARK.test(b.text) && !/TK-PERMISSION/.test(b.text) && 'mark', /TK-PERMISSION/.test(b.text) && 'licence'].filter(Boolean), b.text); continue; }
     if (b.type === 'quote') {
       // A blockquote and the attribution under it are one thing to defend.
       const next = parts[i + 1]?.type === 'text' && /^\s*[—–-]/.test(parts[i + 1].text) ? `\n${parts[i + 1].text}` : '', all = b.text + next;
