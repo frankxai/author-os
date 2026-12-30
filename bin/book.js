@@ -110,8 +110,8 @@ function compare({ f, events, book, view }) {
 }
 
 // The state is worked out from the text and the record each time. Nothing here is a status somebody typed.
-export function state(dir) {
-  const { f, events, lane, title, editor, form, book, view } = open(dir), chapters = view?.chapters || [];
+export function state(dir, opened = open(dir)) {
+  const { f, events, lane, title, editor, form, book, view } = opened, chapters = view?.chapters || [];
   const verdicts = new Map(events.filter(e => e.type === 'claim').map(e => [e.id, e]));
   // What a reviewer found by reading, beyond what patterns can see. It stands for as long as the words do.
   const flagged = events.filter(e => e.type === 'flag' && chapters[e.chapter - 1]?.includes(e.quote)).map(e => ({ id: claimId(`flag ${e.quote}`), chapter: e.chapter, kinds: ['flag'], text: e.quote, why: e.why, by: e.by, sourced: false, blocking: true }));
@@ -160,7 +160,7 @@ const person = (name, editor) => name.toLowerCase() !== editor.toLowerCase() && 
 
 // What the book did to people. Lines count once per reader and only while they are still in the text.
 export function reception(dir) {
-  const { events, title, view } = open(dir), chapters = view?.chapters || [], { readers } = state(dir), lines = new Map(), stops = {};
+  const opened = open(dir), { events, title, view } = opened, chapters = view?.chapters || [], { readers } = state(dir, opened), lines = new Map(), stops = {};
   for (const e of events.filter(e => e.type === 'loved')) {
     const at = chapters.findIndex(t => t.includes(e.quote)) + 1;
     if (!at) continue;
@@ -234,7 +234,7 @@ const ACTIONS = {
   },
   rule: (dir, [id, verdict], o) => locked(files(path.resolve(dir)), () => {
     check(string(o.by), 'Say who checked it with --by NAME');
-    const s = state(dir), { f, events } = open(dir), known = new Map(s.claims.map(c => [c.id, c]));
+    const opened = open(dir), s = state(dir, opened), { f, events } = opened, known = new Map(s.claims.map(c => [c.id, c]));
     const rulings = /\.json$/.test(id || '') ? JSON.parse(fs.readFileSync(id, 'utf8')) : [{ id, verdict, source: o.source, note: o.note, basis: o.basis, interest: o.interest }];
     check(Array.isArray(rulings) && rulings.length, 'Give a list of rulings');
     for (const r of rulings) {
@@ -284,7 +284,7 @@ const ACTIONS = {
     check(part !== 'text' || (lane === 'house' && o.tool), lane === 'house' ? 'The ledger already says the text is not by hand. Name the tool with --tool.' : 'In the author lane the ledger answers for the text.');
     check(how[0] === 'tool' || o.by === editor, `Only ${editor} can say that no AI tool made it.`);
     append(f.record, events, { type: 'made', part, how: how[0], by: o.by, ...(o.tool ? { tool: o.tool } : {}), ...(o.note ? { note: o.note } : {}) });
-    return state(dir).declaration.answers;
+    return state(dir).declaration?.answers || { [part]: o.none ? 'None' : o.tool || 'By hand' }; // no text yet, so nothing to declare about it
   }),
   evidence: (dir, [file], o) => locked(files(path.resolve(dir)), () => {
     check(string(file) && EVIDENCE.includes(o.kind), `Give a file and --kind ${EVIDENCE.join('|')}`);
@@ -317,7 +317,7 @@ const ACTIONS = {
   }),
   readers: dir => reception(dir),
   sign: (dir, [what], o) => locked(files(path.resolve(dir)), () => {
-    const s = state(dir), { f, events } = open(dir);
+    const opened = open(dir), s = state(dir, opened), { f, events } = opened;
     const allowed = [...SIGNS[s.lane], ...(s.form === 'fiction' ? ['continuity'] : [])];
     check(allowed.includes(what), `This book has these sign-offs: ${allowed.join(', ')}`);
     check(o.by === s.editor, `Only ${s.editor} signs this book.`);
@@ -331,7 +331,8 @@ const ACTIONS = {
   }),
   build(dir, [out], o) {
     check(/\.epub$/.test(out || ''), 'Name the file to write, ending in .epub');
-    const s = state(dir), { view } = open(dir);
+    // One reading of the book: what was approved and what is printed must be the same text.
+    const opened = open(dir), s = state(dir, opened), { view } = opened;
     check(view, 'There is no text yet');
     const final = s.steps.every(x => x.done) && s.synced, hex = view.revision;
     const pictures = new Map(), root = fs.realpathSync(path.dirname(files(path.resolve(dir)).text));

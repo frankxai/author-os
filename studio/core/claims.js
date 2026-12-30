@@ -69,7 +69,7 @@ function inChapter(text, chapter, { lived }) {
     if (b.type === 'note') {
       if (notes.has(b.name)) add(['note'], `[^${b.name}] is defined twice`);
       notes.set(b.name, b.text);
-    } else for (const m of b.text.matchAll(/\[\^([^\]]+)\]/g)) refs.add(m[1]);
+    } else for (const m of b.text.replace(/(`+)[^`]+\1/g, '').matchAll(/\[\^([^\]]+)\]/g)) refs.add(m[1]);
     // A heading is printed too, so it can be unfinished, but its numbers and names are not claims.
     if (b.type === 'heading') { add([unfinished(b.text) && 'mark', /TK-PERMISSION/.test(b.text) && 'licence'].filter(Boolean), b.text); continue; }
     if (b.type === 'quote') {

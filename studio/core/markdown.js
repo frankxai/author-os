@@ -22,7 +22,7 @@ const links = (s, format) => {
   const to = [], held = s.replace(/\[([^\]^][^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, words, url) => `\ue000${to.push(url) - 1}\ue001${words}\ue002`);
   return nest(format(held).replace(/\ue000(\d+)\ue001/g, (_, i) => `<a href="${to[i]}">`).replace(/\ue002/g, '</a>'));
 };
-const strong = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])/g, '<em>$1</em>').replace(/(?<![\w_])_(?=[^\s_])([^_]+?)(?<=\S)_(?![\w_])/g, '<em>$1</em>');
+const strong = s => s.replace(/\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])/g, '<em>$1</em>').replace(/(?<![\w_])_(?=[^\s_])([^_]+?)(?<=\S)_(?![\w_])/g, '<em>$1</em>');
 
 // Splits a table row on its bars, keeping an escaped bar as text.
 const cells = row => row.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
@@ -30,29 +30,38 @@ const isTable = lines => lines.length > 1 && lines[0].includes('|') && /^\s*\|?\
 
 // `picture(src, alt)` places an image and returns its file name; without it, images stay as text.
 export function chapterHtml(markdown, prefix = 'n', picture = null) {
-  const notes = new Map(), order = [], ids = new Map(), codes = [];
+  const notes = new Map(), order = [], ids = new Map(), codes = [], literal = [];
   let title = '', heading = '', level = 1;
   const slug = name => { if (!ids.has(name)) ids.set(name, `${prefix}-${ids.size + 1}`); return ids.get(name); };
-  const inline = (s, linkNotes = true) => links(h(s.trim().replace(/[\ue000-\ue002]/g, '').replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')), strong).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
+  const keep = html => `\ue004${literal.push(html) - 1}\ue005`;
+  // Code and escaped characters mean themselves, so they are set aside before anything is read as a mark.
+  const set = s => s.replace(/(?<![`\\])(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, mark, code) => keep(`<code>${h(code.replace(/\s*\n\s*/g, ' ').replace(/^ (.*\S.*) $/, '$1'))}</code>`)).replace(/\\([!-/:-@[-`{-~])/g, (_, c) => keep(h(c)));
+  const inline = (s, linkNotes = true) => links(h(set(s.trim()).replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')), strong).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
     if (!linkNotes || !notes.has(name)) return all;
     const again = order.includes(name); if (!again) order.push(name);
     return `<sup><a epub:type="noteref" role="doc-noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;
-  });
-  let text = markdown.replace(/\r/g, '').replace(/[\ue000-\ue003]/g, '').replace(FENCE, (_, mark, code) => `\n\n\ue003${codes.push(code) - 1}\n\n`).replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
+  }).replace(/\ue004(\d+)\ue005/g, (_, i) => literal[i]);
+  let text = markdown.replace(/\r/g, '').replace(/[\ue000-\ue005]/g, '').replace(FENCE, (_, mark, code) => `\n\n\ue003${codes.push(code) - 1}\n\n`).replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
   text = text.replace(/^\[\^([^\]]+)\]:[ \t]*(.*(?:\n(?:[ \t]*\n)*[ \t]{2,}\S.*)*)/gm, (_, name, body) => { notes.set(name, body); return ''; });
   const out = [];
   let first = true;
+  // Headings and breaks end the paragraph above them, and so do a quote and a list, with or without an empty line.
+  const apart = source => source.replace(/^[ \t]*(#{1,6}[ \t]+\S.*)$/gm, '\n\n$1\n\n').replace(/^[ \t]*((?:[*_·•][ \t]*){3,})$/gm, '\n\n$1\n\n').split(/\n\s*\n/).flatMap(block => {
+    const lines = block.replace(/^\n+/, '').split('\n');
+    if (/^\s*(?:>|[-*+]\s|\d+[.)]\s|\|)/.test(lines[0])) return [block];
+    const at = lines.findIndex((l, i) => i && /^\s*(?:>|[-*+]\s|1[.)]\s)/.test(l));
+    return at < 0 ? [block] : [lines.slice(0, at).join('\n'), lines.slice(at).join('\n')];
+  });
   const render = (source, into) => {
-    for (const raw of source.split(/\n\s*\n/)) {
-      let block = raw.replace(/^\n+|\s+$/g, '');
+    for (const raw of apart(source)) {
+      const block = raw.replace(/^\n+|\s+$/g, '');
       if (!block.trim()) continue;
       if (block[0] === '\ue003') { into.push(`<pre><code>${h(codes[+block.slice(1)].replace(/\n$/, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ''))}</code></pre>`); first = true; continue; }
       const head = block.match(/^(#{1,6})\s+(.+)/);
       if (head) {
-        if (!title && head[1].length === 1) { heading = inline(head[2]); title = head[2].replace(/\[\^[^\]]+\]/g, '').replace(/\[([^\]]+)\]\(https?:[^\s)]+\)/g, '$1').replace(/[*_`]/g, '').trim(); }
+        if (!title && head[1].length === 1) { heading = inline(head[2]); title = head[2].replace(/\\([!-/:-@[-`{-~])/g, '$1').replace(/\[\^[^\]]+\]/g, '').replace(/\[([^\]]+)\]\(https?:[^\s)]+\)/g, '$1').replace(/[*_`]/g, '').trim(); }
         else { level = Math.max(2, Math.min(6, head[1].length, level + 1)); into.push(`<h${level}>${inline(head[2])}</h${level}>`); } // never skips a level, so a screen reader can walk the outline
-        first = true; block = block.slice(head[0].length).trim();
-        if (!block) continue;
+        first = true; continue;
       }
       if (/^\s*(?:[-*_·•]\s*){3,}$/.test(block)) { into.push('<hr/>'); first = true; continue; }
       if (/^\s*>/.test(block)) { const inner = []; render(block.replace(/^\s*>[ \t]?/gm, ''), inner); into.push(`<blockquote>${inner.join('')}</blockquote>`); first = true; continue; }

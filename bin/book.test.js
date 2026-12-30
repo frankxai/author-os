@@ -367,3 +367,29 @@ test('clearing a licence never clears an unfinished mark beside it', () => {
   }
   assert.ok(!scanClaims(['> A line. TK-PERMISSION']).some(c => c.kinds.includes('mark')));
 });
+
+test('code and escaped characters print as they are, and blocks need no empty line between them', () => {
+  const p = s => chapterHtml(s).html.replace(/^<p class="first">|<\/p>$/g, '');
+  assert.equal(p('Use `**bold**` and `[a](https://b.c)`.'), 'Use <code>**bold**</code> and <code>[a](https://b.c)</code>.');
+  assert.equal(p('**Use `a*b`** and ``x ` y``'), '<strong>Use <code>a*b</code></strong> and <code>x ` y</code>');
+  assert.equal(p('A \\*star\\* & \\_one\\_ C:\\dir'), 'A *star* &amp; _one_ C:\\dir');
+  assert.equal(p('See `[^1]`.\n\n[^1]: x'), 'See <code>[^1]</code>.');
+  assert.deepEqual(scanClaims(['Write `[^x]` for a note.']), []);
+  const c = chapterHtml('# Chapter\n## Section\nText.\n### Deep\n> Said.\n\nThree things:\n- one\n- two\n***\nEnd.');
+  assert.equal(c.title, 'Chapter');
+  assert.equal(c.html.replace(/ class="first"/g, '').replace(/\n/g, ''), '<h2>Section</h2><p>Text.</p><h3>Deep</h3><blockquote><p>Said.</p></blockquote><p>Three things:</p><ul><li>one</li><li>two</li></ul><hr/><p>End.</p>');
+});
+
+test('how the cover was made can be recorded before the first chapter', t => {
+  const { root, run } = setup(t, 'house'), dir = path.join(root, 'empty');
+  run('start', dir, '--title', 'New', '--lane', 'house', '--editor', 'Ana');
+  assert.deepEqual(run('made', dir, 'cover', '--none', '--by', 'Ana'), { cover: 'None' });
+});
+
+test('a build prints the text it checked, even when the studio saves in between', t => {
+  const { root, dir, run } = setup(t, 'house'), out = path.join(root, 's.epub'), ledger = path.join(dir, 'book.json');
+  const read = fs.readFileSync; let reads = 0;
+  t.mock.method(fs, 'readFileSync', (f, ...a) => { if (f === ledger) reads++; return read(f, ...a); });
+  run('build', dir, out);
+  assert.equal(reads, 1);
+});
