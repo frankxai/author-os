@@ -46,16 +46,20 @@ Decide who writes it before anyone writes. In the **house lane** you set the bri
 node bin/author.js book start private-books/bread --title "Bread" --lane house --editor "Ana"
 node bin/author.js book next private-books/bread     # where it is, what blocks it, the one next step
 node bin/author.js book claims private-books/bread --open
+node bin/author.js book lines private-books/bread    # marks and questions on the prose, never words
+node bin/author.js book sources private-books/bread  # what each source carries, measured or estimated, and who profits
 node bin/author.js book build private-books/bread bread.epub
 node bin/author.js book loved private-books/bread "Rosa" "The bread was still warm when they came back."
 node bin/author.js book readers private-books/bread  # where they stop, what they carry away, who passes it on
 ```
 
-`book next` reads the text and the record; nobody types a status. A release needs every number, study, quotation, citation, private scene and licence question settled, and your sign-off on that exact version. In the author lane it also needs twelve outside readers. [How to run a book](skills/run-book.md) has both paths. In Claude Code a guard refuses AI edits to an author-lane manuscript and asks you before a decision is recorded in your name. It checks file edits exactly and shell commands by reading them, so it stops the usual routes, not a determined one.
+`book next` reads the text and the record; nobody types a status. A line that announces its insight ("This changes everything") keeps the edit open until it is rewritten or you keep it with a reason. A release needs every number, study, quotation, citation, private scene and licence question settled, a note of how the cover, pictures and translation were made, and your sign-off on that exact version. In the author lane it also needs twelve outside readers. [How to run a book](skills/run-book.md) has both paths. In Claude Code a guard refuses AI edits to an author-lane manuscript and asks you before a decision is recorded in your name. It checks file edits exactly and shell commands by reading them, so it stops the usual routes, not a determined one.
 
 For a novel add `--fiction`: dialogue and invented facts need no source, but epigraphs, notes and permissions do, and continuity is checked again after every change.
 
 The claim scan finds what needs a source. It cannot say what is true, and it misses history, biography and arithmetic between sentences.
+
+The finished EPUB is built for screen readers too: ordered headings, linked notes, real tables and described pictures.
 
 ## Review one edit on the command line
 

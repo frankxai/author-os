@@ -10,9 +10,11 @@ import { LANES, addChapter, authorEdit, changedSpan, check, countWords, create, 
 import { KINDS, claimId, scanClaims } from '../studio/core/claims.js';
 import { chapterHtml } from '../studio/core/markdown.js';
 import { epub } from '../studio/core/epub.js';
-import { amazon, summary } from '../studio/core/record.js';
+import { drift, readLines } from '../studio/core/lines.js';
+import { PARTS, amazon, answers, summary } from '../studio/core/record.js';
 
-export const VERDICTS = { verified: 'Checked against a source', own: "The author's own experience, confirmed by the author", opinion: 'A view or image, not a fact', cleared: 'Licensed, or free to use', wrong: 'Must be rewritten or cut', open: 'Not settled' };
+export const VERDICTS = { verified: 'Checked against a source', own: "The author's own experience, confirmed by the author", opinion: 'A view or image, not a fact', cleared: 'Licensed, or free to use', kept: 'An announced insight the editor chose to keep', wrong: 'Must be rewritten or cut', open: 'Not settled' };
+export const BASES = { measured: 'Somebody measured it and says how', estimate: 'A projection, a poll or an industry figure' };
 export const EVIDENCE = ['draft', 'recording', 'conversation', 'notes', 'source'];
 export const READERS = { wanted: 12, finished: 8, passedOn: 3 };
 export const SIGNS = { author: ['structure', 'draft', 'revision', 'release'], house: ['brief', 'edit', 'release'] };
@@ -24,19 +26,27 @@ const USAGE = `author-os book <action> DIR [options]
   sync DIR --by NAME            record changes made in manuscript/ (in the author lane, only the editor)
   claims DIR [--open] [--chapter N]
   rule DIR ID VERDICT --by NAME [--source S] [--note T]    verdict: ${Object.keys(VERDICTS).join(', ')}
+       a number or a study also needs --basis ${Object.keys(BASES).join('|')} and --interest "who profits, or none known"
   rule DIR verdicts.json --by NAME
+  sources DIR                   every source, what rests on it, how good it is and who profits
   flag DIR N "exact words" --why T --by NAME               a claim the scan missed
+  lines DIR [--chapter N] [--voice FILE]                   marks and questions on the prose, never words
   evidence DIR FILE --kind ${EVIDENCE.join('|')} [--note T]
   only DIR N "the one thing only the author could know" --by NAME
   reader DIR NAME --finished | --stopped N  [--passed-on] [--note T]
   loved DIR NAME "exact words"  a line a reader quoted back to you
   readers DIR                   where readers stop, what they carry away, who passes it on
   sign DIR ${[...new Set(Object.values(SIGNS).flat())].join('|')}|continuity --by NAME [--note T]
-  build DIR OUT.epub [--cover F] [--author NAME]
+  made DIR ${PARTS.join('|')} --by-hand | --tool NAME | --none  --by NAME [--note T]
+  build DIR OUT.epub [--cover F] [--author NAME] [--lang en]
 Add --json for data.`;
 
 const now = () => new Date().toISOString();
 const files = dir => ({ dir, book: path.join(dir, 'book.json'), record: path.join(dir, 'record.jsonl'), text: path.join(dir, 'manuscript'), evidence: path.join(dir, 'evidence') });
+// A source is something another person can open. These are routes to a source, or a picture of one.
+const NOT_A_SOURCE = /(?:google|bing|duckduckgo|yahoo|ecosia)\.[a-z.]+\/(?:search|\?q)|duckduckgo\.com\/\?|\b(?:chatgpt\.com|chat\.openai\.com|claude\.ai|perplexity\.ai|grok\.com|gemini\.google\.com|copilot\.microsoft\.com)\b|\bscreen ?shots?\b|\.(?:png|jpe?g|gif|webp|heic)(?:[?#]|$)|^\s*(?:chatgpt|claude|gemini|perplexity|copilot|grok|google|the internet|wikipedia)\s*$/i;
+// An estimate may stand in a book when the sentence says it is one.
+const HEDGE = /\b(?:estimat\w+|project(?:s|ed|ion|ions)|forecast\w*|predict\w*|expect\w*|approximate\w*|about|around|roughly|nearly|almost|perhaps|maybe|likely|may|might|could|suggest\w*|according to|by .{1,60} (?:count|account|accounting|reckoning)|report(?:s|ed)|survey\w*|poll\w*)\b/i;
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function readRecord(file) {
@@ -84,8 +94,8 @@ export function state(dir) {
   const claims = [...scanClaims(chapters, { lived: lane === 'house', fiction: form === 'fiction' }), ...flagged].map(c => {
     const v = verdicts.get(c.id), verdict = v?.verdict || 'open';
     // A licence question is settled only by "cleared", and an unfinished mark only by finishing the sentence.
-    const settled = !['open', 'wrong'].includes(verdict) && !c.kinds.some(k => ['mark', 'note', 'working'].includes(k)) && (!c.kinds.includes('licence') || verdict === 'cleared');
-    return { ...c, verdict, settled, ...(v?.source ? { source: v.source } : {}), ...(v?.note ? { ruling: v.note } : {}) };
+    const settled = !['open', 'wrong'].includes(verdict) && !c.kinds.some(k => ['mark', 'note', 'working'].includes(k)) && (!c.kinds.includes('licence') || verdict === 'cleared') && (!c.kinds.includes('announced') || verdict === 'kept');
+    return { ...c, verdict, settled, ...Object.fromEntries(['source', 'basis', 'interest'].filter(k => v?.[k]).map(k => [k, v[k]])), ...(v?.note ? { ruling: v.note } : {}) };
   });
   const blocking = claims.filter(c => c.blocking && !c.settled);
   const names = chapterFiles(f), unsynced = names.filter((n, i) => fs.readFileSync(path.join(f.text, n), 'utf8') !== chapters[i]);
@@ -94,28 +104,32 @@ export function state(dir) {
   const signed = Object.fromEntries(events.filter(e => e.type === 'sign').map(e => [e.what, e]));
   const evidence = events.filter(e => e.type === 'evidence'), finished = readers.filter(r => r.finished).length, passedOn = readers.filter(r => r.passedOn).length;
   const missing = chapters.map((_, i) => i + 1).filter(n => !only.has(n));
+  const made = Object.fromEntries(events.filter(e => e.type === 'made').map(e => [e.part, e])), unsaid = PARTS.slice(1).filter(p => !made[p]);
+  const loud = blocking.filter(c => c.kinds.includes('announced')).length;
   const marks = blocking.filter(c => c.kinds.some(k => ['mark', 'working', 'note'].includes(k)));
   const step = (key, name, done, todo) => ({ key, name, done: !!done, todo });
   // A novel has no sources to check, so its canon is what gets checked, and again after every change.
   const canon = form !== 'fiction' || (signed.continuity && signed.continuity.revision === view?.revision);
   const checks = step('verify', 'Verify', chapters.length && !blocking.length && canon, blocking.length ? `Settle ${count(blocking.length, 'claim')}: author-os book claims ${dir} --open` : `Check time, place, knowledge and objects across this exact version, then: author-os book sign ${dir} continuity`);
+  const credits = step('credits', 'Credits', !unsaid.length, `Say how the ${unsaid.join(', ')} ${unsaid.length === 1 ? 'was' : 'were'} made: author-os book made ${dir} ${unsaid[0]} --by-hand, --tool NAME or --none`);
+  const rework = `${marks.length ? `Finish ${count(marks.length, 'unfinished passage')}` : ''}${marks.length && loud ? ' and earn' : loud ? 'Earn' : ''}${loud ? ` or cut ${count(loud, 'line that announces its insight', 'lines that announce their insight')}` : ''}: author-os book claims ${dir} --open`;
   const release = step('release', 'Release', signed.release && signed.release.revision === view?.revision, signed.release ? 'The text changed after the release was approved. Approve this version again.' : `${editor} reads the finished file and approves this exact version: author-os book sign ${dir} release`);
   const steps = lane === 'author' ? [
     step('find', 'Find', evidence.some(e => ['recording', 'notes', 'conversation'].includes(e.kind)), `${editor} tells the book aloud and AI only asks questions. File the recording: author-os book evidence ${dir} FILE --kind recording`),
     step('structure', 'Structure', signed.structure, `AI attacks the outline and names the missing objection. ${editor} decides: author-os book sign ${dir} structure`),
     step('draft', 'Draft', chapters.length && signed.draft, chapters.length ? `${editor} keeps writing in manuscript/, then: author-os book sign ${dir} draft` : `${editor} writes the first chapter in manuscript/, then: author-os book sync ${dir}`),
-    step('revise', 'Revise', chapters.length && !missing.length && !marks.length && signed.revision, marks.length ? `Finish ${count(marks.length, 'unfinished passage')}.` : missing.length ? `Say what only ${editor} could know in chapter ${missing[0]}: author-os book only ${dir} ${missing[0]} "..."` : `AI marks where attention drops, without offering words. ${editor} rewrites, then: author-os book sign ${dir} revision`),
+    step('revise', 'Revise', chapters.length && !missing.length && !marks.length && !loud && signed.revision, marks.length || loud ? rework : missing.length ? `Say what only ${editor} could know in chapter ${missing[0]}: author-os book only ${dir} ${missing[0]} "..."` : `AI marks where attention drops, without offering words. ${editor} rewrites, then: author-os book sign ${dir} revision`),
     checks,
     step('judge', 'Judge', readers.length >= READERS.wanted && finished >= READERS.finished && passedOn >= READERS.passedOn, `Outside readers: ${readers.length} of ${READERS.wanted} reported, ${finished} of ${READERS.finished} finished, ${passedOn} of ${READERS.passedOn} passed it on.`),
-    release
+    credits, release
   ] : [
     step('brief', 'Brief', signed.brief, `Agree the reader, the promise and the evidence: author-os book sign ${dir} brief`),
     step('draft', 'Draft', chapters.length, `Draft into manuscript/, then: author-os book sync ${dir}`),
-    step('edit', 'Edit', chapters.length && !marks.length && signed.edit, marks.length ? `Finish ${count(marks.length, 'unfinished passage')}: author-os book claims ${dir} --open` : `Finish structure, repetition and line edits, then: author-os book sign ${dir} edit`),
-    checks, release
+    step('edit', 'Edit', chapters.length && !marks.length && !loud && signed.edit, marks.length || loud ? rework : `Finish structure, repetition and line edits, then: author-os book sign ${dir} edit`),
+    checks, credits, release
   ];
   const next = unsynced.length || names.length < chapters.length ? { key: 'sync', name: 'Sync', todo: names.length < chapters.length ? 'A chapter file is missing from manuscript/. Restore it.' : `${count(unsynced.length, 'chapter file')} changed since the last record: author-os book sync ${dir}` } : steps.find(s => !s.done);
-  return { title, lane, form, editor, revision: view?.revision || null, chapters: chapters.length, words: chapters.reduce((n, t) => n + countWords(t), 0), steps, next: next || null, claims, blocking, unsynced, readers, evidence, signed, declaration: book && amazon(summary(book)) };
+  return { title, lane, form, editor, revision: view?.revision || null, chapters: chapters.length, words: chapters.reduce((n, t) => n + countWords(t), 0), steps, next: next || null, claims, blocking, unsynced, readers, evidence, signed, made, declaration: book && { ...amazon(summary(book)), answers: answers(summary(book), made) } };
 }
 const person = (name, editor) => name.toLowerCase() !== editor.toLowerCase() && !/\b(?:claude|gpt|chatgpt|gemini|codex|grok|llama|agent|ai)\b/i.test(name);
 
@@ -190,17 +204,24 @@ const ACTIONS = {
   rule: (dir, [id, verdict], o) => locked(files(path.resolve(dir)), () => {
     check(string(o.by), 'Say who checked it with --by NAME');
     const s = state(dir), { f, events } = open(dir), known = new Map(s.claims.map(c => [c.id, c]));
-    const rulings = /\.json$/.test(id || '') ? JSON.parse(fs.readFileSync(id, 'utf8')) : [{ id, verdict, source: o.source, note: o.note }];
+    const rulings = /\.json$/.test(id || '') ? JSON.parse(fs.readFileSync(id, 'utf8')) : [{ id, verdict, source: o.source, note: o.note, basis: o.basis, interest: o.interest }];
     check(Array.isArray(rulings) && rulings.length, 'Give a list of rulings');
     for (const r of rulings) {
       const c = known.get(r.id);
       check(c, `No claim ${r.id} in the current text. It may have been rewritten.`);
       check(Object.hasOwn(VERDICTS, r.verdict), `Use one of: ${Object.keys(VERDICTS).join(', ')}`);
       check(!['verified', 'cleared'].includes(r.verdict) || string(r.source), `${r.id}: "${r.verdict}" needs a source somebody else can open.`);
+      check(!string(r.source) || !NOT_A_SOURCE.test(r.source), `${r.id}: "${r.source}" is a way to find a source, or a picture of one. Name the original.`);
+      if (r.verdict === 'verified' && c.kinds.some(k => ['number', 'study'].includes(k))) {
+        check(Object.hasOwn(BASES, r.basis || '') && string(r.interest), `${r.id}: say what it rests on with --basis measured or --basis estimate, and who profits from it with --interest (or "none known").`);
+        check(r.basis !== 'estimate' || HEDGE.test(c.text), `${r.id} is an estimate, but the sentence states it as fact. Say so in the sentence, then rule again.`);
+      }
+      check(c.kinds.includes('announced') ? ['kept', 'wrong', 'open'].includes(r.verdict) : r.verdict !== 'kept', c.kinds.includes('announced') ? `${r.id} announces its insight. Rewrite it, cut it, or ${s.editor} keeps it with "kept" and a reason.` : `${r.id}: "kept" is only for a line that announces its insight.`);
+      check(r.verdict !== 'kept' || (o.by === s.editor && string(r.note)), `Only ${s.editor} can keep that line, with the reason in --note.`);
       check(r.verdict !== 'own' || o.by === s.editor, `Only ${s.editor} can confirm their own experience.`);
       check(!(c.kinds.includes('lived') && ['verified', 'opinion'].includes(r.verdict)), `${r.id} is a private scene. Only ${s.editor} can settle it, with "own".`);
     }
-    for (const r of rulings) append(f.record, events, { type: 'claim', by: o.by, id: r.id, verdict: r.verdict, text: known.get(r.id).text.slice(0, 300), ...(r.source ? { source: r.source } : {}), ...(r.note ? { note: r.note } : {}) });
+    for (const r of rulings) append(f.record, events, { type: 'claim', by: o.by, id: r.id, verdict: r.verdict, text: known.get(r.id).text.slice(0, 300), ...Object.fromEntries(['source', 'note', 'basis', 'interest'].filter(k => string(r[k])).map(k => [k, r[k]])) });
     return { ruled: rulings.length, open: state(dir).blocking.length };
   }),
   flag: (dir, [n, quote], o) => locked(files(path.resolve(dir)), () => {
@@ -209,6 +230,30 @@ const ACTIONS = {
     check(string(o.why) && string(o.by), 'Say what must be checked with --why, and who found it with --by');
     append(f.record, events, { type: 'flag', by: o.by, chapter: +n, quote, why: o.why });
     return { id: claimId(`flag ${quote}`), chapter: +n };
+  }),
+  sources(dir) {
+    const s = state(dir), all = new Map();
+    for (const c of s.claims.filter(c => c.source)) {
+      const row = all.get(c.source) || { source: c.source, chapters: [], claims: 0, basis: [], interest: [], unsaid: 0 }, put = (k, v) => { if (v && !row[k].includes(v)) row[k].push(v); };
+      row.claims++; put('chapters', c.chapter); put('basis', c.basis); put('interest', c.interest);
+      if (c.verdict === 'verified' && !c.basis && c.kinds.some(k => ['number', 'study'].includes(k))) row.unsaid++;
+      all.set(c.source, row);
+    }
+    return { title: s.title, sources: [...all.values()].sort((a, b) => b.claims - a.claims), unsaid: [...all.values()].reduce((n, r) => n + r.unsaid, 0) };
+  },
+  lines(dir, _, o) {
+    const { lane, view } = open(dir), chapters = view?.chapters || [];
+    check(chapters.length && (!o.chapter || chapters[+o.chapter - 1]), 'There is no such chapter yet');
+    const mine = x => !o.chapter || x.chapter === +o.chapter;
+    return { lane, lines: chapters.flatMap((t, i) => readLines(t, i + 1)).filter(mine), drift: drift(chapters, o.voice ? fs.readFileSync(o.voice, 'utf8') : '').filter(mine) };
+  },
+  made: (dir, [part], o) => locked(files(path.resolve(dir)), () => {
+    const { f, events, lane, editor } = open(dir), how = [o['by-hand'] && 'hand', o.tool && 'tool', o.none && 'none'].filter(Boolean);
+    check(PARTS.includes(part) && how.length === 1 && string(o.by), `Name one of ${PARTS.join(', ')}, then --by-hand, --tool NAME or --none, and who says so with --by`);
+    check(part !== 'text' || (lane === 'house' && o.tool), lane === 'house' ? 'The ledger already says the text is not by hand. Name the tool with --tool.' : 'In the author lane the ledger answers for the text.');
+    check(how[0] === 'tool' || o.by === editor, `Only ${editor} can say that no AI tool made it.`);
+    append(f.record, events, { type: 'made', part, how: how[0], by: o.by, ...(o.tool ? { tool: o.tool } : {}), ...(o.note ? { note: o.note } : {}) });
+    return state(dir).declaration.answers;
   }),
   evidence: (dir, [file], o) => locked(files(path.resolve(dir)), () => {
     check(string(file) && EVIDENCE.includes(o.kind), `Give a file and --kind ${EVIDENCE.join('|')}`);
@@ -250,7 +295,7 @@ const ACTIONS = {
       check(!s.unsynced.length, 'manuscript/ has changes that are not recorded. Sync first.');
       check(!left.length, `Not ready to release. First: ${left.map(x => `${x.name.toLowerCase()} (${x.todo})`).join('; ')}`);
     }
-    append(f.record, events, { type: 'sign', what, by: o.by, revision: s.revision, ...(o.note ? { note: o.note } : {}), ...(what === 'release' ? { declaration: s.declaration.level } : {}) });
+    append(f.record, events, { type: 'sign', what, by: o.by, revision: s.revision, ...(o.note ? { note: o.note } : {}), ...(what === 'release' ? { declaration: s.declaration.level, answers: s.declaration.answers } : {}) });
     return { signed: what, revision: s.revision };
   }),
   build(dir, [out], o) {
@@ -258,14 +303,25 @@ const ACTIONS = {
     const s = state(dir), { view } = open(dir);
     check(view, 'There is no text yet');
     const final = s.steps.every(x => x.done) && !s.unsynced.length, hex = view.revision;
-    const chapters = view.chapters.map((t, i) => { const c = chapterHtml(t, `c${i + 1}n`); return { title: c.title || `Chapter ${i + 1}`, html: c.html }; });
-    fs.writeFileSync(out, epub({ title: final ? s.title : `${s.title} (reading copy)`, author: o.author || s.editor, chapters, ...(o.cover ? { cover: new Uint8Array(fs.readFileSync(o.cover)) } : {}), id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`, note: final ? '' : `Reading copy of ${hex.slice(0, 12)}. Not approved for release: ${s.blocking.length} open.` }), { flag: 'wx' });
+    const pictures = new Map(), root = fs.realpathSync(path.dirname(files(path.resolve(dir)).text));
+    const picture = (src, alt) => {
+      check(string(alt), `Say what ${src} shows, for readers who cannot see it: ![what it shows](${src}). For an ornament write ![decorative](${src}).`);
+      const file = path.resolve(root, 'manuscript', decodeURIComponent(src));
+      check(fs.existsSync(file) && fs.realpathSync(file).startsWith(root + path.sep), `The picture ${src} is not in the book's folder.`);
+      const bytes = new Uint8Array(fs.readFileSync(file)), type = bytes[0] === 0xff && bytes[1] === 0xd8 ? 'jpeg' : bytes[0] === 0x89 && bytes[1] === 0x50 ? 'png' : '';
+      check(type, `The picture ${src} must be a JPEG or PNG.`);
+      if (!pictures.has(file)) pictures.set(file, { name: `image-${pictures.size + 1}.${type === 'jpeg' ? 'jpg' : 'png'}`, type, bytes });
+      return pictures.get(file).name;
+    };
+    const chapters = view.chapters.map((t, i) => { const c = chapterHtml(t, `c${i + 1}n`, picture); return { title: c.title || `Chapter ${i + 1}`, html: c.html }; });
+    check(!pictures.size || s.made.images?.how !== 'none', 'The record says this book has no images, but it has. Record them: author-os book made DIR images');
+    fs.writeFileSync(out, epub({ title: final ? s.title : `${s.title} (reading copy)`, author: o.author || s.editor, chapters, pictures: [...pictures.values()], lang: o.lang || 'en', ...(o.cover ? { cover: new Uint8Array(fs.readFileSync(o.cover)) } : {}), id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`, note: final ? '' : `Reading copy of ${hex.slice(0, 12)}. Not approved for release: ${s.blocking.length} open.` }), { flag: 'wx' });
     return { out, final, revision: hex, ...(final ? { amazon: s.declaration } : { missing: s.steps.filter(x => !x.done).map(x => x.name) }) };
   }
 };
 
 export function book(argv) {
-  const [action, ...rest] = argv, o = {}, args = [], flags = ['json', 'open', 'fiction', 'finished', 'passed-on'];
+  const [action, ...rest] = argv, o = {}, args = [], flags = ['json', 'open', 'fiction', 'finished', 'passed-on', 'by-hand', 'none'];
   for (let i = 0; i < rest.length; i++) {
     if (!rest[i].startsWith('--')) { args.push(rest[i]); continue; }
     const key = rest[i].slice(2);
@@ -281,7 +337,7 @@ function print(action, r) {
   if (action === 'next') return [
     `${r.title} · ${LANES[r.lane].label}${r.form === 'fiction' ? ' · Fiction' : ''} · ${count(r.chapters, 'chapter')}, ${r.words.toLocaleString('en')} words`,
     r.steps.map(s => `${s.done ? '✓' : s === r.next ? '▸' : '○'} ${s.name}`).join('  '), '',
-    r.next ? `Next: ${r.next.todo}` : `Approved. ${r.declaration.title}.`,
+    r.next ? `Next: ${r.next.todo}` : `Approved. For Amazon, AI-made: ${Object.entries(r.declaration.answers).map(([k, v]) => `${k}: ${v}`).join('; ')}.`,
     ...(r.blocking.length ? ['', `Open: ${Object.entries(r.blocking.flatMap(c => c.kinds).reduce((t, k) => ({ ...t, [k]: (t[k] || 0) + 1 }), {})).map(([k, n]) => `${KINDS[k].toLowerCase()} ${n}`).join(', ')}`, `No source beside it: ${r.blocking.filter(c => !c.sourced).length}`] : [])
   ].join('\n');
   if (action === 'readers') return !r.readers && !r.carried.length ? 'No readers yet. Give the reading copy to one person who does not owe you kindness.' : [
@@ -291,6 +347,16 @@ function print(action, r) {
     ...(r.quiet.length ? ['', `Nobody has quoted chapter ${r.quiet.join(', ')} yet.`] : []),
     ...(r.passedOn.length ? ['', `Write to them first, by name: ${r.passedOn.join(', ')}.`] : [])
   ].join('\n');
+  if (action === 'lines') return [
+    ...r.lines.map(l => `ch${l.chapter}  ${l.title}\n  ${clip(l.quote, 200)}\n  ${l.ask}`),
+    ...r.drift.map(d => `ch${d.chapter}  Sounds different here: ${d.signs.join(', ')}. ${d.own.sentence} words a sentence against ${d.base.sentence}.\n  Is that this chapter, or a different hand?`),
+    `\n${count(r.lines.length + r.drift.length, 'place')} to look at. Every one may be right as it is.${r.lane === 'author' ? ' The author finds the words.' : ''}`
+  ].join('\n');
+  if (action === 'sources') return [
+    ...r.sources.map(s => `${s.source}\n  ${count(s.claims, 'claim')} in chapter ${s.chapters.join(', ')}${s.basis.length ? ` · ${s.basis.join(' and ')}` : ''}${s.interest.length ? ` · who profits: ${s.interest.join('; ')}` : ''}`),
+    `\n${count(r.sources.length, 'source')}.${r.unsaid ? ` ${count(r.unsaid, 'figure or finding', 'figures or findings')} ruled earlier without saying measured or estimate.` : ''}`
+  ].join('\n');
+  if (action === 'made') return Object.entries(r).map(([k, v]) => `AI-made ${k}: ${v}`).join('\n') + '\nAmazon asks this when you publish, and again each time you republish.';
   if (action === 'list') return r.map(b => b.error ? `${b.dir}\n  ${b.error}` : `${b.title} · ${b.lane} · ${b.stage} · ${b.words.toLocaleString('en')} words · ${b.open} open\n  ${b.todo}`).join('\n') || 'No books here.';
   if (action === 'claims') return r.map(c => `${c.id}  ch${c.chapter}  ${c.kinds.map(k => KINDS[k]).join(' + ')}${c.sourced ? '' : ' · no source'}${c.verdict === 'open' ? '' : ` · ${c.verdict}`}\n  ${clip(c.text, 220)}${c.why ? `\n  Check: ${c.why}` : ''}`).join('\n') + `\n\n${count(r.length, 'item')}`;
   return JSON.stringify(r, null, 2);

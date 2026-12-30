@@ -94,7 +94,7 @@ test('a claim is settled by a source, reopens when the sentence changes, and pri
   const { dir, run, file } = setup(t, 'house');
   const open_ = () => run('claims', dir, '--open'), number = open_().find(c => c.kinds.includes('number') && !c.kinds.includes('citation')), scene = open_().find(c => c.kinds.includes('lived'));
   assert.throws(() => run('rule', dir, number.id, 'verified', '--by', 'sources'), /needs a source/);
-  run('rule', dir, number.id, 'verified', '--source', 'Ward log p. 12', '--by', 'sources');
+  run('rule', dir, number.id, 'verified', '--source', 'Ward log p. 12', '--basis', 'measured', '--interest', 'none known', '--by', 'sources');
   assert.ok(!open_().some(c => c.id === number.id));
   assert.throws(() => run('rule', dir, scene.id, 'verified', '--source', 'x', '--by', 'sources'), /private scene/);
   assert.throws(() => run('rule', dir, scene.id, 'own', '--by', 'sources'), /Only Ana/);
@@ -121,14 +121,18 @@ test('house lane end to end: release waits for every step and is tied to one ver
   run('sign', dir, 'brief', '--by', 'Ana'); run('sign', dir, 'edit', '--by', 'Ana');
   const early = run('build', dir, path.join(root, 'early.epub'));
   assert.equal(early.final, false);
-  const rulings = run('claims', dir, '--open').map(c => c.kinds.includes('lived') ? { id: c.id, verdict: 'own' } : { id: c.id, verdict: 'verified', source: 'Ward log' }), list = path.join(root, 'r.json');
+  const rulings = run('claims', dir, '--open').map(c => c.kinds.includes('lived') ? { id: c.id, verdict: 'own' } : { id: c.id, verdict: 'verified', source: 'Ward log', basis: 'measured', interest: 'none known' }), list = path.join(root, 'r.json');
   fs.writeFileSync(list, JSON.stringify(rulings));
   assert.equal(run('rule', dir, list, '--by', 'Ana').open, 0);
+  assert.equal(state(dir).next.key, 'credits'); assert.throws(() => run('sign', dir, 'release', '--by', 'Ana'), /credits/);
+  run('made', dir, 'text', '--tool', 'A model', '--by', 'drafter'); run('made', dir, 'cover', '--tool', 'An image model', '--by', 'drafter'); run('made', dir, 'images', '--none', '--by', 'Ana');
+  assert.throws(() => run('made', dir, 'translation', '--none', '--by', 'drafter'), /Only Ana/); run('made', dir, 'translation', '--none', '--by', 'Ana');
   assert.equal(state(dir).next.key, 'release');
   run('sign', dir, 'release', '--by', 'Ana');
   assert.equal(state(dir).next, null);
   const out = run('build', dir, path.join(root, 'final.epub'));
   assert.equal(out.final, true); assert.equal(out.amazon.level, 'generated');
+  assert.deepEqual(out.amazon.answers, { text: 'Yes, with A model', cover: 'Yes, with An image model', images: 'No, there is none', translation: 'No, there is none' });
   fs.writeFileSync(file(2), TWO.replace('warm', 'hot')); run('sync', dir, '--by', 'line');
   assert.match(state(dir).next.todo, /changed after the release/);
 });
@@ -142,11 +146,13 @@ test('author lane end to end: evidence, what only the author knows, and people w
   assert.match(state(dir).next.todo, /chapter 2/);
   run('only', dir, '2', 'Whose bread it was', '--by', 'Ana'); run('sign', dir, 'revision', '--by', 'Ana');
   assert.equal(at(), 'verify');
-  for (const c of run('claims', dir, '--open')) run('rule', dir, c.id, 'verified', '--source', 'Ward log', '--by', 'sources');
+  for (const c of run('claims', dir, '--open')) run('rule', dir, c.id, 'verified', '--source', 'Ward log', '--basis', 'measured', '--interest', 'none known', '--by', 'sources');
   assert.equal(at(), 'judge');
   assert.throws(() => run('reader', dir, 'Claude', '--finished'), /not a reader report/);
   for (let i = 1; i <= 12; i++) run('reader', dir, `Reader ${i}`, ...(i <= 8 ? ['--finished'] : ['--stopped', '1']), ...(i <= 3 ? ['--passed-on'] : []));
-  assert.equal(at(), 'release');
+  assert.equal(at(), 'credits'); assert.throws(() => run('made', dir, 'text', '--tool', 'x', '--by', 'Ana'), /ledger answers/);
+  run('made', dir, 'cover', '--tool', 'An image model', '--by', 'Ana'); for (const p of ['images', 'translation']) run('made', dir, p, '--none', '--by', 'Ana');
+  assert.equal(at(), 'release'); assert.equal(state(dir).declaration.answers.text, 'No'); assert.match(state(dir).declaration.answers.cover, /^Yes/);
   run('sign', dir, 'release', '--by', 'Ana');
   assert.equal(state(dir).next, null); assert.equal(state(dir).declaration.level, 'assisted');
 });
@@ -162,7 +168,7 @@ test('list shows every book and survives a damaged one', t => {
 test('Markdown becomes well-formed e-book text with linked notes', () => {
   const { title, html } = chapterHtml('# A *b*\n\n> "Hi" & <b>\n> — Me[^x]\n\n- one\n- two **three**\n\n---\n\nText *it* 2 * 3 * 4.[^x] <!-- TK -->\n\n[^x]: See [here](https://a.b/c?d=1&e=2).\n', 'c1');
   assert.equal(title, 'A b');
-  for (const part of ['&lt;b&gt;<br/>— Me<sup>', '<li>two <strong>three</strong></li>', '<hr/>', '<em>it</em> 2 * 3 * 4.', 'href="https://a.b/c?d=1&amp;e=2"', 'epub:type="footnote" id="c1-1"']) assert.ok(html.includes(part), `${part}\n${html}`);
+  for (const part of ['&lt;b&gt;<br/>— Me<sup>', '<li>two <strong>three</strong></li>', '<hr/>', '<em>it</em> 2 * 3 * 4.', 'href="https://a.b/c?d=1&amp;e=2"', 'role="doc-footnote" id="c1-1"']) assert.ok(html.includes(part), `${part}\n${html}`);
   assert.equal(html.match(/id="c1-1-back"/g).length, 1); assert.ok(!html.includes('TK'));
 });
 
@@ -175,17 +181,22 @@ test('the guard keeps AI out of an author book and asks before a decision is rec
   assert.equal(at(a, 'Write', { file_path: 'link/01.md' }), 'deny');
   for (const c of ['echo hi > b/manuscript/01.md', 'echo hi >>"b/manuscript/01.md"', "sed -i 's/a/b/' b/manuscript/01.md", 'cat x | tee b/manuscript/01.md', 'cp x.md b/manuscript/', 'rm -rf b', `cd b && ls && mv ../x manuscript/01.md`.replace('manuscript', 'b/manuscript')]) assert.equal(at(a, 'Bash', { command: c }), 'deny', c);
   for (const c of ['cat b/manuscript/01.md', 'cat b/manuscript/01.md 2>/dev/null > /tmp/copy', 'wc -w b/manuscript/*.md', `${cli} book claims b --open`, `${cli} book next b`]) assert.equal(at(a, 'Bash', { command: c }), undefined, c);
-  for (const c of [`${cli} book sign b draft --by Ana`, `${cli} book only b 1 "x" --by Ana`, `${cli} desk accept b/book.json p t Ana ok`, `${cli} book rule b 123 own --by Ana`, `${cli} book sync b --by Ana`]) assert.equal(at(a, 'Bash', { command: c }), 'ask', c);
+  for (const c of [`${cli} book sign b draft --by Ana`, `${cli} book only b 1 "x" --by Ana`, `${cli} desk accept b/book.json p t Ana ok`, `${cli} book rule b 123 own --by Ana`, `${cli} book rule b 123 kept --note x --by Ana`, `${cli} book made b cover --by-hand --by Ana`, `${cli} book sync b --by Ana`]) assert.equal(at(a, 'Bash', { command: c }), 'ask', c);
   assert.equal(at(h, 'Bash', { command: `${cli} book sync b --by drafter` }), undefined);
   const run = spawnSync(process.execPath, [path.join(ROOT, 'plugin/hooks/guard.mjs')], { input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: a.file(1) }, cwd: a.root }), encoding: 'utf8' });
   assert.equal(JSON.parse(run.stdout).hookSpecificOutput.permissionDecision, 'deny'); assert.equal(run.status, 0);
 });
 
 test('an e-book made from Markdown', t => {
-  const { root, dir, run } = setup(t, 'house', ['# One\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first\n2. second\n\n[^a]: A note.\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
+  const { root, dir, run } = setup(t, 'house', ['# One\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first\n2. second\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
   const out = process.env.MD_EPUB_OUT || path.join(root, 'b.epub');
+  assert.throws(() => run('build', dir, out), /not in the book's folder/);
+  fs.writeFileSync(path.join(dir, 'manuscript/pic.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
   run('build', dir, out);
-  assert.match(fs.readFileSync(out, 'latin1'), /reading copy/);
+  const file = fs.readFileSync(out, 'utf8');
+  for (const part of ['reading copy', '<th scope="col">State</th>', '<th scope="row"><strong>Calm</strong></th><td>slow | even</td>', '<img src="image-1.png" alt="A wide river at dawn"/><figcaption>The river</figcaption>', '<h2>Part</h2>', '<h3>Deep</h3>', 'epub:type="landmarks"', 'schema:accessibilitySummary', 'role="doc-noteref"']) assert.ok(file.includes(part), part);
+  assert.ok(!file.includes('conformsTo'), 'a conformance claim needs a person who tested the book');
+  assert.throws(() => chapterHtml('![](a.png)', 'n', (src, alt) => { if (!alt) throw Error('no words for it'); }), /no words/);
 });
 
 test('fiction owes its epigraphs, notes and marks a check, and its canon a reading of this exact version', t => {
@@ -218,4 +229,37 @@ test('readers: the lines they quote and the places they stop, counted once each 
   assert.match(book(['readers', dir]), /2 × ch2/);
   fs.writeFileSync(file(2), '# Two\n\nThey came back to cold bread.\n'); run('sync', dir, '--by', 'Ana');
   assert.deepEqual(run('readers', dir).carried, []);
+});
+
+test('a page that announces its insight is held back until it is rewritten or the editor keeps it', t => {
+  const loud = 'At 2 AM on a Wednesday, everything shifted.', { dir, run, file } = setup(t, 'house', [`# One\n\n${loud} The bread was cold.\n`]);
+  for (const s of ['This revolutionary framework changes everything.', 'Then it hit me.', loud]) assert.ok(scanClaims([s], { fiction: true })[0]?.kinds.includes('announced'), s);
+  for (const s of ['At 2 a.m. the pager went off and I drove in.', 'The new oven changed everything in the kitchen.']) assert.ok(!scanClaims([s]).some(c => c.kinds.includes('announced')), s);
+  run('sign', dir, 'brief', '--by', 'Ana'); run('sign', dir, 'edit', '--by', 'Ana');
+  assert.equal(state(dir).next.key, 'edit'); assert.match(state(dir).next.todo, /1 line that announces its insight/);
+  const id = run('claims', dir, '--open').find(c => c.kinds.includes('announced')).id;
+  assert.throws(() => run('rule', dir, id, 'opinion', '--by', 'Ana'), /announces its insight/);
+  assert.throws(() => run('rule', dir, id, 'kept', '--by', 'Ana'), /reason/); assert.throws(() => run('rule', dir, id, 'kept', '--note', 'x', '--by', 'line'), /Only Ana/);
+  run('rule', dir, id, 'kept', '--note', 'She is mocking herself', '--by', 'Ana'); assert.ok(!state(dir).blocking.some(c => c.kinds.includes('announced')));
+  fs.writeFileSync(file(1), '# One\n\nThe bread was cold.\n'); run('sync', dir, '--by', 'line'); assert.equal(state(dir).blocking.length, 0);
+});
+
+test('a source packet says what a figure rests on, and a route to a source is not one', t => {
+  const { dir, run } = setup(t, 'house', ['# A\n\nForty percent of bakers quit.\n\nAbout 40 percent of bakers quit, by one estimate.\n']), [bare, hedged] = run('claims', dir).map(c => c.id);
+  const rule = (id, source, ...more) => run('rule', dir, id, 'verified', '--source', source, '--by', 's', ...more), full = ['--basis', 'estimate', '--interest', 'The oven maker paid for it'];
+  assert.throws(() => rule(bare, 'Report, p. 3'), /--basis/);
+  assert.throws(() => rule(bare, 'Report, p. 3', ...full), /states it as fact/);
+  for (const s of ['https://www.google.com/search?q=bakers', 'screenshot of the report', 'https://x.org/chart.png', 'https://chatgpt.com/share/1', 'Perplexity']) assert.throws(() => rule(hedged, s, ...full), /Name the original/, s);
+  rule(hedged, 'Report, p. 3', ...full); rule(bare, 'How people use ChatGPT, NBER 34255', '--basis', 'measured', '--interest', 'The maker wrote it');
+  const { sources } = run('sources', dir); assert.equal(sources.length, 2); assert.deepEqual(sources.find(s => s.source === 'Report, p. 3').interest, ['The oven maker paid for it']);
+});
+
+test('the line reader marks and asks, and never offers words', t => {
+  const flat = 'She cut the bread for him. He ate the bread at once. They sat there until the dawn. Nobody spoke of the old oven. The street was still and dark.';
+  const { dir, run } = setup(t, 'author', [`# One\n\n${flat}\n\nMoreover, the oven was cold.\n`]), { lines } = run('lines', dir);
+  assert.deepEqual(lines.map(l => l.kind), ['rhythm', 'crutch']);
+  for (const l of lines) { assert.ok(flat.includes(l.quote) || l.quote.startsWith('Moreover')); assert.match(l.ask, /\?|Read it aloud/); assert.ok(!('after' in l)); }
+  assert.match(book(['lines', dir]), /The author finds the words/);
+  const long = 'She walked along the river until the lamps went out behind her and the town was only a sound. '.repeat(30), short = 'She ran. He fell. It rained. '.repeat(90);
+  const b = setup(t, 'house', [`# A\n\n${long}`, `# B\n\n${short}`]); assert.deepEqual(b.run('lines', b.dir).drift.map(d => d.chapter), [1, 2]);
 });

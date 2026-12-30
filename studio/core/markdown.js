@@ -1,17 +1,22 @@
-// The Markdown a manuscript really uses, as clean XHTML for an e-book: headings, quotes, lists, breaks, links and footnotes.
+// The Markdown a manuscript really uses, as clean XHTML for an e-book: headings, quotes, lists, breaks, links, tables, pictures and footnotes.
 import { escapeHtml as h } from './world.js';
 
 const links = s => s.replace(/\[([^\]^][^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>');
 const strong = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])/g, '<em>$1</em>').replace(/(?<![\w_])_(?=[^\s_])([^_]+?)(?<=\S)_(?![\w_])/g, '<em>$1</em>');
 
-export function chapterHtml(markdown, prefix = 'n') {
+// Splits a table row on its bars, keeping an escaped bar as text.
+const cells = row => row.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+const isTable = lines => lines.length > 1 && lines[0].includes('|') && /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[1]) && cells(lines[0]).length === cells(lines[1]).length;
+
+// `picture(src, alt)` places an image and returns its file name; without it, images stay as text.
+export function chapterHtml(markdown, prefix = 'n', picture = null) {
   const notes = new Map(), order = [], ids = new Map();
-  let title = '';
+  let title = '', level = 1;
   const slug = name => { if (!ids.has(name)) ids.set(name, `${prefix}-${ids.size + 1}`); return ids.get(name); };
   const inline = (s, linkNotes = true) => strong(links(h(s.trim().replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')))).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
     if (!linkNotes || !notes.has(name)) return all;
     const again = order.includes(name); if (!again) order.push(name);
-    return `<sup><a epub:type="noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;
+    return `<sup><a epub:type="noteref" role="doc-noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;
   });
   let text = markdown.replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
   text = text.replace(/^\[\^([^\]]+)\]:[ \t]*(.*(?:\n[ \t]{2,}\S.*)*)/gm, (_, name, body) => { notes.set(name, body); return ''; });
@@ -24,12 +29,22 @@ export function chapterHtml(markdown, prefix = 'n') {
       const head = block.match(/^(#{1,6})\s+(.+)/);
       if (head) {
         if (!title && head[1].length === 1) title = head[2].replace(/[*_`]/g, '').trim();
-        else into.push(`<h${Math.max(3, Math.min(6, head[1].length + 1))}>${inline(head[2])}</h${Math.max(3, Math.min(6, head[1].length + 1))}>`);
+        else { level = Math.max(2, Math.min(6, head[1].length, level + 1)); into.push(`<h${level}>${inline(head[2])}</h${level}>`); } // never skips a level, so a screen reader can walk the outline
         first = true; block = block.slice(head[0].length).trim();
         if (!block) continue;
       }
       if (/^\s*(?:[-*_·•]\s*){3,}$/.test(block)) { into.push('<hr/>'); first = true; continue; }
       if (/^\s*>/.test(block)) { const inner = []; render(block.replace(/^\s*>[ \t]?/gm, ''), inner); into.push(`<blockquote>${inner.join('')}</blockquote>`); first = true; continue; }
+      const image = picture && block.match(/^!\[([^\]]*)\]\(([^\s)]+)\)(?:\s*\n([\s\S]+))?$/);
+      if (image) {
+        const [, alt, src, caption] = image, name = picture(src, alt), plain = alt.trim().toLowerCase() === 'decorative';
+        into.push(`<figure><img src="${name}" alt="${plain ? '' : h(alt.trim())}"${plain ? ' role="presentation"' : ''}/>${caption ? `<figcaption>${inline(caption)}</figcaption>` : ''}</figure>`); first = true; continue;
+      }
+      const rows = block.split('\n');
+      if (isTable(rows)) {
+        const [top, , ...rest] = rows, names = cells(top);
+        into.push(`<table><thead><tr>${names.map(c => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rest.map(r => { const c = cells(r); return `<tr>${names.map((_, i) => i ? `<td>${inline(c[i] || '')}</td>` : `<th scope="row">${inline(c[0])}</th>`).join('')}</tr>`; }).join('')}</tbody></table>`); first = true; continue;
+      }
       const item = /^\s*(?:[-*+]|\d+[.)])\s+/;
       if (item.test(block)) {
         const tag = /^\s*\d/.test(block) ? 'ol' : 'ul', items = [];
@@ -40,6 +55,6 @@ export function chapterHtml(markdown, prefix = 'n') {
     }
   };
   render(text, out);
-  if (order.length) out.push(`<section class="notes" epub:type="footnotes"><h3>Notes</h3>${order.map((name, i) => `<aside epub:type="footnote" id="${slug(name)}"><p class="first"><a href="#${slug(name)}-back">${i + 1}.</a> ${inline(notes.get(name), false)}</p></aside>`).join('')}</section>`);
+  if (order.length) out.push(`<section class="notes" epub:type="footnotes"><h2>Notes</h2>${order.map((name, i) => `<aside epub:type="footnote" role="doc-footnote" id="${slug(name)}"><p class="first"><a role="doc-backlink" href="#${slug(name)}-back" aria-label="Back to note ${i + 1} in the text">${i + 1}.</a> ${inline(notes.get(name), false)}</p></aside>`).join('')}</section>`);
   return { title, html: out.join('\n') };
 }

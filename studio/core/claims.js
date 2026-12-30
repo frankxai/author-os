@@ -1,6 +1,7 @@
 // Finds what a book must be able to defend: numbers, studies, quotations, citations, private
 // scenes, unfinished marks and text that needs a licence. It reads patterns. It never says a claim is true.
 import { sha256 } from './sha256.js';
+import { announces } from './habits.js';
 
 const NUM = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion)(?:-\\w+)?';
 const UNIT = '(?:%|percent|per cent|x\\b|×|times\\b|million|billion|trillion|thousand|hours?|minutes?|seconds?|milliseconds?|ms\\b|days?|weeks?|months?|years?|decades?|centuries|watts?|kw|mw|tokens?|neurons?|people|subjects?|participants?|users|dollars|euros|to one\\b|degrees?|points?|studies|countries)';
@@ -17,10 +18,10 @@ const LIVED = new RegExp(`\\bI(?:'d)? (?:\\w+ly |once |never |still |also |first
 const WORKING = /^#{1,6}\s+(?:elevation|editor(?:'s|ial)?|production|working|drafting|author)\s+(?:notes?|log|flags?)\b/im;
 
 export const KINDS = {
-  mark: 'Unfinished', licence: 'Permission', number: 'Number', study: 'Research', quote: 'Quotation', citation: 'Citation', lived: 'Private scene', note: 'Broken footnote', flag: 'Marked by a reviewer', overclaim: 'Overclaim', repeat: 'Repeated wording', working: 'Working notes left in'
+  mark: 'Unfinished', licence: 'Permission', number: 'Number', study: 'Research', quote: 'Quotation', citation: 'Citation', lived: 'Private scene', note: 'Broken footnote', flag: 'Marked by a reviewer', overclaim: 'Overclaim', repeat: 'Repeated wording', announced: 'Announced insight', working: 'Working notes left in'
 };
 // Only these stop a release. The rest are lines to look at.
-export const BLOCKING = ['mark', 'licence', 'number', 'study', 'quote', 'citation', 'lived', 'note', 'working', 'flag'];
+export const BLOCKING = ['mark', 'licence', 'number', 'study', 'quote', 'citation', 'lived', 'note', 'working', 'flag', 'announced'];
 
 const flat = s => s.replace(/\s+/g, ' ').trim();
 // The id comes from the words, so rewriting a sentence reopens it and moving it does not.
@@ -79,6 +80,7 @@ function inChapter(text, chapter, { lived }) {
     if (lived && LIVED.test(b.text)) add(['lived'], b.text, { id: claimId(`scene ${b.text}`) }) /* its own id: a source for the figure in it must not settle the memory */;
     for (const s of sentences(b.text)) {
       const kinds = [MARK.test(s) && !/TK-PERMISSION/.test(s) && 'mark', /TK-PERMISSION/.test(s) && 'licence', NUMBER.test(s) && 'number', (STUDY.test(s) || SCIENCE.test(s)) && 'study', (quoted(s) || SAID.test(s)) && 'quote', OVER.test(s) && 'overclaim'].filter(Boolean);
+      if (announces(s)) add(['announced'], s, { id: claimId(`announced ${s}`) }) /* its own id: checking a figure does not earn the line */;
       add(kinds, s, { sourced: /\[\^|\]\(https?:/.test(s) || /\[\^/.test(b.text) });
     }
   }
@@ -111,7 +113,7 @@ export function repeats(chapters, size = 8) {
 
 // A novel answers to its own canon, not to sources: dialogue, ages and invented studies are the story.
 // What it still owes the world is real epigraphs, notes, permissions and a finished text.
-const REAL = ['mark', 'licence', 'citation', 'note', 'working'];
+const REAL = ['mark', 'licence', 'citation', 'note', 'working', 'announced'];
 const inFiction = c => { const kinds = c.kinds.filter(k => REAL.includes(k) || (k === 'quote' && c.epigraph)); return kinds.length ? [{ ...c, kinds }] : []; };
 
 export function scanClaims(chapters, { lived = false, fiction = false } = {}) {

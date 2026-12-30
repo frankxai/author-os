@@ -37,7 +37,7 @@ const kept = file => {
 const DENY = dir => `${path.basename(dir)} is in the author lane: the author writes every sentence. Give questions or mark the passage instead, without replacement words.`;
 const INTO = />{1,2}\|?\s*("[^"]+"|'[^']+'|[^\s"'<>|;&()]+)/g; // where a redirect lands
 const WRITES = /\b(?:tee|cp|mv|rm|dd|install|truncate|patch|rsync|ln)\b|\b(?:sed|perl|ruby)\b[^|;&]*\s-\w*i|\bgit\s+(?:apply|checkout|restore|stash|reset)\b|write(?:File|_text|FileSync)?\s*\(|\bopen\([^)]*['"][wa+]/;
-const SIGNS = /\bbook\s+(?:sign|only)\b|\bdesk\s+accept\b|\bbook\s+rule\b[^;&|]*\s(?:own)\b/;
+const SIGNS = /\bbook\s+(?:sign|only)\b|\bdesk\s+accept\b|\bbook\s+rule\b[^;&|]*\s(?:own|kept)\b|\bbook\s+made\b[^;&|]*--(?:by-hand|none)\b/;
 const SYNC = /\bbook\s+sync\b/;
 
 export function judge({ tool_name: tool, tool_input: input = {}, cwd = process.cwd() }) {
