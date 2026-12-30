@@ -1,7 +1,7 @@
 {
   "name": "author-os",
   "version": "0.4.0",
-  "description": "Run a book with AI from first note to release: author and house lanes, read-only editors, claim checks, story structure, line editing and publishing preparation.",
+  "description": "Take a book from first note to devoted readers: an editorial room, claim checks, story structure, line editing, reader reports and publishing preparation.",
   "author": {
     "name": "FrankX",
     "url": "https://frankx.ai"
@@ -22,7 +22,7 @@
     "developerName": "FrankX",
     "category": "Productivity",
     "websiteURL": "https://github.com/frankxai/author-os",
-    "shortDescription": "Structure, revise and prepare a book",
+    "shortDescription": "Write a book readers pass on",
     "longDescription": "Skills, nine read-only editors and a guard from the AuthorOS repository. Choose who writes the book before drafting, then follow one next step at a time to a checked e-book. Also outline a story and its scenes, build characters from motivation and voice, line-edit prose and remove generated-text patterns, prepare a manuscript for epub, PDF and web, and coordinate production tasks and budgets with the author-os program command. Nothing is published; the author approves every change. In Claude Code the guard stops AI from writing into a book the author writes alone.",
     "capabilities": [
       "Story structure",

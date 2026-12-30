@@ -1,7 +1,7 @@
 {
   "name": "author-os-cli",
   "version": "0.4.0",
-  "description": "AuthorOS — AI-native author operating system CLI",
+  "description": "AuthorOS: run a book from first note to the readers who press it on their friends",
   "type": "module",
   "bin": {
     "author-os": "bin/author.js"

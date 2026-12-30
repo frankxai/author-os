@@ -204,3 +204,18 @@ test('fiction owes its epigraphs, notes and marks a check, and its canon a readi
   fs.appendFileSync(text, '\nThe ship left.\n'); run('sync', dir, '--by', 'Ana'); assert.equal(verify(), false);
   const plain = setup(t, 'house'); assert.throws(() => plain.run('sign', plain.dir, 'continuity', '--by', 'Ana'), /these sign-offs/);
 });
+
+test('readers: the lines they quote and the places they stop, counted once each and only while the words stand', t => {
+  const { dir, run, file } = setup(t, 'house'), warm = 'The bread was still warm when they came back.';
+  assert.match(book(['readers', dir]), /No readers yet/);
+  run('reader', dir, 'Rosa', '--finished', '--passed-on'); run('reader', dir, 'Ben', '--stopped', '1');
+  for (const n of ['Rosa', 'rosa', 'Ben']) run('loved', dir, n, warm);
+  assert.throws(() => run('loved', dir, 'Rosa', 'words nobody wrote'), /exact words/);
+  assert.throws(() => run('loved', dir, 'ana', warm), /outside readers/); assert.throws(() => run('loved', dir, 'Claude', warm), /outside readers/);
+  const r = run('readers', dir);
+  assert.deepEqual([r.finished, r.passedOn, r.stops, r.quiet], [1, ['Rosa'], [{ chapter: 1, names: ['Ben'] }], [1]]);
+  assert.deepEqual(r.carried, [{ quote: warm, chapter: 2, by: ['Rosa', 'Ben'] }]);
+  assert.match(book(['readers', dir]), /2 × ch2/);
+  fs.writeFileSync(file(2), '# Two\n\nThey came back to cold bread.\n'); run('sync', dir, '--by', 'Ana');
+  assert.deepEqual(run('readers', dir).carried, []);
+});

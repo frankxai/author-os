@@ -7,7 +7,7 @@ description: Run one book from first note to release with the author-os book com
 
 # Run a book
 
-> One lane, chosen before drafting. One next step at a time. Nothing is finished because somebody says so.
+> Write the book somebody presses on a friend. One next step at a time, and nothing is finished because somebody says so.
 
 `author-os book next DIR` works out where the book is from its text and its record, names what blocks it and gives one next step. Run it first, and again after every step. Never keep a separate status file.
 
@@ -25,9 +25,17 @@ Ask one question: will the author write every sentence?
 | Fits | Prizes, traditional publishers, human-authorship certification | Practical guides, series, brand books |
 | Amazon | Nothing to declare if the record shows no AI text | Declare AI-generated text |
 
-`author-os book start DIR --title T --lane author --editor "Name"`
+`author-os book start DIR --title T --lane house --editor "Name"`, or `--lane author`
 
 The lane is part of the book's first hash and cannot be switched. A house draft does not become an author book by being edited. If AI wrote any of the chapters you are bringing, choose the house lane and say so. Keep the folder in private-books/ or another private place, never in a public repository.
+
+## House lane
+
+1. **Brief.** One page: the reader, what they believe now, what they can do afterwards, the evidence the book rests on, what it leaves out. The editor signs.
+2. **Draft.** One drafter per chapter with the brief, the previous ending and the allowed sources. Where a real detail from the author is missing, write `[TK: what, and who knows it]`. An invented scene in the first person is the worst failure this lane has.
+3. **Edit.** Give architect, reader and voice the same version, separately, and do not show one the notes of another. Apply agreed changes in manuscript/, then `book sync DIR --by NAME`. Repetition across chapters is listed by `book claims`.
+4. **Verify.** Edit first, verify second: rewriting a sentence reopens its claim. See below.
+5. **Release.** Build the reading copy, let the editor read it to the end, and wait for their sign-off.
 
 ## Author lane
 
@@ -39,13 +47,19 @@ The lane is part of the book's first hash and cannot be switched. A house draft 
 6. **Judge.** People read it, not models. Record each reader with `book reader`. The gate is twelve reports, eight finished, three passed on. Report where readers stopped before you report what they said.
 7. **Release.** The author approves the exact version.
 
-## House lane
+## Make readers carry it
 
-1. **Brief.** One page: the reader, what they believe now, what they can do afterwards, the evidence the book rests on, what it leaves out. The editor signs.
-2. **Draft.** One drafter per chapter with the brief, the previous ending and the allowed sources. Where a real detail from the author is missing, write `[TK: what, and who knows it]`. An invented scene in the first person is the worst failure this lane has.
-3. **Edit.** Give architect, reader and voice the same version, separately, and do not show one the notes of another. Apply agreed changes in manuscript/, then `book sync DIR --by NAME`. Repetition across chapters is listed by `book claims`.
-4. **Verify.** Edit first, verify second: rewriting a sentence reopens its claim. See below.
-5. **Release.** Build the reading copy, let the editor read it to the end, and wait for their sign-off.
+A devoted reader is not won by the launch. They are won by a page they had to read to somebody. Build for that from the start, in both lanes.
+
+- **Before drafting,** name one reader and the sentence you want them to say to a friend. Put it at the top of the outline.
+- **In every chapter,** aim for one moment worth retelling: a choice, an image or a turn. If you cannot name it, the chapter is carrying information and not a reader.
+- **With the reading copy,** do not ask whether they liked it. Ask where they put it down and which line they remember, without looking. Record it with `book reader` and `book loved DIR NAME "exact words"`.
+- **`author-os book readers DIR`** then shows where people stop, which lines they carry away and who passed the book on. Repair the chapter where most of them stop first. Never flatten a line that readers quote: say so when an edit touches one.
+- **Those lines are the launch.** Use them for the description, the sample and the first post, because readers already chose them. Never invent a reader, a quotation or a review.
+- **Close the book with an invitation,** a short letter from the author as the last chapter in manuscript/, with one thing to do next. It is checked and approved with the rest of the text.
+- **Write to the people who passed it on,** one at a time, before you write to anybody else.
+
+The house lane has no reader gate. Get readers anyway.
 
 ## Verify
 
@@ -54,6 +68,10 @@ The lane is part of the book's first hash and cannot be switched. A house draft 
 Rule with `book rule DIR ID verified --source "..." --by NAME`, or pass a JSON list. The source is something another person can open: a DOI, an edition and page, a stable address. A search result, a summary or another AI's answer is not a source. Private scenes can be ruled only by the editor, with `own`. A quotation from a modern translation or a song needs `cleared` with the licence or the reason it is free, or a public-domain text in its place.
 
 For a novel, start with `--fiction`. Dialogue, ages and invented studies then need no source. Real epigraphs, notes, permissions and unfinished marks still do. Run continuity over the whole text, fix what it finds, and let the editor sign `continuity`. Any later change to the text asks for that check again.
+
+## Keep the machinery out of the book
+
+Readers come for the voice, the story and the idea. Descriptions, covers, letters and posts speak about those, never about tools, prompts or agents, unless the book is about them. This is about emphasis, not concealment. Answer Amazon's question truthfully, keep the record, keep any authorship note the author has chosen, answer honestly when a reader asks, and never write "human-written" about a house book.
 
 ## Judgement stays with people
 

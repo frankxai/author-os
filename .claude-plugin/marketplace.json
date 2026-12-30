@@ -1,6 +1,6 @@
 {
   "name": "author-os",
-  "description": "Run a book with AI from first note to release: author and house lanes, read-only editors, claim checks, story structure, line editing and publishing preparation.",
+  "description": "Take a book from first note to devoted readers: an editorial room, claim checks, story structure, line editing, reader reports and publishing preparation.",
   "owner": {
     "name": "FrankX",
     "url": "https://frankx.ai"
@@ -9,7 +9,7 @@
     {
       "name": "author-os",
       "source": "./plugin",
-      "description": "Run a book with AI from first note to release: author and house lanes, read-only editors, claim checks, story structure, line editing and publishing preparation.",
+      "description": "Take a book from first note to devoted readers: an editorial room, claim checks, story structure, line editing, reader reports and publishing preparation.",
       "version": "0.4.0"
     }
   ]

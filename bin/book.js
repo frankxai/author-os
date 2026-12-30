@@ -29,6 +29,8 @@ const USAGE = `author-os book <action> DIR [options]
   evidence DIR FILE --kind ${EVIDENCE.join('|')} [--note T]
   only DIR N "the one thing only the author could know" --by NAME
   reader DIR NAME --finished | --stopped N  [--passed-on] [--note T]
+  loved DIR NAME "exact words"  a line a reader quoted back to you
+  readers DIR                   where readers stop, what they carry away, who passes it on
   sign DIR ${[...new Set(Object.values(SIGNS).flat())].join('|')}|continuity --by NAME [--note T]
   build DIR OUT.epub [--cover F] [--author NAME]
 Add --json for data.`;
@@ -115,6 +117,27 @@ export function state(dir) {
   const next = unsynced.length || names.length < chapters.length ? { key: 'sync', name: 'Sync', todo: names.length < chapters.length ? 'A chapter file is missing from manuscript/. Restore it.' : `${count(unsynced.length, 'chapter file')} changed since the last record: author-os book sync ${dir}` } : steps.find(s => !s.done);
   return { title, lane, form, editor, revision: view?.revision || null, chapters: chapters.length, words: chapters.reduce((n, t) => n + countWords(t), 0), steps, next: next || null, claims, blocking, unsynced, readers, evidence, signed, declaration: book && amazon(summary(book)) };
 }
+const person = (name, editor) => name.toLowerCase() !== editor.toLowerCase() && !/\b(?:claude|gpt|chatgpt|gemini|codex|grok|llama|agent|ai)\b/i.test(name);
+
+// What the book did to people. Lines count once per reader and only while they are still in the text.
+export function reception(dir) {
+  const { events, title, view } = open(dir), chapters = view?.chapters || [], { readers } = state(dir), lines = new Map(), stops = {};
+  for (const e of events.filter(e => e.type === 'loved')) {
+    const at = chapters.findIndex(t => t.includes(e.quote)) + 1;
+    if (!at) continue;
+    const line = lines.get(e.quote) || { quote: e.quote, chapter: at, by: [] };
+    if (!line.by.some(n => n.toLowerCase() === e.name.toLowerCase())) line.by.push(e.name);
+    lines.set(e.quote, line);
+  }
+  for (const r of readers) if (r.stopped) (stops[r.stopped] ||= []).push(r.name);
+  const carried = [...lines.values()].sort((a, b) => b.by.length - a.by.length || a.chapter - b.chapter), touched = new Set(carried.map(l => l.chapter));
+  return {
+    title, readers: readers.length, finished: readers.filter(r => r.finished).length, passedOn: readers.filter(r => r.passedOn).map(r => r.name),
+    stops: Object.entries(stops).map(([chapter, names]) => ({ chapter: +chapter, names })).sort((a, b) => b.names.length - a.names.length || a.chapter - b.chapter),
+    carried, quiet: carried.length ? chapters.map((_, i) => i + 1).filter(n => !touched.has(n)) : []
+  };
+}
+
 const ACTIONS = {
   start(dir, args, o) {
     check(string(o.title) && Object.hasOwn(LANES, o.lane) && string(o.editor), 'Give --title, --lane author or --lane house, and --editor with the name of the person who decides.');
@@ -204,10 +227,19 @@ const ACTIONS = {
     const { f, events, view, editor } = open(dir);
     check(view, 'There is no text to read yet');
     check(string(name) && (o.finished ? !o.stopped : +o.stopped >= 1 && +o.stopped <= view.chapters.length), 'Give a name and either --finished or --stopped CHAPTER');
-    check(name !== editor && !/\b(?:claude|gpt|chatgpt|gemini|codex|grok|llama|agent|ai)\b/i.test(name), 'Outside readers are people other than the author. An AI reading is not a reader report.');
+    check(person(name, editor), 'Outside readers are people other than the author. An AI reading is not a reader report.');
     append(f.record, events, { type: 'reader', name, finished: !!o.finished, ...(o.stopped ? { stopped: +o.stopped } : {}), passedOn: !!o['passed-on'], revision: view.revision, ...(o.note ? { note: o.note } : {}) });
     return { name, finished: !!o.finished };
   }),
+  loved: (dir, [name, quote], o) => locked(files(path.resolve(dir)), () => {
+    const { f, events, view, editor } = open(dir), chapter = view ? view.chapters.findIndex(t => string(quote) && t.includes(quote)) + 1 : 0;
+    check(string(name), 'Say which reader quoted it');
+    check(person(name, editor), 'Only outside readers count here, not the author and not an AI reading.');
+    check(chapter, 'Copy the exact words from the text, so the line can be found again.');
+    append(f.record, events, { type: 'loved', name, chapter, quote });
+    return { name, chapter, quote };
+  }),
+  readers: dir => reception(dir),
   sign: (dir, [what], o) => locked(files(path.resolve(dir)), () => {
     const s = state(dir), { f, events } = open(dir);
     const allowed = [...SIGNS[s.lane], ...(s.form === 'fiction' ? ['continuity'] : [])];
@@ -251,6 +283,13 @@ function print(action, r) {
     r.steps.map(s => `${s.done ? '✓' : s === r.next ? '▸' : '○'} ${s.name}`).join('  '), '',
     r.next ? `Next: ${r.next.todo}` : `Approved. ${r.declaration.title}.`,
     ...(r.blocking.length ? ['', `Open: ${Object.entries(r.blocking.flatMap(c => c.kinds).reduce((t, k) => ({ ...t, [k]: (t[k] || 0) + 1 }), {})).map(([k, n]) => `${KINDS[k].toLowerCase()} ${n}`).join(', ')}`, `No source beside it: ${r.blocking.filter(c => !c.sourced).length}`] : [])
+  ].join('\n');
+  if (action === 'readers') return !r.readers && !r.carried.length ? 'No readers yet. Give the reading copy to one person who does not owe you kindness.' : [
+    `${r.title} · ${count(r.readers, 'reader')} · ${r.finished} finished · ${r.passedOn.length} passed it on`,
+    ...(r.stops.length ? ['', 'Where they put it down', ...r.stops.map(s => `  Chapter ${s.chapter}: ${s.names.join(', ')}`)] : []),
+    ...(r.carried.length ? ['', 'Lines they carried away', ...r.carried.map(l => `  ${l.by.length} × ch${l.chapter}  ${clip(l.quote.replace(/\s+/g, ' '), 160)}`)] : []),
+    ...(r.quiet.length ? ['', `Nobody has quoted chapter ${r.quiet.join(', ')} yet.`] : []),
+    ...(r.passedOn.length ? ['', `Write to them first, by name: ${r.passedOn.join(', ')}.`] : [])
   ].join('\n');
   if (action === 'list') return r.map(b => b.error ? `${b.dir}\n  ${b.error}` : `${b.title} · ${b.lane} · ${b.stage} · ${b.words.toLocaleString('en')} words · ${b.open} open\n  ${b.todo}`).join('\n') || 'No books here.';
   if (action === 'claims') return r.map(c => `${c.id}  ch${c.chapter}  ${c.kinds.map(k => KINDS[k]).join(' + ')}${c.sourced ? '' : ' · no source'}${c.verdict === 'open' ? '' : ` · ${c.verdict}`}\n  ${clip(c.text, 220)}${c.why ? `\n  Check: ${c.why}` : ''}`).join('\n') + `\n\n${count(r.length, 'item')}`;
