@@ -234,7 +234,9 @@ const ACTIONS = {
   },
   rule: (dir, [id, verdict], o) => locked(files(path.resolve(dir)), () => {
     check(string(o.by), 'Say who checked it with --by NAME');
-    const opened = open(dir), s = state(dir, opened), { f, events } = opened, known = new Map(s.claims.map(c => [c.id, c]));
+    const opened = open(dir), s = state(dir, opened), { f, events } = opened, known = new Map();
+    // The same words can stand in the text and in a quotation. One ruling answers for both, so it must satisfy both.
+    for (const c of s.claims) known.set(c.id, { ...c, kinds: [...new Set([...(known.get(c.id)?.kinds || []), ...c.kinds])] });
     const rulings = /\.json$/.test(id || '') ? JSON.parse(fs.readFileSync(id, 'utf8')) : [{ id, verdict, source: o.source, note: o.note, basis: o.basis, interest: o.interest }];
     check(Array.isArray(rulings) && rulings.length, 'Give a list of rulings');
     for (const r of rulings) {

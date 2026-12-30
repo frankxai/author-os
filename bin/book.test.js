@@ -188,13 +188,13 @@ test('the guard keeps AI out of an author book and asks before a decision is rec
 });
 
 test('an e-book made from Markdown', t => {
-  const { root, dir, run } = setup(t, 'house', ['# One *day*[^b]\n\n```js\nif (a < b) { // [^a]\n\n  go("*x*");\n}\n```\nRight after.\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first ***both***\n2. second **one *two***\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n\n    More of it.\n\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
+  const { root, dir, run } = setup(t, 'house', ['# One *day*[^b]\n\n```js\nif (a < b) { // [^a]\n\n  go("*x*");\n}\n```\nRight after.\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first ***both***\n2. second **one *two***\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\nLook at ![a small `boat`](pic.png) here.\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n\n    More of it.\n\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
   const out = process.env.MD_EPUB_OUT || path.join(root, 'b.epub');
   assert.throws(() => run('build', dir, out), /not in the book's folder/);
   fs.writeFileSync(path.join(dir, 'manuscript/pic.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
   run('build', dir, out);
   const file = fs.readFileSync(out, 'utf8');
-  for (const part of ['reading copy', '<th scope="col">State</th>', '<th scope="row"><strong>Calm</strong></th><td>slow | even</td>', '<img src="image-1.png" alt="A wide river at dawn"/><figcaption>The river</figcaption>', '<h2>Part</h2>', '<h3>Deep</h3>', 'epub:type="landmarks"', 'schema:accessibilitySummary', 'role="doc-noteref"']) assert.ok(file.includes(part), part);
+  for (const part of ['reading copy', '<th scope="col">State</th>', '<th scope="row"><strong>Calm</strong></th><td>slow | even</td>', '<img src="image-1.png" alt="A wide river at dawn"/><figcaption>The river</figcaption>', '<img class="inline" src="image-1.png" alt="a small boat"/> here.', '<h2>Part</h2>', '<h3>Deep</h3>', 'epub:type="landmarks"', 'schema:accessibilitySummary', 'role="doc-noteref"']) assert.ok(file.includes(part), part);
   assert.ok(!file.includes('conformsTo'), 'a conformance claim needs a person who tested the book');
   assert.throws(() => chapterHtml('![](a.png)', 'n', (src, alt) => { if (!alt) throw Error('no words for it'); }), /no words/);
 });
@@ -392,4 +392,14 @@ test('a build prints the text it checked, even when the studio saves in between'
   t.mock.method(fs, 'readFileSync', (f, ...a) => { if (f === ledger) reads++; return read(f, ...a); });
   run('build', dir, out);
   assert.equal(reads, 1);
+});
+
+test('a ruling must satisfy every place the words stand, code may show working headings, and no picture is lost in silence', t => {
+  const { run, dir } = setup(t, 'house', ['# One\n\nResearchers found 40 percent fewer errors.\n\n> Researchers found 40 percent fewer errors.\n', TWO]);
+  const { id } = run('claims', dir).find(c => c.kinds.includes('number'));
+  assert.throws(() => run('rule', dir, id, 'verified', '--source', 'Smith 2020, p. 4', '--by', 'Ana'), /--basis/);
+  assert.deepEqual(scanClaims(['```\n# Production notes\n```\n']), []);
+  assert.equal(scanClaims(['# Production notes\n'])[0].kinds[0], 'working');
+  assert.throws(() => chapterHtml('See ![a map](my map.png) here.', 'n', () => 'x.png'), /cannot be read/);
+  assert.match(chapterHtml('Write `![a](b.png)`.', 'n', () => { throw Error('not a picture'); }).html, /<code>!\[a\]\(b\.png\)<\/code>/);
 });

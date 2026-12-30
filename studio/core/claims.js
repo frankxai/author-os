@@ -60,8 +60,8 @@ export function blocks(text) {
 
 function inChapter(text, chapter, { lived }) {
   const found = [], add = (kinds, words, extra = {}) => { if (kinds.length) found.push({ id: claimId(words), chapter, kinds, text: flat(words), ...extra }); };
-  if (WORKING.test(text)) add(['working'], text.match(WORKING)[0]);
   text = text.replace(/\r/g, '').replace(FENCE, '\n\n'); // printed code is an example, not a statement
+  if (WORKING.test(text)) add(['working'], text.match(WORKING)[0]);
   // Marks hide in comments, so they are read before comments are dropped.
   for (const m of text.matchAll(/<!--([\s\S]*?)-->/g)) if (MARK.test(m[1])) add([unfinished(m[1]) && 'mark', LICENCE.test(m[1]) && 'licence'].filter(Boolean), m[1]);
   const parts = blocks(text.replace(/<!--[\s\S]*?-->/g, '')), refs = new Set(), notes = new Map();

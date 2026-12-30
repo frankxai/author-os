@@ -36,7 +36,17 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
   const keep = html => `\ue004${literal.push(html) - 1}\ue005`;
   // Code and escaped characters mean themselves, so they are set aside before anything is read as a mark.
   const set = s => s.replace(/(?<![`\\])(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, mark, code) => keep(`<code>${h(code.replace(/\s*\n\s*/g, ' ').replace(/^ (.*\S.*) $/, '$1'))}</code>`)).replace(/\\([!-/:-@[-`{-~])/g, (_, c) => keep(h(c)));
-  const inline = (s, linkNotes = true) => links(h(set(s.trim()).replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')), strong).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
+  // A picture inside a sentence. One that cannot be read stops the build, so no artwork goes missing in silence.
+  const shown = s => {
+    if (!picture) return s;
+    const out = s.replace(/!\[([^\]]*)\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g, (_, words, src) => {
+      const alt = words.replace(/\ue004(\d+)\ue005/g, (_, i) => literal[i].replace(/<[^>]+>/g, '')).trim(), plain = alt.toLowerCase() === 'decorative';
+      return keep(`<img class="inline" src="${picture(src, alt)}" alt="${plain ? '' : h(alt)}"${plain ? ' role="presentation"' : ''}/>`);
+    });
+    if (/!\[[^\]]*\]\(/.test(out)) throw Error(`This picture cannot be read: ${out.match(/!\[[^\]]*\]\([^\n]{0,80}/)[0]}. Write ![what it shows](file.png), with no spaces in the file name.`);
+    return out;
+  };
+  const inline = (s, linkNotes = true) => links(h(shown(set(s.trim())).replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')), strong).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
     if (!linkNotes || !notes.has(name)) return all;
     const again = order.includes(name); if (!again) order.push(name);
     return `<sup><a epub:type="noteref" role="doc-noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;
@@ -65,7 +75,7 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
       }
       if (/^\s*(?:[-*_·•]\s*){3,}$/.test(block)) { into.push('<hr/>'); first = true; continue; }
       if (/^\s*>/.test(block)) { const inner = []; render(block.replace(/^\s*>[ \t]?/gm, ''), inner); into.push(`<blockquote>${inner.join('')}</blockquote>`); first = true; continue; }
-      const image = picture && block.match(/^!\[([^\]]*)\]\(([^\s)]+)\)(?:\s*\n([\s\S]+))?$/);
+      const image = picture && block.match(/^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"[^"]*")?\)(?:\s*\n([\s\S]+))?$/);
       if (image) {
         const [, alt, src, caption] = image, name = picture(src, alt), plain = alt.trim().toLowerCase() === 'decorative';
         into.push(`<figure><img src="${name}" alt="${plain ? '' : h(alt.trim())}"${plain ? ' role="presentation"' : ''}/>${caption ? `<figcaption>${inline(caption)}</figcaption>` : ''}</figure>`); first = true; continue;
