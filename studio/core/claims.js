@@ -25,8 +25,10 @@ export const KINDS = {
 export const BLOCKING = ['mark', 'licence', 'number', 'study', 'quote', 'citation', 'lived', 'note', 'working', 'flag', 'announced'];
 
 // Permission has its own answer. Any other mark means the words are not finished, and clearing a licence does not finish them.
-// Inline code shows a mark instead of making one.
-const bare = s => s.replace(/(`+)[^`]+\1/g, '');
+// Inline code and escaped characters show a mark instead of making one.
+const bare = s => s.replace(/(`+)[^`]+\1/g, '').replace(/\\[!-/:-@[-`{-~]/g, '');
+// Who said it: on a line of its own, or after a dash at the end of the quotation.
+const BYLINE = /(?:^|\n)\s*[—–-]\s*\S|\s[—–]\s*[*_]*\p{Lu}[^!?\n]{1,80}$/u;
 const unfinished = s => MARK.test(bare(s).replace(/\bTK-PERMISSION\b/g, ''));
 const flat = s => s.replace(/\s+/g, ' ').trim();
 // The id comes from the words, so rewriting a sentence reopens it and moving it does not.
@@ -77,7 +79,7 @@ function inChapter(text, chapter, { lived }) {
     if (b.type === 'quote') {
       // A blockquote and the attribution under it are one thing to defend.
       const next = parts[i + 1]?.type === 'text' && /^\s*[—–-]/.test(parts[i + 1].text) ? `\n${parts[i + 1].text}` : '', all = b.text + next;
-      add([...(unfinished(all) ? ['mark'] : []), 'quote', ...(LICENCE.test(bare(all)) ? ['licence'] : [])], all, { sourced: /\[\^/.test(all) || /[—–]\s*\S/.test(all), ...(/(?:^|\n)\s*[—–-]\s*\S/.test(all) ? { epigraph: true } : {}) });
+      add([...(unfinished(all) ? ['mark'] : []), 'quote', ...(LICENCE.test(bare(all)) ? ['licence'] : [])], all, { sourced: /\[\^/.test(all) || /[—–]\s*\S/.test(all), ...(BYLINE.test(all.trimEnd()) ? { epigraph: true } : {}) });
       continue;
     }
     if (b.type === 'note') { add([...(unfinished(b.text) ? ['mark'] : []), 'citation', ...(LICENCE.test(bare(b.text)) ? ['licence'] : [])], b.text, { note: b.name, sourced: true }); continue; }

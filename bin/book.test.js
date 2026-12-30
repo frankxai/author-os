@@ -404,3 +404,12 @@ test('a ruling must satisfy every place the words stand, code may show working h
   assert.throws(() => chapterHtml('See ![a map](my map.png) here.', 'n', () => 'x.png'), /cannot be read/);
   assert.match(chapterHtml('Write `![a](b.png)`.', 'n', () => { throw Error('not a picture'); }).html, /<code>!\[a\]\(b\.png\)<\/code>/);
 });
+
+test('lists keep their numbers, escaped notes are text, and an epigraph is found wherever its author stands', () => {
+  assert.equal(chapterHtml('4. Turn.\n5. Open.\n\n6. Go.').html.replace(/\n/g, ''), '<ol start="4"><li>Turn.</li><li>Open.</li></ol><ol start="6"><li>Go.</li></ol>');
+  assert.ok(chapterHtml('1. One.').html.startsWith('<ol><li>'));
+  assert.deepEqual(scanClaims(['Write \\[^1] literally.']), []);
+  const story = s => scanClaims([s], { fiction: true }).filter(c => c.blocking).length;
+  for (const s of ['> A borrowed line. — Some Author', '> A borrowed line\n> — Some Author', '> A borrowed line. —J. R. Writer, *Book*']) assert.equal(story(s), 1, s);
+  assert.equal(story('> I waited for you — all night, and then I left.'), 0);
+});

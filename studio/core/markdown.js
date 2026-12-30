@@ -87,9 +87,9 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
       }
       const item = /^\s*(?:[-*+]|\d+[.)])\s+/;
       if (item.test(block)) {
-        const tag = /^\s*\d/.test(block) ? 'ol' : 'ul', items = [];
+        const from = block.match(/^\s*(\d+)/)?.[1], tag = from ? 'ol' : 'ul', items = [];
         for (const line of block.split('\n')) if (item.test(line)) items.push(line.replace(item, '')); else items[items.length - 1] += `\n${line}`;
-        into.push(`<${tag}>${items.map(i => `<li>${inline(i)}</li>`).join('')}</${tag}>`); first = true; continue;
+        into.push(`<${tag}${from && +from !== 1 ? ` start="${+from}"` : ''}>${items.map(i => `<li>${inline(i)}</li>`).join('')}</${tag}>`); first = true; continue;
       }
       into.push(`<p${first ? ' class="first"' : ''}>${inline(block)}</p>`); first = false;
     }
