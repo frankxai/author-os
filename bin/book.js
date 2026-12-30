@@ -23,7 +23,8 @@ const USAGE = `author-os book <action> DIR [options]
   start DIR --title T --lane author|house --editor NAME [--fiction] [chapter.md ...]
   next DIR                      where the book is, what blocks it, the one next step
   list DIR                      every book under a folder
-  sync DIR --by NAME            record changes made in manuscript/ (in the author lane, only the editor)
+  sync DIR --by NAME            record changes made in manuscript/ (in the author lane, only the editor) and bring in
+                                changes saved in the studio; --keep manuscript|studio when both changed a chapter
   claims DIR [--open] [--chapter N]
   rule DIR ID VERDICT --by NAME [--source S] [--note T]    verdict: ${Object.keys(VERDICTS).join(', ')}
        a number or a study also needs --basis ${Object.keys(BASES).join('|')} and --interest "who profits, or none known"
@@ -85,6 +86,21 @@ export function open(dir) {
   return { f, events, lane, title, editor, form, book, view };
 }
 
+// Text can change in manuscript/ or in the studio, which writes the ledger. Comparing both with what they last
+// agreed on says which side is newer, so neither silently undoes the other.
+function compare({ f, events, book, view }) {
+  const last = events.findLast(e => e.type === 'sync' && e.files) || null, latest = events.findLast(e => e.type === 'sync'), ledger = (view?.chapters || []).map(hash);
+  // Records from before `files` was kept: if the ledger has not moved since that sync, it is what both agreed on.
+  const base = latest && latest !== last ? (latest.revision === view?.revision ? ledger : null) : (last?.files || (book ? events[0].brought : []));
+  const names = chapterFiles(f), texts = names.map(n => fs.readFileSync(path.join(f.text, n), 'utf8')), disk = texts.map(hash), out = { names, texts, manuscript: [], studio: [], both: [], missing: names.length < (base || ledger).length };
+  if (!out.missing) for (let i = 0; i < Math.max(disk.length, ledger.length); i++) {
+    if (disk[i] === ledger[i]) continue;
+    out[base && ledger[i] === base[i] ? 'manuscript' : base && disk[i] === base[i] ? 'studio' : 'both'].push(i + 1);
+  }
+  out.synced = !out.missing && !out.manuscript.length && !out.studio.length && !out.both.length;
+  return out;
+}
+
 // The state is worked out from the text and the record each time. Nothing here is a status somebody typed.
 export function state(dir) {
   const { f, events, lane, title, editor, form, book, view } = open(dir), chapters = view?.chapters || [];
@@ -94,11 +110,11 @@ export function state(dir) {
   const claims = [...scanClaims(chapters, { lived: lane === 'house', fiction: form === 'fiction' }), ...flagged].map(c => {
     const v = verdicts.get(c.id), verdict = v?.verdict || 'open';
     // A licence question is settled only by "cleared", and an unfinished mark only by finishing the sentence.
-    const settled = !['open', 'wrong'].includes(verdict) && !c.kinds.some(k => ['mark', 'note', 'working'].includes(k)) && (!c.kinds.includes('licence') || verdict === 'cleared') && (!c.kinds.includes('announced') || verdict === 'kept');
+    const settled = !['open', 'wrong'].includes(verdict) && !c.kinds.some(k => ['mark', 'note', 'working'].includes(k)) && (!c.kinds.includes('licence') || verdict === 'cleared') && (!c.kinds.includes('announced') || verdict === 'kept') && (!c.kinds.includes('lived') || verdict === 'own');
     return { ...c, verdict, settled, ...Object.fromEntries(['source', 'basis', 'interest'].filter(k => v?.[k]).map(k => [k, v[k]])), ...(v?.note ? { ruling: v.note } : {}) };
   });
   const blocking = claims.filter(c => c.blocking && !c.settled);
-  const names = chapterFiles(f), unsynced = names.filter((n, i) => fs.readFileSync(path.join(f.text, n), 'utf8') !== chapters[i]);
+  const files_ = compare({ f, events, book, view });
   const people = new Map(events.filter(e => e.type === 'reader').map(e => [e.name.toLowerCase(), e])), readers = [...people.values()];
   const only = new Map(events.filter(e => e.type === 'only').map(e => [e.chapter, e.text]));
   const signed = Object.fromEntries(events.filter(e => e.type === 'sign').map(e => [e.what, e]));
@@ -128,8 +144,9 @@ export function state(dir) {
     step('edit', 'Edit', chapters.length && !marks.length && !loud && signed.edit, marks.length || loud ? rework : `Finish structure, repetition and line edits, then: author-os book sign ${dir} edit`),
     checks, credits, release
   ];
-  const next = unsynced.length || names.length < chapters.length ? { key: 'sync', name: 'Sync', todo: names.length < chapters.length ? 'A chapter file is missing from manuscript/. Restore it.' : `${count(unsynced.length, 'chapter file')} changed since the last record: author-os book sync ${dir}` } : steps.find(s => !s.done);
-  return { title, lane, form, editor, revision: view?.revision || null, chapters: chapters.length, words: chapters.reduce((n, t) => n + countWords(t), 0), steps, next: next || null, claims, blocking, unsynced, readers, evidence, signed, made, declaration: book && { ...amazon(summary(book)), answers: answers(summary(book), made) } };
+  const list = n => `chapter ${n.join(', ')}`;
+  const next = !files_.synced ? { key: 'sync', name: 'Sync', todo: files_.missing ? 'A chapter file is missing from manuscript/. Restore it.' : files_.both.length ? `Both the manuscript file and the studio changed ${list(files_.both)}. Compare them, then: author-os book sync ${dir} --keep manuscript or --keep studio` : files_.manuscript.length ? `${count(files_.manuscript.length, 'chapter file')} changed since the last record: author-os book sync ${dir}` : `The studio has newer text for ${list(files_.studio)}. Bring it into manuscript/: author-os book sync ${dir}` } : steps.find(s => !s.done);
+  return { title, lane, form, editor, revision: view?.revision || null, chapters: chapters.length, words: chapters.reduce((n, t) => n + countWords(t), 0), steps, next: next || null, claims, blocking, synced: files_.synced, readers, evidence, signed, made, declaration: book && { ...amazon(summary(book)), answers: answers(summary(book), made) } };
 }
 const person = (name, editor) => name.toLowerCase() !== editor.toLowerCase() && !/\b(?:claude|gpt|chatgpt|gemini|codex|grok|llama|agent|ai)\b/i.test(name);
 
@@ -176,12 +193,17 @@ const ACTIONS = {
     return found.map(d => { try { const s = state(d); return { dir: d, title: s.title, lane: s.lane, chapters: s.chapters, words: s.words, stage: s.next?.name || 'Ready', open: s.blocking.length, todo: s.next?.todo || 'Upload it.' }; } catch (e) { return { dir: d, error: e.message }; } });
   },
   sync: (dir, _, o) => locked(files(path.resolve(dir)), () => {
-    const { f, events, lane, title, editor, book: old, view: before } = open(dir);
+    const opened = open(dir), { f, events, lane, title, editor, book: old, view: before } = opened, found = compare(opened);
     check(string(o.by), 'Say who wrote the changes with --by NAME');
     check(lane !== 'author' || o.by === editor, `In the author lane only ${editor}'s own writing can be recorded.`);
-    const texts = chapterFiles(f).map(n => fs.readFileSync(path.join(f.text, n), 'utf8'));
+    const { names, texts } = found;
     check(texts.length && texts.every(string), 'No chapters in manuscript/, or one is empty');
-    check(!before || texts.length >= before.chapters.length, 'A chapter file is missing from manuscript/. Restore it.');
+    check(!found.missing, 'A chapter file is missing from manuscript/. Restore it.');
+    check(!o.keep || ['manuscript', 'studio'].includes(o.keep), 'Use --keep manuscript or --keep studio');
+    check(!found.both.length || o.keep, `Both the manuscript file and the studio changed chapter ${found.both.join(', ')}. Compare them, then choose with --keep manuscript or --keep studio.`);
+    const pulled = [...found.studio, ...(o.keep === 'studio' ? found.both : [])].filter(n => before.chapters[n - 1] !== undefined).sort((a, b) => a - b);
+    check(o.keep !== 'studio' || found.both.every(n => before.chapters[n - 1] !== undefined), 'The studio does not have that chapter.');
+    for (const n of pulled) texts[n - 1] = before.chapters[n - 1];
     const person = o.by === editor && lane === 'author', book = old || create(title, [texts[0]], lane), changed = [];
     let view = current(book);
     texts.forEach((text, i) => {
@@ -191,11 +213,12 @@ const ACTIONS = {
       else if (person) view = authorEdit(book, i + 1, text, o.by, view);
       else view = decide(book, { edit: { base: view.revision, chapter: i + 1, agent: o.by, ...changedSpan(view.chapters[i], text), reason: 'Revised in the manuscript', reference: `Chapter ${i + 1}` }, decision: 'accept', editor: o.by, why: 'Recorded from the manuscript' }, view);
     });
-    if (old && !changed.length) return { changed: [], revision: view.revision };
+    if (old && !changed.length && !pulled.length) return { changed: [], revision: view.revision };
     if (!old) changed.unshift(1);
-    saveBook(f.book, book);
-    append(f.record, events, { type: 'sync', by: o.by, revision: view.revision, chapters: changed });
-    return { changed, revision: view.revision };
+    if (changed.length) saveBook(f.book, book);
+    for (const n of pulled) fs.writeFileSync(path.join(f.text, names[n - 1] || `${String(n).padStart(2, '0')}-chapter.md`), texts[n - 1]);
+    append(f.record, events, { type: 'sync', by: o.by, revision: view.revision, chapters: changed, files: texts.map(hash), ...(pulled.length ? { fromStudio: pulled } : {}) });
+    return { changed, ...(pulled.length ? { fromStudio: pulled } : {}), revision: view.revision };
   }),
   claims(dir, _, o) {
     const list = state(dir).claims;
@@ -219,7 +242,7 @@ const ACTIONS = {
       check(c.kinds.includes('announced') ? ['kept', 'wrong', 'open'].includes(r.verdict) : r.verdict !== 'kept', c.kinds.includes('announced') ? `${r.id} announces its insight. Rewrite it, cut it, or ${s.editor} keeps it with "kept" and a reason.` : `${r.id}: "kept" is only for a line that announces its insight.`);
       check(r.verdict !== 'kept' || (o.by === s.editor && string(r.note)), `Only ${s.editor} can keep that line, with the reason in --note.`);
       check(r.verdict !== 'own' || o.by === s.editor, `Only ${s.editor} can confirm their own experience.`);
-      check(!(c.kinds.includes('lived') && ['verified', 'opinion'].includes(r.verdict)), `${r.id} is a private scene. Only ${s.editor} can settle it, with "own".`);
+      check(!(c.kinds.includes('lived') && !['own', 'wrong', 'open'].includes(r.verdict)), `${r.id} is a private scene. Only ${s.editor} can settle it, with "own".`);
     }
     for (const r of rulings) append(f.record, events, { type: 'claim', by: o.by, id: r.id, verdict: r.verdict, text: known.get(r.id).text.slice(0, 300), ...Object.fromEntries(['source', 'note', 'basis', 'interest'].filter(k => string(r[k])).map(k => [k, r[k]])) });
     return { ruled: rulings.length, open: state(dir).blocking.length };
@@ -292,7 +315,7 @@ const ACTIONS = {
     check(o.by === s.editor, `Only ${s.editor} signs this book.`);
     if (what === 'release') {
       const left = s.steps.filter(x => x.key !== 'release' && !x.done);
-      check(!s.unsynced.length, 'manuscript/ has changes that are not recorded. Sync first.');
+      check(s.synced, 'manuscript/ has changes that are not recorded. Sync first.');
       check(!left.length, `Not ready to release. First: ${left.map(x => `${x.name.toLowerCase()} (${x.todo})`).join('; ')}`);
     }
     append(f.record, events, { type: 'sign', what, by: o.by, revision: s.revision, ...(o.note ? { note: o.note } : {}), ...(what === 'release' ? { declaration: s.declaration.level, answers: s.declaration.answers } : {}) });
@@ -302,7 +325,7 @@ const ACTIONS = {
     check(/\.epub$/.test(out || ''), 'Name the file to write, ending in .epub');
     const s = state(dir), { view } = open(dir);
     check(view, 'There is no text yet');
-    const final = s.steps.every(x => x.done) && !s.unsynced.length, hex = view.revision;
+    const final = s.steps.every(x => x.done) && s.synced, hex = view.revision;
     const pictures = new Map(), root = fs.realpathSync(path.dirname(files(path.resolve(dir)).text));
     const picture = (src, alt) => {
       check(string(alt), `Say what ${src} shows, for readers who cannot see it: ![what it shows](${src}). For an ornament write ![decorative](${src}).`);

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { book, open, state } from './book.js';
 import { desk } from './desk.js';
 import { answer } from './mcp.js';
-import { create, current, decide, authorEdit } from '../studio/core/book.js';
+import { addChapter, create, current, decide, authorEdit } from '../studio/core/book.js';
 import { claimId, scanClaims, sentences } from '../studio/core/claims.js';
 import { chapterHtml } from '../studio/core/markdown.js';
 import { amazon, summary } from '../studio/core/record.js';
@@ -263,4 +263,39 @@ test('the line reader marks and asks, and never offers words', t => {
   const small = setup(t, 'house', ['# A\n\n## A room at 2 AM\n\nI made tea.\n']); assert.deepEqual(small.run('lines', small.dir).lines.map(l => l.kind), ['clock']);
   const long = 'She walked along the river until the lamps went out behind her and the town was only a sound. '.repeat(30), short = 'She ran. He fell. It rained. '.repeat(90);
   const b = setup(t, 'house', [`# A\n\n${long}`, `# B\n\n${short}`]); assert.deepEqual(b.run('lines', b.dir).drift.map(d => d.chapter), [1, 2]);
+});
+
+test('studio edits and manuscript edits never undo each other', t => {
+  const { dir, run, file } = setup(t, 'author'), ledger = path.join(dir, 'book.json');
+  const studio = (n, text) => { const b = JSON.parse(fs.readFileSync(ledger, 'utf8')); authorEdit(b, n, text, 'Ana'); fs.writeFileSync(ledger, JSON.stringify(b)); };
+  studio(2, TWO.replace('warm', 'hot'));
+  assert.match(state(dir).next.todo, /studio has newer text for chapter 2/);
+  fs.writeFileSync(file(1), ONE.replace('quiet', 'loud')); // each side changed a different chapter
+  const r = run('sync', dir, '--by', 'Ana'); assert.deepEqual([r.changed, r.fromStudio], [[1], [2]]);
+  assert.match(fs.readFileSync(file(2), 'utf8'), /hot/); assert.match(open(dir).view.chapters[0], /loud/); assert.equal(state(dir).synced, true);
+  studio(2, TWO.replace('warm', 'cold')); fs.writeFileSync(file(2), TWO.replace('warm', 'stale'));
+  assert.throws(() => run('sync', dir, '--by', 'Ana'), /Both the manuscript file and the studio changed chapter 2/);
+  assert.match(open(dir).view.chapters[1], /cold/); assert.match(fs.readFileSync(file(2), 'utf8'), /stale/);
+  run('sync', dir, '--by', 'Ana', '--keep', 'studio'); assert.match(fs.readFileSync(file(2), 'utf8'), /cold/);
+  studio(2, TWO.replace('warm', 'new')); fs.writeFileSync(file(2), TWO.replace('warm', 'mine')); run('sync', dir, '--by', 'Ana', '--keep', 'manuscript');
+  assert.match(open(dir).view.chapters[1], /mine/);
+  const b = JSON.parse(fs.readFileSync(ledger, 'utf8')); addChapter(b, '# Three\n\nRain.\n', 'Ana'); fs.writeFileSync(ledger, JSON.stringify(b));
+  run('sync', dir, '--by', 'Ana'); assert.match(fs.readFileSync(path.join(dir, 'manuscript/03-chapter.md'), 'utf8'), /Rain/);
+});
+
+test('a missing chapter file stops a release and a final build', t => {
+  const { root, dir, run, file } = setup(t, 'house', ['# A\n\nRain.\n', '# B\n\nSnow.\n']);
+  for (const s of ['brief', 'edit']) run('sign', dir, s, '--by', 'Ana');
+  for (const p of ['cover', 'images', 'translation']) run('made', dir, p, '--none', '--by', 'Ana');
+  fs.rmSync(file(2)); assert.equal(state(dir).synced, false); assert.throws(() => run('sign', dir, 'release', '--by', 'Ana'), /not recorded/);
+  fs.writeFileSync(file(2), '# B\n\nSnow.\n'); run('sign', dir, 'release', '--by', 'Ana'); fs.rmSync(file(2));
+  assert.equal(run('build', dir, path.join(root, 'x.epub')).final, false);
+});
+
+test('a private scene, a line under a heading and a link with underscores', t => {
+  const { dir, run } = setup(t, 'house'), scene = run('claims', dir).find(c => c.kinds.includes('lived'));
+  assert.throws(() => run('rule', dir, scene.id, 'cleared', '--source', 'A source', '--by', 'sources'), /private scene/);
+  assert.ok(scanClaims(['# Findings\nResearchers found 40 percent fewer errors.'])[0].kinds.includes('number'));
+  const { html } = chapterHtml('See [the *new* report](https://example.org/_reports_/a*b*c) and *[this](https://e.org/_x_)*.');
+  assert.ok(html.includes('<a href="https://example.org/_reports_/a*b*c">the <em>new</em> report</a>'), html); assert.ok(html.includes('<em><a href="https://e.org/_x_">this</a></em>'), html);
 });

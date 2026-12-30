@@ -48,7 +48,8 @@ export function blocks(text) {
     const flush = () => { if (rest.length) out.push({ type: /^\s*>/.test(rest[0]) ? 'quote' : /^\s*#{1,6}\s/.test(rest[0]) ? 'heading' : 'text', text: rest.join('\n').replace(/^\s*>\s?/gm, '') }); rest = []; };
     for (const line of raw.split('\n')) {
       const note = line.match(/^\[\^([^\]]+)\]:\s*(.*)$/);
-      if (note) { flush(); out.push({ type: 'note', name: note[1], text: note[2] }); }
+      if (/^\s*#{1,6}\s/.test(line)) { flush(); rest = [line]; flush(); }
+      else if (note) { flush(); out.push({ type: 'note', name: note[1], text: note[2] }); }
       else if (out.at(-1)?.type === 'note' && !rest.length && /^\s{2,}\S/.test(line)) out.at(-1).text += ` ${line.trim()}`;
       else if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) { flush(); rest = [line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')]; }
       else rest.push(line);

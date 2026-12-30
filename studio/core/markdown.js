@@ -1,7 +1,11 @@
 // The Markdown a manuscript really uses, as clean XHTML for an e-book: headings, quotes, lists, breaks, links, tables, pictures and footnotes.
 import { escapeHtml as h } from './world.js';
 
-const links = s => s.replace(/\[([^\]^][^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>');
+// Addresses are set aside while emphasis is read, because _ and * are ordinary characters in a link.
+const links = (s, format) => {
+  const to = [], held = s.replace(/\[([^\]^][^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, words, url) => `\ue000${to.push(url) - 1}\ue001${words}\ue002`);
+  return format(held).replace(/\ue000(\d+)\ue001/g, (_, i) => `<a href="${to[i]}">`).replace(/\ue002/g, '</a>');
+};
 const strong = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])/g, '<em>$1</em>').replace(/(?<![\w_])_(?=[^\s_])([^_]+?)(?<=\S)_(?![\w_])/g, '<em>$1</em>');
 
 // Splits a table row on its bars, keeping an escaped bar as text.
@@ -13,7 +17,7 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
   const notes = new Map(), order = [], ids = new Map();
   let title = '', level = 1;
   const slug = name => { if (!ids.has(name)) ids.set(name, `${prefix}-${ids.size + 1}`); return ids.get(name); };
-  const inline = (s, linkNotes = true) => strong(links(h(s.trim().replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')))).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
+  const inline = (s, linkNotes = true) => links(h(s.trim().replace(/[\ue000-\ue002]/g, '').replace(/[ \t]*\n[ \t]*(?=[—–])/g, '\u2028').replace(/[ \t]*\n[ \t]*/g, ' ')), strong).replace(/\u2028/g, '<br/>').replace(/\[\^([^\]]+)\]/g, (all, name) => {
     if (!linkNotes || !notes.has(name)) return all;
     const again = order.includes(name); if (!again) order.push(name);
     return `<sup><a epub:type="noteref" role="doc-noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;

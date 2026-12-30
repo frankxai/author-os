@@ -33,7 +33,7 @@ The lane is part of the book's first hash and cannot be switched. A house draft 
 
 1. **Brief.** One page: the reader, what they believe now, what they can do afterwards, the evidence the book rests on, what it leaves out. The editor signs.
 2. **Draft.** One drafter per chapter with the brief, the previous ending and the allowed sources. Where a real detail from the author is missing, write `[TK: what, and who knows it]`. An invented scene in the first person is the worst failure this lane has.
-3. **Edit.** Give architect, reader and voice the same version, separately, and do not show one the notes of another. Apply agreed changes in manuscript/, then `book sync DIR --by NAME`. Repetition across chapters is listed by `book claims`. The editor cannot sign while a line announces its insight; see below.
+3. **Edit.** Give architect, reader and voice the same version, separately, and do not show one the notes of another. Apply agreed changes in manuscript/, then `book sync DIR --by NAME`. Sync also brings in text saved in the studio, and stops when both sides changed the same chapter. Repetition across chapters is listed by `book claims`. The editor cannot sign while a line announces its insight; see below.
 4. **Verify.** Edit first, verify second: rewriting a sentence reopens its claim. See below.
 5. **Release.** Build the reading copy, let the editor read it to the end, and wait for their sign-off.
 
