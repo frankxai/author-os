@@ -1,10 +1,23 @@
 // The Markdown a manuscript really uses, as clean XHTML for an e-book: headings, quotes, lists, breaks, links, tables, pictures and footnotes.
 import { escapeHtml as h } from './world.js';
 
+// Marks can overlap (***both***, **one *two***), but an e-book refuses crossed tags, so each is closed in order.
+const nest = html => {
+  const open = [];
+  const out = html.replace(/<(\/?)(strong|em|a|code)\b[^>]*>/g, (tag, close, name) => {
+    if (!close) { open.push([name, tag]); return tag; }
+    const at = open.map(o => o[0]).lastIndexOf(name);
+    if (at < 0) return '';
+    const above = open.splice(at).slice(1);
+    open.push(...above);
+    return above.map(o => `</${o[0]}>`).reverse().join('') + tag + above.map(o => o[1]).join('');
+  }) + open.map(o => `</${o[0]}>`).reverse().join('');
+  return out.replace(/<(strong|em|a)\b[^>]*><\/\1>/g, '');
+};
 // Addresses are set aside while emphasis is read, because _ and * are ordinary characters in a link.
 const links = (s, format) => {
   const to = [], held = s.replace(/\[([^\]^][^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, words, url) => `\ue000${to.push(url) - 1}\ue001${words}\ue002`);
-  return format(held).replace(/\ue000(\d+)\ue001/g, (_, i) => `<a href="${to[i]}">`).replace(/\ue002/g, '</a>');
+  return nest(format(held).replace(/\ue000(\d+)\ue001/g, (_, i) => `<a href="${to[i]}">`).replace(/\ue002/g, '</a>'));
 };
 const strong = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])/g, '<em>$1</em>').replace(/(?<![\w_])_(?=[^\s_])([^_]+?)(?<=\S)_(?![\w_])/g, '<em>$1</em>');
 
@@ -23,7 +36,7 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
     return `<sup><a epub:type="noteref" role="doc-noteref" href="#${slug(name)}"${again ? '' : ` id="${slug(name)}-back"`}>${order.indexOf(name) + 1}</a></sup>`;
   });
   let text = markdown.replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
-  text = text.replace(/^\[\^([^\]]+)\]:[ \t]*(.*(?:\n[ \t]{2,}\S.*)*)/gm, (_, name, body) => { notes.set(name, body); return ''; });
+  text = text.replace(/^\[\^([^\]]+)\]:[ \t]*(.*(?:\n(?:[ \t]*\n)*[ \t]{2,}\S.*)*)/gm, (_, name, body) => { notes.set(name, body); return ''; });
   const out = [];
   let first = true;
   const render = (source, into) => {
@@ -59,6 +72,6 @@ export function chapterHtml(markdown, prefix = 'n', picture = null) {
     }
   };
   render(text, out);
-  if (order.length) out.push(`<section class="notes" epub:type="footnotes"><h2>Notes</h2>${order.map((name, i) => `<aside epub:type="footnote" role="doc-footnote" id="${slug(name)}"><p class="first"><a role="doc-backlink" href="#${slug(name)}-back" aria-label="Back to note ${i + 1} in the text">${i + 1}.</a> ${inline(notes.get(name), false)}</p></aside>`).join('')}</section>`);
+  if (order.length) out.push(`<section class="notes" epub:type="footnotes"><h2>Notes</h2>${order.map((name, i) => `<aside epub:type="footnote" role="doc-footnote" id="${slug(name)}"><p class="first"><a role="doc-backlink" href="#${slug(name)}-back" aria-label="Back to note ${i + 1} in the text">${i + 1}.</a> ${notes.get(name).split(/\n[ \t]*\n/).map(p => inline(p, false)).join('</p><p>')}</p></aside>`).join('')}</section>`);
   return { title, html: out.join('\n') };
 }

@@ -188,7 +188,7 @@ test('the guard keeps AI out of an author book and asks before a decision is rec
 });
 
 test('an e-book made from Markdown', t => {
-  const { root, dir, run } = setup(t, 'house', ['# One\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first\n2. second\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
+  const { root, dir, run } = setup(t, 'house', ['# One\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first ***both***\n2. second **one *two***\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n\n    More of it.\n\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
   const out = process.env.MD_EPUB_OUT || path.join(root, 'b.epub');
   assert.throws(() => run('build', dir, out), /not in the book's folder/);
   fs.writeFileSync(path.join(dir, 'manuscript/pic.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
@@ -290,6 +290,7 @@ test('a missing chapter file stops a release and a final build', t => {
   fs.rmSync(file(2)); assert.equal(state(dir).synced, false); assert.throws(() => run('sign', dir, 'release', '--by', 'Ana'), /not recorded/);
   fs.writeFileSync(file(2), '# B\n\nSnow.\n'); run('sign', dir, 'release', '--by', 'Ana'); fs.rmSync(file(2));
   assert.equal(run('build', dir, path.join(root, 'x.epub')).final, false);
+  assert.throws(() => run('build', dir, path.join(root, 'y.epub'), '--cover', file(1)), /no cover/);
 });
 
 test('a private scene, a line under a heading and a link with underscores', t => {
@@ -298,4 +299,13 @@ test('a private scene, a line under a heading and a link with underscores', t =>
   assert.ok(scanClaims(['# Findings\nResearchers found 40 percent fewer errors.'])[0].kinds.includes('number'));
   const { html } = chapterHtml('See [the *new* report](https://example.org/_reports_/a*b*c) and *[this](https://e.org/_x_)*.');
   assert.ok(html.includes('<a href="https://example.org/_reports_/a*b*c">the <em>new</em> report</a>'), html); assert.ok(html.includes('<em><a href="https://e.org/_x_">this</a></em>'), html);
+});
+
+test('overlapping emphasis nests, and a note keeps all its paragraphs', () => {
+  const p = s => chapterHtml(s).html.replace(/^<p class="first">|<\/p>$/g, '');
+  assert.equal(p('***Both***'), '<strong><em>Both</em></strong>');
+  assert.equal(p('**one *two***'), '<strong>one <em>two</em></strong>');
+  assert.equal(p('*a **b***'), '<em>a <strong>b</strong></em>');
+  const { html } = chapterHtml('Text.[^1]\n\n[^1]: First.\n\n    Second *part*.\n\nAfter.');
+  assert.match(html, /First\.<\/p><p>Second <em>part<\/em>\.<\/p><\/aside>/); assert.ok(html.indexOf('After.') < html.indexOf('First.'));
 });

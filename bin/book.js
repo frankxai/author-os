@@ -337,6 +337,7 @@ const ACTIONS = {
       return pictures.get(file).name;
     };
     const chapters = view.chapters.map((t, i) => { const c = chapterHtml(t, `c${i + 1}n`, picture); return { title: c.title || `Chapter ${i + 1}`, html: c.html }; });
+    check(!o.cover || s.made.cover?.how !== 'none', 'The record says this book has no cover, but you are adding one. Record it: author-os book made DIR cover');
     check(!pictures.size || s.made.images?.how !== 'none', 'The record says this book has no images, but it has. Record them: author-os book made DIR images');
     fs.writeFileSync(out, epub({ title: final ? s.title : `${s.title} (reading copy)`, author: o.author || s.editor, chapters, pictures: [...pictures.values()], lang: o.lang || 'en', ...(o.cover ? { cover: new Uint8Array(fs.readFileSync(o.cover)) } : {}), id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`, note: final ? '' : `Reading copy of ${hex.slice(0, 12)}. Not approved for release: ${s.blocking.length} open.` }), { flag: 'wx' });
     return { out, final, revision: hex, ...(final ? { amazon: s.declaration } : { missing: s.steps.filter(x => !x.done).map(x => x.name) }) };
