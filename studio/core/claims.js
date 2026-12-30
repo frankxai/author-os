@@ -2,6 +2,7 @@
 // scenes, unfinished marks and text that needs a licence. It reads patterns. It never says a claim is true.
 import { sha256 } from './sha256.js';
 import { announces } from './habits.js';
+import { FENCE } from './markdown.js';
 
 const NUM = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion)(?:-\\w+)?';
 const UNIT = '(?:%|percent|per cent|x\\b|×|times\\b|million|billion|trillion|thousand|hours?|minutes?|seconds?|milliseconds?|ms\\b|days?|weeks?|months?|years?|decades?|centuries|watts?|kw|mw|tokens?|neurons?|people|subjects?|participants?|users|dollars|euros|to one\\b|degrees?|points?|studies|countries)';
@@ -23,6 +24,8 @@ export const KINDS = {
 // Only these stop a release. The rest are lines to look at.
 export const BLOCKING = ['mark', 'licence', 'number', 'study', 'quote', 'citation', 'lived', 'note', 'working', 'flag', 'announced'];
 
+// Permission has its own answer. Any other mark means the words are not finished, and clearing a licence does not finish them.
+const unfinished = s => MARK.test(s.replace(/\bTK-PERMISSION\b/g, ''));
 const flat = s => s.replace(/\s+/g, ' ').trim();
 // The id comes from the words, so rewriting a sentence reopens it and moving it does not.
 export const claimId = text => sha256(flat(text).toLowerCase()).slice(0, 10);
@@ -39,11 +42,7 @@ const quoted = s => [...s.matchAll(/“([^”]+)”|"([^"]+)"/g)].some(m => (m[1
 
 export function blocks(text) {
   const out = [];
-  let code = false;
-  for (const raw of text.replace(/\r/g, '').split(/\n\s*\n/)) {
-    const fence = (raw.match(/^```/gm) || []).length;
-    const inside = code; if (fence % 2) code = !code;
-    if (inside || fence) continue;
+  for (const raw of text.replace(/\r/g, '').replace(FENCE, '\n\n').split(/\n\s*\n/)) {
     let rest = [];
     const flush = () => { if (rest.length) out.push({ type: /^\s*>/.test(rest[0]) ? 'quote' : /^\s*#{1,6}\s/.test(rest[0]) ? 'heading' : 'text', text: rest.join('\n').replace(/^\s*>\s?/gm, '') }); rest = []; };
     for (const line of raw.split('\n')) {
@@ -62,8 +61,9 @@ export function blocks(text) {
 function inChapter(text, chapter, { lived }) {
   const found = [], add = (kinds, words, extra = {}) => { if (kinds.length) found.push({ id: claimId(words), chapter, kinds, text: flat(words), ...extra }); };
   if (WORKING.test(text)) add(['working'], text.match(WORKING)[0]);
+  text = text.replace(/\r/g, '').replace(FENCE, '\n\n'); // printed code is an example, not a statement
   // Marks hide in comments, so they are read before comments are dropped.
-  for (const m of text.matchAll(/<!--([\s\S]*?)-->/g)) if (MARK.test(m[1])) add([LICENCE.test(m[1]) ? 'licence' : 'mark'], m[1]);
+  for (const m of text.matchAll(/<!--([\s\S]*?)-->/g)) if (MARK.test(m[1])) add([unfinished(m[1]) && 'mark', LICENCE.test(m[1]) && 'licence'].filter(Boolean), m[1]);
   const parts = blocks(text.replace(/<!--[\s\S]*?-->/g, '')), refs = new Set(), notes = new Map();
   for (const [i, b] of parts.entries()) {
     if (b.type === 'note') {
@@ -71,17 +71,17 @@ function inChapter(text, chapter, { lived }) {
       notes.set(b.name, b.text);
     } else for (const m of b.text.matchAll(/\[\^([^\]]+)\]/g)) refs.add(m[1]);
     // A heading is printed too, so it can be unfinished, but its numbers and names are not claims.
-    if (b.type === 'heading') { add([MARK.test(b.text) && !/TK-PERMISSION/.test(b.text) && 'mark', /TK-PERMISSION/.test(b.text) && 'licence'].filter(Boolean), b.text); continue; }
+    if (b.type === 'heading') { add([unfinished(b.text) && 'mark', /TK-PERMISSION/.test(b.text) && 'licence'].filter(Boolean), b.text); continue; }
     if (b.type === 'quote') {
       // A blockquote and the attribution under it are one thing to defend.
       const next = parts[i + 1]?.type === 'text' && /^\s*[—–-]/.test(parts[i + 1].text) ? `\n${parts[i + 1].text}` : '', all = b.text + next;
-      add([...(MARK.test(all) && !LICENCE.test(all) ? ['mark'] : []), 'quote', ...(LICENCE.test(all) ? ['licence'] : [])], all, { sourced: /\[\^/.test(all) || /[—–]\s*\S/.test(all), ...(/(?:^|\n)\s*[—–-]\s*\S/.test(all) ? { epigraph: true } : {}) });
+      add([...(unfinished(all) ? ['mark'] : []), 'quote', ...(LICENCE.test(all) ? ['licence'] : [])], all, { sourced: /\[\^/.test(all) || /[—–]\s*\S/.test(all), ...(/(?:^|\n)\s*[—–-]\s*\S/.test(all) ? { epigraph: true } : {}) });
       continue;
     }
-    if (b.type === 'note') { add([...(MARK.test(b.text) && !/TK-PERMISSION/.test(b.text) ? ['mark'] : []), 'citation', ...(LICENCE.test(b.text) ? ['licence'] : [])], b.text, { note: b.name, sourced: true }); continue; }
+    if (b.type === 'note') { add([...(unfinished(b.text) ? ['mark'] : []), 'citation', ...(LICENCE.test(b.text) ? ['licence'] : [])], b.text, { note: b.name, sourced: true }); continue; }
     if (lived && LIVED.test(b.text)) add(['lived'], b.text, { id: claimId(`scene ${b.text}`) }) /* its own id: a source for the figure in it must not settle the memory */;
     for (const s of sentences(b.text)) {
-      const kinds = [MARK.test(s) && !/TK-PERMISSION/.test(s) && 'mark', /TK-PERMISSION/.test(s) && 'licence', NUMBER.test(s) && 'number', (STUDY.test(s) || SCIENCE.test(s)) && 'study', (quoted(s) || SAID.test(s)) && 'quote', OVER.test(s) && 'overclaim'].filter(Boolean);
+      const kinds = [unfinished(s) && 'mark', /TK-PERMISSION/.test(s) && 'licence', NUMBER.test(s) && 'number', (STUDY.test(s) || SCIENCE.test(s)) && 'study', (quoted(s) || SAID.test(s)) && 'quote', OVER.test(s) && 'overclaim'].filter(Boolean);
       if (announces(s)) add(['announced'], s, { id: claimId(`announced ${s}`) }) /* its own id: checking a figure does not earn the line */;
       add(kinds, s, { sourced: /\[\^|\]\(https?:/.test(s) || /\[\^/.test(b.text) });
     }

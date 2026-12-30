@@ -188,7 +188,7 @@ test('the guard keeps AI out of an author book and asks before a decision is rec
 });
 
 test('an e-book made from Markdown', t => {
-  const { root, dir, run } = setup(t, 'house', ['# One\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first ***both***\n2. second **one *two***\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n\n    More of it.\n\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
+  const { root, dir, run } = setup(t, 'house', ['# One *day*[^b]\n\n```js\nif (a < b) { // [^a]\n\n  go("*x*");\n}\n```\nRight after.\n\n> "Quoted" & true.\n>\n> — A. Person[^a]\n\n## Part\n\nText.[^a] More.[^b]\n\n1. first ***both***\n2. second **one *two***\n\n| State | Felt |\n|---|:--:|\n| **Calm** | slow \\| even |\n\n![A wide river at dawn](pic.png)\nThe river\n\n#### Deep\n\nEnd.\n\n[^a]: A note.\n\n    More of it.\n\n[^b]: See [this](https://example.org/?a=1&b=2).\n', TWO]);
   const out = process.env.MD_EPUB_OUT || path.join(root, 'b.epub');
   assert.throws(() => run('build', dir, out), /not in the book's folder/);
   fs.writeFileSync(path.join(dir, 'manuscript/pic.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
@@ -345,4 +345,25 @@ test('a mode nobody knows falls back to the strictest rule', async t => {
   b.studio = { mode: 'unknown' }; fs.writeFileSync(file, JSON.stringify(b));
   const { result } = await answer(file, { id: 1, method: 'tools/call', params: { name: 'get_book', arguments: {} } });
   assert.equal(result.isError, undefined);
+});
+
+test('fenced examples are printed as code, and the words around them are still checked', () => {
+  const kinds = s => scanClaims([s]).map(c => c.kinds.join());
+  assert.deepEqual(kinds('```\n40 percent of studies\n\nTODO\n```\nResearchers found 40 percent fewer errors.'), ['number,study']);
+  assert.deepEqual(kinds('A line.\n~~~\nx\n~~~\nSales rose 40 percent.'), ['number']);
+  assert.deepEqual(kinds('```\nSales rose 40 percent.'), ['number'], 'a fence that never closes hides nothing');
+  const { html } = chapterHtml('Before.\n```js\na < b\n\n# not a heading\n```\nAfter.');
+  assert.ok(html.includes('<pre><code>a &lt; b\n\n# not a heading</code></pre>'), html); assert.match(html, />Before\.<[\s\S]*>After\.</);
+});
+
+test('a note on the chapter title is printed and linked', () => {
+  const { title, heading, html } = chapterHtml('# *Bread*[^1]\n\nBody.\n\n[^1]: Credit for the title.');
+  assert.equal(title, 'Bread'); assert.match(heading, /^<em>Bread<\/em><sup><a [^>]*id="n-1-back"/); assert.match(html, /Credit for the title/);
+});
+
+test('clearing a licence never clears an unfinished mark beside it', () => {
+  for (const s of ['> TODO replace this translation', 'TODO TK-PERMISSION ask them.', '<!-- TODO check the translation -->']) {
+    const all = scanClaims([s]).flatMap(c => c.kinds); assert.ok(all.includes('mark') && all.includes('licence'), s);
+  }
+  assert.ok(!scanClaims(['> A line. TK-PERMISSION']).some(c => c.kinds.includes('mark')));
 });

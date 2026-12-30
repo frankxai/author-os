@@ -31,7 +31,7 @@ const CSS = `body{font-family:serif;line-height:1.5;margin:5%}p{margin:0;text-in
 export function epub({ title, author = '', chapters, cover, pictures = [], id, lang = 'en', note = '', modified = new Date().toISOString() }) {
   const t = h(clean(title)), by = h(clean(author)), uid = `urn:uuid:${h(id)}`, stamp = modified.slice(0, 19) + 'Z';
   const page = (name, inner, type = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${h(lang)}" xml:lang="${h(lang)}"><head><title>${name}</title><link rel="stylesheet" type="text/css" href="book.css"/></head><body${type ? ` epub:type="${type}"` : ''}>${inner}</body></html>`;
-  const items = chapters.map((c, i) => ({ file: `chapter-${i + 1}.xhtml`, id: `c${i + 1}`, name: h(clean(c.title || `Chapter ${i + 1}`)), text: c.text, html: c.html }));
+  const items = chapters.map((c, i) => ({ file: `chapter-${i + 1}.xhtml`, id: `c${i + 1}`, name: h(clean(c.title || `Chapter ${i + 1}`)), text: c.text, html: c.html, heading: c.heading }));
   const jpeg = cover && cover[0] === 0xff, art = cover ? `cover.${jpeg ? 'jpg' : 'png'}` : '';
   // What the file really offers. It claims no conformance level: that takes a person who tested this exact book.
   const visual = art || pictures.length, features = ['tableOfContents', 'structuralNavigation', 'readingOrder', 'displayTransformability', ...(visual ? ['alternativeText'] : [])];
@@ -43,7 +43,7 @@ export function epub({ title, author = '', chapters, cover, pictures = [], id, l
     ['book/nav.xhtml', page('Contents', `<nav epub:type="toc" role="doc-toc" id="toc" aria-labelledby="contents"><h1 id="contents">Contents</h1><ol>${items.map(c => `<li><a href="${c.file}">${c.name}</a></li>`).join('')}</ol></nav><nav epub:type="landmarks" aria-label="Landmarks" hidden=""><ol>${art ? '<li><a epub:type="cover" href="cover.xhtml">Cover</a></li>' : ''}<li><a epub:type="toc" href="nav.xhtml">Contents</a></li><li><a epub:type="bodymatter" href="${items[0]?.file || 'title.xhtml'}">Start of the book</a></li></ol></nav>`)],
     ['book/book.css', CSS],
     ['book/title.xhtml', page(t, `<h1>${t}</h1>${by ? `<p class="by">${by}</p>` : ''}`, 'frontmatter')],
-    ...items.map(c => [`book/${c.file}`, page(c.name, `<section epub:type="chapter" role="doc-chapter" aria-labelledby="${c.id}"><h1 id="${c.id}">${c.name}</h1>\n${c.html ?? body(c.text)}</section>`, 'bodymatter')])];
+    ...items.map(c => [`book/${c.file}`, page(c.name, `<section epub:type="chapter" role="doc-chapter" aria-labelledby="${c.id}"><h1 id="${c.id}">${c.heading || c.name}</h1>\n${c.html ?? body(c.text)}</section>`, 'bodymatter')])];
   if (art) files.push([`book/${art}`, cover], ['book/cover.xhtml', page('Cover', `<div class="cover"><img src="${art}" alt="Cover of ${t}${by ? ` by ${by}` : ''}"/></div>`, 'cover')]);
   for (const p of pictures) files.push([`book/${p.name}`, p.bytes]);
   if (note) files.push(['book/made.xhtml', page('How this was made', `<div class="note"><p>${h(clean(note))}</p></div>`, 'backmatter')]);

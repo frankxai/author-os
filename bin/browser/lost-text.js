@@ -15,7 +15,8 @@ async function openTab(folder = 'studio') {
   return ready({ frame });
 }
 async function ready(tab) {
-  await until('the studio to start', () => tab.frame.contentWindow?.document.getElementById('mode')?.options.length);
+  // Loading the page is not what is tested, and a simulator on a busy machine can take most of a minute over it.
+  await until('the studio to start', () => tab.frame.contentWindow?.document.getElementById('mode')?.options.length, 60000);
   tab.win = tab.frame.contentWindow; tab.doc = tab.win.document; tab.$ = id => tab.doc.getElementById(id);
   await wait(150);
   return tab;
