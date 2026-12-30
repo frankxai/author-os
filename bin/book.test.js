@@ -374,7 +374,8 @@ test('code and escaped characters print as they are, and blocks need no empty li
   assert.equal(p('**Use `a*b`** and ``x ` y``'), '<strong>Use <code>a*b</code></strong> and <code>x ` y</code>');
   assert.equal(p('A \\*star\\* & \\_one\\_ C:\\dir'), 'A *star* &amp; _one_ C:\\dir');
   assert.equal(p('See `[^1]`.\n\n[^1]: x'), 'See <code>[^1]</code>.');
-  assert.deepEqual(scanClaims(['Write `[^x]` for a note.']), []);
+  assert.deepEqual(scanClaims(['# On `TK`\n\nWrite `[^x]` for a note and `TODO` or `TK-PERMISSION` for a gap.']), []);
+  assert.deepEqual(scanClaims(['Write `TODO` here. TODO finish.']).map(c => c.kinds.join()), ['mark']);
   const c = chapterHtml('# Chapter\n## Section\nText.\n### Deep\n> Said.\n\nThree things:\n- one\n- two\n***\nEnd.');
   assert.equal(c.title, 'Chapter');
   assert.equal(c.html.replace(/ class="first"/g, '').replace(/\n/g, ''), '<h2>Section</h2><p>Text.</p><h3>Deep</h3><blockquote><p>Said.</p></blockquote><p>Three things:</p><ul><li>one</li><li>two</li></ul><hr/><p>End.</p>');
